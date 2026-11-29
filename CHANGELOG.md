@@ -5,6 +5,7 @@
 - Added a separate host-only DPS5005 V1.2 reference profile for status-frame decoding and candidate setpoint-frame construction. It is not connected to simulator/API transport and performs no serial I/O.
 - Added 8 synthetic profile tests for 13-register status blocks, model guards, raw versus derived power, state enums, setpoint range/resolution and CRC handling.
 - Added a separate synthetic Modbus peer over the idealized supply model for bounded FC03/06/16 exchanges and protocol-level timeout, disconnect, CRC, malformed, stale-data and restart fault cases.
+- Added an injected-transport, read-only FC03 client with mandatory caller-supplied timeout, bounded idempotent retries, received-time metadata and no device write API.
 - Reviewed ESPHome-DPS, OpenDPS, Johan Kanflo, BasicPI and additional related projects with license/reuse boundaries; factory DPS5005 firmware remains selected.
 - Documented candidate isolation architecture, UART interface alternatives, ground/shunt bypass risks, standby/PS_ON boundaries, a compact conceptual block diagram, no-purchase BOM and return-home qualification sequence.
 - Hardware isolation and device-specific protocol behavior remain unqualified; no hardware connection, measurement, or firmware flash was performed.

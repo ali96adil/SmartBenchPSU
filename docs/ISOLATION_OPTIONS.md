@@ -10,6 +10,8 @@ The preferred engineering candidate is one galvanically isolated, two-way UART i
 
 If a complete module cannot be verified, a small PCB combining a digital isolator and isolated DC/DC is the next tidy option. A bare ADuM1201 or ISO7721 plus separate converter is not a complete isolated UART solution: a two-channel data isolator does not provide isolated power. Integrated data-plus-power parts such as TI ISOW7721 may reduce component count, but isolated output power and layout/EMI requirements must meet measured demand. Do not draw isolated-side power from an unverified DPS J2 VCC pin.
 
+The TI ISOW7721 catalog lists an integrated isolated converter with up to 0.55 W output; its listed maximum current depends on conversion voltage (for example 140 mA for 5 V to 3.3 V, or 60 mA for 3.3 V to 3.3 V). This makes it a concrete candidate to evaluate, not a selected solution: DPS-side UART current and logic rail demand are unknown, and the controller/isolator supply pins and PCB layout still need design. The ADuM1201 data sheet specifies separate-side supply pins in the 2.7–5.5 V range; that device alone transfers data and does not cross the barrier with power.
+
 ## Alternatives
 
 | Option | Isolation/complexity | Upside | Main concerns | Status |
@@ -80,3 +82,10 @@ No supplier inventory or Iraq price was verified; do not buy from this candidate
 8. Separately qualify physical output OFF/disconnect, OVP, current limiting, thermal response, fan fault and staged-load temperature. Do not intentionally short the output.
 
 Record setup, instrument IDs/calibration, board revision, software commit, raw data and reviewer. Software tests cannot close these gates.
+
+## Manufacturer references
+
+- [Analog Devices ADuM1200/ADuM1201 data sheet](https://www.analog.com/media/en/technical-documentation/data-sheets/adum1200_1201.pdf)
+- [Texas Instruments ISO7721 product/data-sheet page](https://www.ti.com/product/ISO7721) — catalog marks integrated isolated power as unavailable for this data isolator.
+- [Texas Instruments ISOW7721 product/data-sheet page](https://www.ti.com/product/ISOW7721) — includes isolated DC/DC; confirm output-current and layout requirements in its latest data sheet.
+- [Broadcom HCPL-0600](https://www.broadcom.com/products/optocouplers/industrial-plastic/digital-optocouplers/10mbd/hcpl-0600) — example of a specific logic-output optocoupler; HCPL is a family and this part is not selected for the project.

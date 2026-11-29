@@ -7,7 +7,7 @@ An offline-first, safety-focused controller and simulator for a bench supply bui
 ## What is currently implemented
 
 - Python 3.12, dependency-free simulation primitives for idealized CV/CC loads and output states.
-- Generic Modbus RTU CRC-16/framing plus an isolated, provisional DPS5005 V1.2 reference decoder and a synthetic protocol peer. These are host-only fixtures, not a device driver or verified V1.4 map.
+- Generic Modbus RTU CRC-16/framing plus an isolated, provisional DPS5005 V1.2 reference decoder, synthetic protocol peer and injected-transport read-only client. These are host-only fixtures, not a live device driver or verified V1.4 map.
 - Deterministic fault injection for timeouts, disconnects, bad CRC, malformed and stale responses, protection trips, and restart.
 - Loopback-only JSON API and bilingual, responsive local PWA shell for simulator control, charting, presets and CSV export.
 - A bounded SCPI-like command subset over the simulator JSON API; this is not raw SCPI transport or a confirmed DPS5005 command set.

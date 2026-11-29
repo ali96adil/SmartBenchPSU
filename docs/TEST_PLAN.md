@@ -14,7 +14,7 @@ The plan separates host software verification from physical qualification. A pas
 | API | Loopback-only API integration tests | Included in Python suite | No on-device REST server, authentication, or remote exposure |
 | CI configuration | GitHub Actions | Software CI and browser E2E run on bounded workflows | CI is not hardware qualification and does not produce a flashable image |
 
-The DPS5005 protocol peer accepts a narrow synthetic FC03/06/16 subset, checks request CRC/address, rejects unsupported ranges/functions, and can return timeout/disconnect/CRC/malformed fault behavior. Tests cover stale data, latched protection and restart output-off. Its conventions are deterministic test data, not verified DPS5005 V1.4 behavior.
+The DPS5005 protocol peer accepts a narrow synthetic FC03/06/16 subset, checks request CRC/address, rejects unsupported ranges/functions, and can return timeout/disconnect/CRC/malformed fault behavior. The read-only host client tests injected transport, bounded retry, protocol failure, model rejection and output remaining OFF. Tests also cover stale data, latched protection and restart output-off. Conventions are deterministic test data, not verified DPS5005 V1.4 behavior.
 
 ## Before accepting future software changes
 

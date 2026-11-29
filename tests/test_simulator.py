@@ -17,6 +17,11 @@ from simulator.smartbenchpsu.scpi import ScpiError, execute
 from simulator.smartbenchpsu.mqtt_discovery import build_discovery
 from simulator.smartbenchpsu.sequence import SequenceRunner, SequenceStatus
 from simulator.smartbenchpsu.dps5005_protocol_simulator import Dps5005ProtocolSimulator
+from simulator.smartbenchpsu.dps5005_read_client import (
+    Dps5005ReadOnlyClient,
+    ReadOnlyProtocolFailure,
+    ReadOnlyTimeout,
+)
 from simulator.smartbenchpsu.reference_profile import (
     Dps5005ReferenceTelemetry,
     ProtectionStatus,
@@ -273,6 +278,96 @@ class Dps5005ProtocolSimulatorTests(unittest.TestCase):
         enable = make_write_single_register(1, 9, 1)
         verify_write_single_register_response(self.peer.process_request(enable), 1, 9, 1)
         self.assertEqual(self.model.output_state, OutputState.ON)
+
+class QueueFrameTransport:
+    def __init__(self, *responses):
+        self.responses = list(responses)
+        self.requests = []
+        self.timeouts = []
+
+    def exchange(self, request, timeout_s):
+        self.requests.append(request)
+        self.timeouts.append(timeout_s)
+        response = self.responses.pop(0)
+        if isinstance(response, Exception):
+            raise response
+        return response
+
+
+class Dps5005ReadOnlyClientTests(unittest.TestCase):
+    def test_reads_status_through_injected_peer_without_enabling_output(self):
+        model = Simulator()
+        model.setpoints(5, 1)
+        peer = Dps5005ProtocolSimulator(model)
+
+        class PeerTransport:
+            def __init__(self):
+                self.requests = []
+
+            def exchange(self, request, timeout_s):
+                self.requests.append((request, timeout_s))
+                return peer.process_request(request)
+
+        transport = PeerTransport()
+        result = Dps5005ReadOnlyClient(transport, timeout_s=0.25).read_status()
+        self.assertEqual(result.telemetry.model_code, 5005)
+        self.assertEqual(result.attempts, 1)
+        self.assertGreaterEqual(result.received_monotonic_s, 0)
+        self.assertEqual(verify_frame(transport.requests[0][0])[1], 0x03)
+        self.assertEqual(transport.requests[0][1], 0.25)
+        self.assertEqual(model.output_state, OutputState.OFF)
+
+    def test_bounded_idempotent_read_retry_recovers_after_timeout(self):
+        peer = Dps5005ProtocolSimulator()
+        request = make_read_holding_registers(1, 0, 13)
+        transport = QueueFrameTransport(None, peer.process_request(request))
+        result = Dps5005ReadOnlyClient(transport, timeout_s=0.4, max_attempts=2).read_status()
+        self.assertEqual(result.attempts, 2)
+        self.assertEqual(transport.requests[0], transport.requests[1])
+        self.assertEqual(transport.timeouts, [0.4, 0.4])
+
+    def test_crc_failure_can_retry_but_exhaustion_is_reported(self):
+        valid = Dps5005ProtocolSimulator().process_request(make_read_holding_registers(1, 0, 13))
+        corrupt = valid[:-1] + bytes([valid[-1] ^ 1])
+        recovered = Dps5005ReadOnlyClient(
+            QueueFrameTransport(corrupt, valid), timeout_s=0.2, max_attempts=2
+        ).read_status()
+        self.assertEqual(recovered.attempts, 2)
+        with self.assertRaises(ReadOnlyProtocolFailure):
+            Dps5005ReadOnlyClient(
+                QueueFrameTransport(corrupt, corrupt), timeout_s=0.2, max_attempts=2
+            ).read_status()
+
+    def test_timeout_exhaustion_has_separate_error(self):
+        with self.assertRaises(ReadOnlyTimeout):
+            Dps5005ReadOnlyClient(
+                QueueFrameTransport(None, TimeoutError("late")), timeout_s=0.1, max_attempts=2
+            ).read_status()
+
+    def test_wrong_model_is_not_retried_or_decoded_as_dps5005(self):
+        registers = [0] * 13
+        registers[11] = 5015
+        payload = bytes([1, 3, 26] + [byte for word in registers for byte in (word >> 8, word & 0xFF)])
+        response = append_crc(payload)
+        transport = QueueFrameTransport(response, response, response)
+        with self.assertRaises(ReferenceProfileError):
+            Dps5005ReadOnlyClient(transport, timeout_s=0.1, max_attempts=3).read_status()
+        self.assertEqual(len(transport.requests), 1)
+
+    def test_client_configuration_is_bounded_and_timeout_is_required(self):
+        transport = QueueFrameTransport(None)
+        for kwargs in (
+            {},
+            {"timeout_s": 0},
+            {"timeout_s": float("inf")},
+            {"timeout_s": 10 ** 1000},
+            {"timeout_s": 0.1, "max_attempts": 6},
+            {"timeout_s": 0.1, "max_attempts": True},
+            {"timeout_s": 0.1, "address": 248},
+        ):
+            with self.subTest(kwargs=kwargs), self.assertRaises((TypeError, ValueError)):
+                Dps5005ReadOnlyClient(transport, **kwargs)
+
 
 class SimulatorTests(unittest.TestCase):
     def setUp(self):

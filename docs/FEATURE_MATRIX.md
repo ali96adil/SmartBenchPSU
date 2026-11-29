@@ -15,7 +15,7 @@ This is a decision matrix, not a substitute for model-specific manuals or labora
 | ESP-IDF + ESP32-S3 | Vendor SDK supports Wi-Fi/BLE provisioning, HTTPS OTA and rollback; component APIs evolve by major version | High | Preferred firmware foundation after toolchain and board identity are fixed | High | Medium; pin one supported release and test config/rollback |
 | ESPHome / Home Assistant MQTT | Discovery and telemetry integration can reduce setup; control commands need explicit opt-in | Medium | Publish availability/telemetry first; control disabled by default | Medium | Medium; network loss must never auto-enable output |
 | REST / SCPI subset | REST fits browser controller; SCPI supports test automation vocabulary | High | REST for local UI; limited SCPI over authenticated service only after authorization design | Medium | Medium; never expose unauthenticated controls |
-| Modbus RTU | Generic framing is simple and CRC is testable; actual DPS5005 V1.4 map is unverified | High | Generic framing, separate provisional reference decoder and synthetic protocol peer are host-tested; no live device path | Medium | High until exact device evidence; no physical writes |
+| Modbus RTU | Generic framing is simple and CRC is testable; actual DPS5005 V1.4 map is unverified | High | Generic framing, provisional reference decoder, synthetic peer and injected-transport read-only client are host-tested; no live device path | Medium | High until exact device evidence; no physical writes |
 
 ## Feature build, cost and risk matrix
 
