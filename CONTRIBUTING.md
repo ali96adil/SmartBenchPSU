@@ -18,6 +18,7 @@ For current Python simulator and local UI changes:
 python3 -m compileall -q simulator tests
 python3 -m unittest discover -s tests -v
 node --check web/app.js
+g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/safety_core/include firmware/components/safety_core/safety_core.cpp tests/cpp/test_safety_core.cpp -o /tmp/smartbenchpsu-safety-test && /tmp/smartbenchpsu-safety-test
 ```
 
 Keep new tests deterministic and offline. Add fault-injection coverage for safety or transport behavior. Keep CI jobs short and use least-privilege workflow permissions.

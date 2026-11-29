@@ -10,6 +10,7 @@ An offline-first, safety-focused controller and simulator for a bench supply bui
 - Generic Modbus RTU CRC-16 and function-03 request framing. This does not implement a DPS5005 register map.
 - Deterministic fault injection for timeouts, disconnects, bad CRC, malformed and stale responses, protection trips, and restart.
 - Loopback-only JSON API and bilingual, responsive local PWA shell for simulator control, charting, presets and CSV export.
+- Portable, hardware-agnostic C++ safety state core with explicit validated limits, latched trips and host-compiled tests. It is not yet connected to ESP-IDF drivers or real output controls.
 - Unit tests and a bounded GitHub Actions workflow.
 
 ## Run the simulator tests
@@ -17,6 +18,7 @@ An offline-first, safety-focused controller and simulator for a bench supply bui
 ```sh
 python3 -m compileall -q simulator tests
 python3 -m unittest discover -s tests -v
+g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/safety_core/include firmware/components/safety_core/safety_core.cpp tests/cpp/test_safety_core.cpp -o /tmp/smartbenchpsu-safety-test && /tmp/smartbenchpsu-safety-test
 python3 -m simulator.smartbenchpsu.server --port 8765
 ```
 

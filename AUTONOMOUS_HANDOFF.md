@@ -28,11 +28,13 @@ Updated: 2026-11-29 (Asia/Baghdad)
 - Second batch adds a loopback-only JSON API for simulation configuration, telemetry, simulated output, load changes and fault injection; every response is marked `simulation_only`.
 - Third batch adds a bilingual responsive local PWA shell with live simulator readings, graph, session Wh/Ah, local presets, auto-off timer, CSV export, theme/language preference and cached app shell.
 - Documentation batch adds contributing/security/release/calibration/installation/flashing/recovery/firmware architecture/BOM/enclosure/qualification guidance and GitHub templates; all hardware-specific values remain TBD where evidence is missing.
+- Portable C++ safety core was added as an ESP-IDF component candidate and host-tested. It has no GPIO/UART/output driver integration; its explicit test limits are not hardware ratings.
 
 ## Test evidence
 
 - `python3 -m compileall -q simulator tests`: PASS.
 - `python3 -m unittest discover -s tests -v`: PASS, 17 tests (including local HTTP API and static asset integration).
+- C++17 `safety_core` compiled with `-Wall -Wextra -Werror -pedantic`; 8 deterministic host test scenarios: PASS.
 - `node --check web/app.js`: PASS; web manifest parses as JSON; static UI assets have no external network dependency.
 - GitHub issue/workflow YAML parses successfully; documentation whitespace check passes.
 - These results cover software simulation only. No embedded firmware build, browser test or physical test has run.

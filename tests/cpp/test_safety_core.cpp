@@ -1,0 +1,124 @@
+#include "smartbenchpsu/safety_core.hpp"
+
+#include <cassert>
+#include <cstdint>
+#include <limits>
+
+using smartbenchpsu::Measurement;
+using smartbenchpsu::SafetyCore;
+using smartbenchpsu::SafetyFault;
+using smartbenchpsu::SafetyLimits;
+using smartbenchpsu::SafetyState;
+
+namespace {
+SafetyLimits test_limits() { return {50.0F, 5.0F, 250.0F, 80.0F, 2000}; }
+
+void prepare(SafetyCore& core, std::uint64_t now = 1000) {
+  core.startup(true, true, true);
+  assert(core.setpoints(12.0F, 2.0F));
+  assert(core.observe({0.0F, 0.0F, 25.0F, now, 1}, now));
+}
+
+void boot_requires_explicit_enable_and_fresh_reading() {
+  SafetyCore core(test_limits());
+  core.startup(true, true, true);
+  assert(core.state() == SafetyState::Ready);
+  assert(!core.output_requested());
+  assert(core.setpoints(5.0F, 1.0F));
+  assert(!core.enable(100));
+  assert(core.observe({0.0F, 0.0F, 25.0F, 100, 1}, 100));
+  assert(core.enable(100));
+  assert(core.state() == SafetyState::OutputEnabled);
+}
+
+void restart_is_safe_and_drops_setpoints() {
+  SafetyCore core(test_limits());
+  prepare(core);
+  assert(core.enable(1000));
+  core.watchdog_reset();
+  assert(core.state() == SafetyState::BootSafe);
+  assert(!core.output_requested());
+  assert(core.requested_setpoints().voltage_v == 0.0F);
+  assert(!core.enable(1001));
+}
+
+void limits_reject_without_mutating_existing_request() {
+  SafetyCore core(test_limits());
+  prepare(core);
+  assert(!core.setpoints(50.0F, 5.5F));
+  assert(core.requested_setpoints().voltage_v == 12.0F);
+  assert(!core.setpoints(std::numeric_limits<float>::infinity(), 1.0F));
+}
+
+void stale_or_replayed_sample_cannot_enable() {
+  SafetyCore core(test_limits());
+  core.startup(true, true, true);
+  assert(core.setpoints(5.0F, 1.0F));
+  assert(core.observe({0.0F, 0.0F, 25.0F, 100, 5}, 100));
+  assert(!core.observe({0.0F, 0.0F, 25.0F, 101, 5}, 101));
+  assert(!core.enable(2201));
+}
+
+void stale_telemetry_trips_an_enabled_state_when_polled() {
+  SafetyCore core(test_limits());
+  prepare(core, 100);
+  assert(core.enable(100));
+  core.poll(2101);
+  assert(core.fault() == SafetyFault::StaleTelemetry);
+  assert(core.state() == SafetyState::FaultLatched);
+  assert(!core.output_requested());
+}
+
+void interlock_and_link_loss_latch_off() {
+  SafetyCore core(test_limits());
+  prepare(core);
+  assert(core.enable(1000));
+  core.interlock(false);
+  assert(core.fault() == SafetyFault::InterlockOpen);
+  assert(!core.output_requested());
+  core.interlock(true);
+  assert(!core.clear_fault(false, 1001));
+  assert(core.observe({0.0F, 0.0F, 25.0F, 1001, 2}, 1001));
+  assert(core.clear_fault(true, 1001));
+  assert(core.enable(1001));
+  core.communication(false);
+  assert(core.fault() == SafetyFault::CommunicationLost);
+  assert(!core.output_requested());
+}
+
+void measurements_trip_independent_safety_checks() {
+  SafetyCore over_voltage(test_limits());
+  over_voltage.startup(true, true, true);
+  assert(!over_voltage.observe({51.0F, 0.0F, 25.0F, 100, 1}, 100));
+  assert(over_voltage.fault() == SafetyFault::OverVoltage);
+  assert(!over_voltage.output_requested());
+
+  SafetyCore hot(test_limits());
+  hot.startup(true, true, true);
+  assert(!hot.observe({0.0F, 0.0F, 81.0F, 100, 1}, 100));
+  assert(hot.fault() == SafetyFault::OverTemperature);
+}
+
+void bad_configuration_and_self_test_fail_closed() {
+  SafetyCore invalid({0.0F, 5.0F, 250.0F, 80.0F, 2000});
+  assert(!invalid.valid_configuration());
+  invalid.startup(true, true, true);
+  assert(invalid.fault() == SafetyFault::InvalidConfiguration);
+  SafetyCore core(test_limits());
+  core.startup(false, true, true);
+  assert(core.state() == SafetyState::FaultLatched);
+  assert(core.fault() == SafetyFault::SelfTestFailed);
+  assert(!core.output_requested());
+}
+}  // namespace
+
+int main() {
+  boot_requires_explicit_enable_and_fresh_reading();
+  restart_is_safe_and_drops_setpoints();
+  limits_reject_without_mutating_existing_request();
+  stale_or_replayed_sample_cannot_enable();
+  stale_telemetry_trips_an_enabled_state_when_polled();
+  interlock_and_link_loss_latch_off();
+  measurements_trip_independent_safety_checks();
+  bad_configuration_and_self_test_fail_closed();
+}

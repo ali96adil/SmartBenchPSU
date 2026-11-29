@@ -24,4 +24,6 @@ Official references:
 | MQTT/SCPI | Optional telemetry/automation | Disabled by default for output commands; always apply local limits |
 | OTA/fault log/power | Signed update, rollback, durable bounded fault record, watchdog | Never alter output enable state during reset/update; test rollback before use |
 
-This table is an architecture plan, not implemented firmware. `simulator/smartbenchpsu/` is Python host software; it is not compiled into or flashed to the ESP32.
+The portable C++ `safety_core` component is implemented and host-tested. It validates caller-supplied limits, gates enable on fresh measurements/interlock/communications, latches link/sensor/protection faults, and requires explicit acknowledgement plus fresh safe telemetry to clear. The test fixture values are not hardware ratings.
+
+The remaining table is an architecture plan, not integrated ESP32 firmware. The component does not drive GPIO, UART, the DPS, relays, or an independent physical disconnect. Its caller must poll freshness, map requests to separately qualified hardware, and keep the external protection independent. `simulator/smartbenchpsu/` is Python host software; it is not flashed to the ESP32.
