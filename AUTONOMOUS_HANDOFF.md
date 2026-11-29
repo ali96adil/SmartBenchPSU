@@ -2,6 +2,16 @@
 
 Updated: 2026-11-29 (Asia/Baghdad)
 
+## Latest verified update — portable DPS5005 C++ parser candidate
+
+- Same campaign branch and PR #1 remain in use; PR stays Draft and unmerged.
+- Added `firmware/components/dps5005_protocol`, a portable ESP-IDF component candidate that builds a Modbus FC03 status request and validates/decodes a provisional 13-register response. It has no UART, GPIO, retry, setpoint write, output control, or firmware application integration.
+- Added strict host C++ tests for the Modbus CRC vector, request bytes, model guard, provisional scaling, enum handling, exception response, framing/address/function/byte count and corrupted CRC. Test fixtures are synthetic and do not validate the DPS5005 V1.4 unit.
+- Software CI workflow now compiles and runs this parser alongside the existing safety core; README and test plan include the reproducible command and limits.
+- Local validation: 56 Python unit/integration tests PASS; strict C++17 safety-core and DPS parser builds/tests PASS; JS syntax, manifest JSON and whitespace checks PASS.
+- GitHub Software CI [#46285117573](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46285117573) and Browser E2E [#46285117606](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46285117606) both PASS on code/doc commit `08316c6c1132ebe6f0c36fbe1a30667130b2e6cf`.
+- The two CI workflows establish host software behavior only. No ESP-IDF firmware application/image, hardware test, wiring, measurement, or flash has been completed.
+
 ## Latest verified update — external protocol and isolation research
 
 - Live PR check: PR #1 remains open, Draft, based on main at `463029f0f547efe6287c51946de8b4212de8d960`, and not merged. Campaign branch: `codex/smartbenchpsu-autonomous-campaign`.
@@ -58,6 +68,7 @@ Updated: 2026-11-29 (Asia/Baghdad)
 
 - `python3 -m compileall -q simulator tests`: PASS.
 - `python3 -m unittest discover -s tests -v`: PASS, 56 tests on code head `f1fbe82` (includes reference profile, synthetic protocol peer and read-only injected-transport client).
+- Latest C++ protocol batch: strict `g++ -std=c++17 -Wall -Wextra -Werror -pedantic` compile and host test for `dps5005_protocol`: PASS; software CI also builds it on commit `08316c6`.
 - C++17 `safety_core` compiled with `-Wall -Wextra -Werror -pedantic`; 9 top-level deterministic host test scenarios: PASS, including distinct over-current/over-power classification, first-fault retention, and immediate invalid/stale measurement trips.
 - GitHub issue/workflow YAML parses successfully; documentation whitespace check passes.
 - `node --check web/app.js`: PASS; manifest parses as JSON; static UI assets have no external network dependency.
