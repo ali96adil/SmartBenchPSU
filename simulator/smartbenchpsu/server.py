@@ -8,11 +8,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import argparse
 import json
 from pathlib import Path
+import time
 from typing import Any
 
 from .model import Fault, Simulator, SimulatorError
 from .scpi import ScpiError, execute as execute_scpi
 from .mqtt_discovery import build_discovery
+from .sequence import SequenceRunner
 
 
 MAX_BODY_BYTES = 4096
@@ -40,6 +42,7 @@ def _json_safe(value: Any) -> Any:
 def create_server(port: int = 8765, simulator: Simulator | None = None) -> ThreadingHTTPServer:
     """Create an API server bound only to IPv4 loopback."""
     model = simulator or Simulator()
+    sequence = SequenceRunner(model)
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "SmartBenchPSUSimulator/0.1"
@@ -107,6 +110,11 @@ def create_server(port: int = 8765, simulator: Simulator | None = None) -> Threa
                 })
             elif self.path == "/api/v1/home-assistant/discovery":
                 self._send(200, {"entities": build_discovery()})
+            elif self.path == "/api/v1/sequence":
+                try:
+                    self._send(200, {"sequence": sequence.advance(time.monotonic_ns() // 1_000_000)})
+                except ValueError as exc:
+                    self._send(400, {"error": str(exc)})
             else:
                 self._send(404, {"error": "not found"})
 
@@ -135,6 +143,15 @@ def create_server(port: int = 8765, simulator: Simulator | None = None) -> Threa
                 elif self.path == "/api/v1/scpi":
                     response = execute_scpi(body["command"], model)
                     self._send(200, {"response": response})
+                elif self.path == "/api/v1/sequence/start":
+                    result = sequence.start(body["steps"], time.monotonic_ns() // 1_000_000)
+                    self._send(200, {"sequence": result})
+                elif self.path == "/api/v1/sequence/pause":
+                    self._send(200, {"sequence": sequence.pause(time.monotonic_ns() // 1_000_000)})
+                elif self.path == "/api/v1/sequence/resume":
+                    self._send(200, {"sequence": sequence.resume(time.monotonic_ns() // 1_000_000)})
+                elif self.path == "/api/v1/sequence/stop":
+                    self._send(200, {"sequence": sequence.stop()})
                 else:
                     self._send(404, {"error": "not found"})
             except (ValueError, KeyError, TypeError, ScpiError) as exc:
