@@ -69,6 +69,28 @@ void stale_telemetry_trips_an_enabled_state_when_polled() {
   assert(!core.output_requested());
 }
 
+void invalid_or_stale_measurements_trip_immediately() {
+  SafetyCore invalid(test_limits());
+  prepare(invalid);
+  assert(invalid.enable(1000));
+  assert(!invalid.observe({std::numeric_limits<float>::quiet_NaN(), 0.0F,
+                           25.0F, 1001, 2},
+                          1001));
+  assert(invalid.fault() == SafetyFault::InvalidMeasurement);
+  assert(invalid.state() == SafetyState::FaultLatched);
+  assert(!invalid.output_requested());
+  assert(!invalid.clear_fault(true, 1001));
+  assert(invalid.observe({0.0F, 0.0F, 25.0F, 1002, 2}, 1002));
+  assert(invalid.clear_fault(true, 1002));
+
+  SafetyCore stale(test_limits());
+  prepare(stale, 100);
+  assert(stale.enable(100));
+  assert(!stale.observe({0.0F, 0.0F, 25.0F, 100, 2}, 2101));
+  assert(stale.fault() == SafetyFault::StaleTelemetry);
+  assert(!stale.output_requested());
+}
+
 void interlock_and_link_loss_latch_off() {
   SafetyCore core(test_limits());
   prepare(core);
@@ -132,6 +154,7 @@ int main() {
   limits_reject_without_mutating_existing_request();
   stale_or_replayed_sample_cannot_enable();
   stale_telemetry_trips_an_enabled_state_when_polled();
+  invalid_or_stale_measurements_trip_immediately();
   interlock_and_link_loss_latch_off();
   measurements_trip_independent_safety_checks();
   bad_configuration_and_self_test_fail_closed();

@@ -6,6 +6,7 @@ All notable project changes will be documented here. The project has not publish
 
 - Classified measured power-limit trips separately from over-current trips in the host-testable safety core.
 - Preserved the first latched safety fault until explicit acknowledgement so later secondary faults do not overwrite the initiating cause.
+- Made invalid, replayed/future-dated and stale measurements latch a safety fault immediately, with distinct invalid-measurement and stale-telemetry reasons.
 - Added dependency-free CV/CC and resistive-load simulator with explicit output state and safety limits.
 - Added generic Modbus RTU CRC and function-03 frame builder; no DPS5005-specific register map or hardware driver.
 - Added deterministic fault injection and local JSON API bound to 127.0.0.1.

@@ -71,8 +71,12 @@ bool SafetyCore::observe(const Measurement& measurement, std::uint64_t now_ms) {
       !std::isfinite(measurement.current_a) ||
       !std::isfinite(measurement.temperature_c) || measurement.voltage_v < 0.0F ||
       measurement.current_a < 0.0F || measurement.captured_at_ms > now_ms ||
-      now_ms - measurement.captured_at_ms > limits_.max_measurement_age_ms ||
       (has_sequence_ && measurement.sequence <= last_sequence_)) {
+    trip(SafetyFault::InvalidMeasurement);
+    return false;
+  }
+  if (now_ms - measurement.captured_at_ms > limits_.max_measurement_age_ms) {
+    trip(SafetyFault::StaleTelemetry);
     return false;
   }
   if (measurement.voltage_v > limits_.max_voltage_v) {
