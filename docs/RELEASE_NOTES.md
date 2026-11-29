@@ -6,6 +6,7 @@ There is no flashable SmartBenchPSU release candidate yet. The current branch is
 
 - Python unit/integration checks for simulator and loopback API.
 - Host-compiled C++ safety-state tests.
+- Telemetry-only Home Assistant Discovery payload generation for the simulator; no broker client or command channel.
 - JavaScript syntax validation.
 - GitHub Actions build/test workflow.
 

@@ -24,7 +24,8 @@ The server is IPv4 loopback-only. It has no authentication because it is local-o
 | `POST /api/v1/load` | Body: `{"resistance_ohm": 10}` |
 | `POST /api/v1/fault` | Simulator-only fault injection; `{"fault":"none"}` clears a simulated fault and leaves output OFF |
 | `POST /api/v1/scpi` | Body: `{"command":"MEAS:VOLT?"}`; one-line SCPI-like simulator subset over JSON, not raw SCPI transport |
+| `GET /api/v1/home-assistant/discovery` | Returns telemetry-only discovery topic/payload descriptions; does not connect or publish to a broker |
 
 Errors use HTTP 400 for invalid input, 404 for unknown routes, 409 for an invalid state transition, and 503 for simulated communication failure.
 
-Current implementation is intentionally for local simulation and test automation, not production device authentication, authorization, network transport, CSRF protection, or a real DPS5005 driver. The simulated SCPI subset supports `*IDN?`, `*RST`, `VOLT`/`CURR` set/query, `OUTP ON|OFF|?`, and `MEAS:VOLT?|CURR?|POW?`. It rejects compound commands and does not imply device command compatibility.
+Current implementation is intentionally for local simulation and test automation, not production device authentication, authorization, network transport, CSRF protection, or a real DPS5005 driver. The simulated SCPI subset supports `*IDN?`, `*RST`, `VOLT`/`CURR` set/query, `OUTP ON|OFF|?`, and `MEAS:VOLT?|CURR?|POW?`. It rejects compound commands and does not imply device command compatibility. Home Assistant output only describes discovery payloads; there is no MQTT broker connection or publish implementation.

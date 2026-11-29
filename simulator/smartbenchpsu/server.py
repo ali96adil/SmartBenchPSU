@@ -12,6 +12,7 @@ from typing import Any
 
 from .model import Fault, Simulator, SimulatorError
 from .scpi import ScpiError, execute as execute_scpi
+from .mqtt_discovery import build_discovery
 
 
 MAX_BODY_BYTES = 4096
@@ -104,6 +105,8 @@ def create_server(port: int = 8765, simulator: Simulator | None = None) -> Threa
                     "setpoints": {"voltage_v": model._set_v, "current_a": model._set_i},
                     "limits": _json_safe(asdict(model.limits)),
                 })
+            elif self.path == "/api/v1/home-assistant/discovery":
+                self._send(200, {"entities": build_discovery()})
             else:
                 self._send(404, {"error": "not found"})
 

@@ -102,6 +102,13 @@ class SimulatorApiTests(unittest.TestCase):
         status, body = self.request("POST", "/api/v1/scpi", {"command": "OUTP?"})
         self.assertEqual(body["response"], "0")
 
+    def test_home_assistant_discovery_api_is_explicitly_simulation_only(self):
+        status, body = self.request("GET", "/api/v1/home-assistant/discovery")
+        self.assertEqual(status, 200)
+        self.assertTrue(body["simulation_only"])
+        self.assertEqual(len(body["entities"]), 5)
+        self.assertTrue(all("command_topic" not in item["payload"] for item in body["entities"]))
+
     def test_rejects_non_json_and_oversized_request(self):
         status, _ = self.request("POST", "/api/v1/setpoints", {"voltage_v": 1}, "text/plain")
         self.assertEqual(status, 400)

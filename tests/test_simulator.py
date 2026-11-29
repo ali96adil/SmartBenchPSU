@@ -10,6 +10,7 @@ from simulator.smartbenchpsu.modbus import (
 )
 from simulator.smartbenchpsu.model import SimulatorError
 from simulator.smartbenchpsu.scpi import ScpiError, execute
+from simulator.smartbenchpsu.mqtt_discovery import build_discovery
 
 
 class ModbusTests(unittest.TestCase):
@@ -108,6 +109,18 @@ class SimulatorTests(unittest.TestCase):
         for command in ("VOLT 100", "VOLT NAN", "OUTP ON;*RST", "BOGUS?"):
             with self.subTest(command=command), self.assertRaises(ScpiError):
                 execute(command, self.sim)
+
+    def test_home_assistant_discovery_payloads_are_telemetry_only(self):
+        entities = build_discovery()
+        self.assertEqual(len(entities), 5)
+        self.assertEqual(len({item["payload"]["unique_id"] for item in entities}), 5)
+        self.assertTrue(all("command_topic" not in item["payload"] for item in entities))
+        self.assertTrue(all(item["payload"]["availability_topic"] == "smartbenchpsu/simulator/availability" for item in entities))
+
+    def test_home_assistant_discovery_rejects_unsafe_topic_segments(self):
+        for kwargs in ({"device_id": "../admin"}, {"base_topic": "supply/../command"}, {"discovery_prefix": "ha/#"}):
+            with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
+                build_discovery(**kwargs)
 
     def test_stale_data_is_marked_by_repeated_sample_id(self):
         current = self.sim.sample()
