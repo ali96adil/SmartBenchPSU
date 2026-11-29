@@ -1,0 +1,89 @@
+import http.client
+import json
+import threading
+import unittest
+
+from simulator.smartbenchpsu import Fault, Simulator
+from simulator.smartbenchpsu.server import create_server
+
+
+class SimulatorApiTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.model = Simulator()
+        cls.server = create_server(0, cls.model)
+        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+        cls.host, cls.port = cls.server.server_address
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+        cls.thread.join(timeout=2)
+
+    def request(self, method, path, body=None, content_type="application/json"):
+        connection = http.client.HTTPConnection(self.host, self.port, timeout=2)
+        payload = None if body is None else json.dumps(body)
+        headers = {} if body is None else {"Content-Type": content_type}
+        connection.request(method, path, payload, headers)
+        response = connection.getresponse()
+        data = json.loads(response.read())
+        connection.close()
+        return response.status, data
+
+    def setUp(self):
+        self.model.clear_fault()
+        self.model.output_off()
+        self.model.setpoints(0, 0)
+        self.model.set_load(10)
+
+    def test_server_is_loopback_only_and_announces_simulation(self):
+        self.assertEqual(self.host, "127.0.0.1")
+        status, body = self.request("GET", "/api/v1/health")
+        self.assertEqual(status, 200)
+        self.assertTrue(body["simulation_only"])
+        self.assertFalse(body["hardware_access"])
+
+    def test_output_requires_setpoints_and_explicit_enable(self):
+        status, body = self.request("POST", "/api/v1/output", {"enabled": True})
+        self.assertEqual(status, 409)
+        self.status, _ = self.request("POST", "/api/v1/setpoints", {"voltage_v": 5, "current_a": 1})
+        self.assertEqual(self.status, 200)
+        status, body = self.request("GET", "/api/v1/telemetry")
+        self.assertEqual(status, 200)
+        self.assertEqual(body["telemetry"]["output"], "OFF")
+        status, _ = self.request("POST", "/api/v1/output", {"enabled": True})
+        self.assertEqual(status, 200)
+        status, body = self.request("GET", "/api/v1/telemetry")
+        self.assertEqual(body["telemetry"]["output"], "ON")
+
+    def test_bounds_rejected_without_changing_state(self):
+        status, _ = self.request("POST", "/api/v1/setpoints", {"voltage_v": 51, "current_a": 1})
+        self.assertEqual(status, 400)
+        status, body = self.request("GET", "/api/v1/config")
+        self.assertEqual(body["setpoints"]["voltage_v"], 0)
+
+    def test_fault_injection_endpoint_is_explicitly_simulated(self):
+        status, body = self.request("POST", "/api/v1/fault", {"fault": Fault.OVER_TEMPERATURE.value})
+        self.assertEqual(status, 200)
+        self.assertTrue(body["simulation_only"])
+        status, body = self.request("GET", "/api/v1/telemetry")
+        self.assertEqual(body["telemetry"]["output"], "TRIPPED")
+        self.request("POST", "/api/v1/fault", {"fault": Fault.NONE.value})
+        status, body = self.request("GET", "/api/v1/telemetry")
+        self.assertEqual(body["telemetry"]["output"], "OFF")
+
+    def test_rejects_non_json_and_oversized_request(self):
+        status, _ = self.request("POST", "/api/v1/setpoints", {"voltage_v": 1}, "text/plain")
+        self.assertEqual(status, 400)
+        connection = http.client.HTTPConnection(self.host, self.port, timeout=2)
+        connection.request("POST", "/api/v1/setpoints", " " * 5000,
+                           {"Content-Type": "application/json", "Content-Length": "5000"})
+        response = connection.getresponse()
+        self.assertEqual(response.status, 400)
+        connection.close()
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,27 @@
+# Simulator JSON API
+
+This API belongs only to the software simulator. It binds to `127.0.0.1`, never opens UART or hardware devices, and is not the future ESP32 API contract. Every response includes `simulation_only: true`; `/api/v1/health` also returns `hardware_access: false`. Do not use it to infer physical supply behavior.
+
+## Start
+
+```sh
+python3 -m simulator.smartbenchpsu.server --port 8765
+```
+
+The server is IPv4 loopback-only. It has no authentication because it is local-only and simulator-only; do not modify it to bind to a LAN address. It accepts JSON bodies up to 4096 bytes and has no CORS policy.
+
+## Routes
+
+| Method and route | Purpose |
+| --- | --- |
+| `GET /api/v1/health` | Explicitly reports simulator-only service and no hardware access |
+| `GET /api/v1/config` | Returns simulator setpoints and configured bounds |
+| `GET /api/v1/telemetry` | Advances/returns one simulation sample |
+| `POST /api/v1/setpoints` | Body: `{"voltage_v": 5, "current_a": 1}`; rejects bounds and power violations |
+| `POST /api/v1/output` | Body: `{"enabled": true}` or false; output is never enabled on startup |
+| `POST /api/v1/load` | Body: `{"resistance_ohm": 10}` |
+| `POST /api/v1/fault` | Simulator-only fault injection; `{"fault":"none"}` clears a simulated fault and leaves output OFF |
+
+Errors use HTTP 400 for invalid input, 404 for unknown routes, 409 for an invalid state transition, and 503 for simulated communication failure.
+
+Current implementation is intentionally for local simulation and test automation, not production device authentication, authorization, network transport, CSRF protection, or a real DPS5005 driver.

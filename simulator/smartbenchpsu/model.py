@@ -115,6 +115,9 @@ class Simulator:
             self._output = OutputState.OFF
 
     def inject(self, fault: Fault) -> None:
+        if fault == Fault.NONE:
+            self.clear_fault()
+            return
         if fault in (Fault.OVER_TEMPERATURE, Fault.OVER_VOLTAGE, Fault.OVER_CURRENT):
             self._fault = fault
             self._output = OutputState.TRIPPED
