@@ -8,13 +8,13 @@ The plan separates host software verification from physical qualification. A pas
 
 | Area | Verification | Current evidence | Limit |
 | --- | --- | --- | --- |
-| Simulator and protocol helpers | Python compile and `unittest` suite | 48 tests pass locally on the latest research/simulator batch; Software CI verifies the code-bearing commit | Idealized model plus an explicitly provisional DPS5005 synthetic profile/peer; no serial port or exact-unit qualification |
+| Simulator and protocol helpers | Python compile and `unittest` suite | 50 tests pass locally on the current protocol-simulator batch; GitHub CI status is tracked in AUTONOMOUS_HANDOFF.md | Idealized model plus an explicitly provisional DPS5005 synthetic profile/peer; no serial port or exact-unit qualification |
 | Safety policy core | Strict C++17 host compile and deterministic scenarios | 9 top-level scenarios pass locally | No GPIO, relay, UART, ADC, watchdog, or physical disconnect integration |
 | Local UI | JavaScript syntax check and Chromium E2E workflow | Browser E2E passes on the latest UI-bearing code head | Browser tests use the simulator and synthetic data |
 | API | Loopback-only API integration tests | Included in Python suite | No on-device REST server, authentication, or remote exposure |
 | CI configuration | GitHub Actions | Software CI and browser E2E run on bounded workflows | CI is not hardware qualification and does not produce a flashable image |
 
-The DPS5005 protocol peer accepts a narrow synthetic FC03/06/16 subset, checks request CRC/address, rejects unsupported ranges/functions, and can return timeout/disconnect/CRC/malformed fault behavior. Its conventions are deterministic test data, not verified DPS5005 V1.4 behavior.
+The DPS5005 protocol peer accepts a narrow synthetic FC03/06/16 subset, checks request CRC/address, rejects unsupported ranges/functions, and can return timeout/disconnect/CRC/malformed fault behavior. Tests cover stale data, latched protection and restart output-off. Its conventions are deterministic test data, not verified DPS5005 V1.4 behavior.
 
 ## Before accepting future software changes
 

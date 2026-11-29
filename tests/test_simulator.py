@@ -199,6 +199,10 @@ class Dps5005ProtocolSimulatorTests(unittest.TestCase):
         verify_write_multiple_registers_response(ack, 1, 0, 2)
         self.assertEqual(self.model.sample().requested_voltage_v, 9)
         self.assertEqual(self.model.sample().requested_current_a, 1)
+        self.peer.process_request(make_write_single_register(1, 0, 800))
+        self.peer.process_request(make_write_single_register(1, 1, 500))
+        self.assertEqual(self.model.sample().requested_voltage_v, 8)
+        self.assertEqual(self.model.sample().requested_current_a, 0.5)
         output_on = make_write_single_register(1, 9, 1)
         verify_write_single_register_response(self.peer.process_request(output_on), 1, 9, 1)
         self.assertEqual(self.model.output_state, OutputState.ON)
@@ -243,6 +247,32 @@ class Dps5005ProtocolSimulatorTests(unittest.TestCase):
         response = self.peer.process_request(make_write_single_register(1, 9, 1))
         self.assertEqual(verify_frame(response), bytes.fromhex("01 86 04"))
         self.assertEqual(self.model.output_state, OutputState.TRIPPED)
+
+    def test_stale_register_read_repeats_sample_and_keeps_output_disabled(self):
+        self.model.setpoints(5, 1)
+        self.model.set_load(10)
+        self.model.output_on()
+        request = make_read_holding_registers(1, 0, 13)
+        first = decode_status_response(self.peer.process_request(request))
+        self.model.set_load(5)
+        self.model.inject(Fault.STALE_DATA)
+        stale = decode_status_response(self.peer.process_request(request))
+        self.assertEqual(stale.output_voltage_v, first.output_voltage_v)
+        self.assertEqual(stale.output_current_a, first.output_current_a)
+        self.assertFalse(stale.output_enabled)
+        self.assertEqual(stale.protection, ProtectionStatus.UNKNOWN)
+
+    def test_restart_does_not_auto_enable_and_unsupported_register_write_is_rejected(self):
+        self.model.setpoints(5, 1)
+        self.model.output_on()
+        self.model.restart()
+        status = decode_status_response(self.peer.process_request(make_read_holding_registers(1, 0, 13)))
+        self.assertFalse(status.output_enabled)
+        response = self.peer.process_request(make_write_single_register(1, 10, 4))
+        self.assertEqual(verify_frame(response), bytes.fromhex("01 86 02"))
+        enable = make_write_single_register(1, 9, 1)
+        verify_write_single_register_response(self.peer.process_request(enable), 1, 9, 1)
+        self.assertEqual(self.model.output_state, OutputState.ON)
 
 class SimulatorTests(unittest.TestCase):
     def setUp(self):

@@ -19,7 +19,7 @@ If a complete module cannot be verified, a small PCB combining a digital isolato
 | Stock Bluetooth module | No UART cable if compatible | Potentially simple | ESP32-S3 supports BLE only, not Bluetooth Classic BR/EDR. A Classic SPP module is not directly compatible; exact stock protocol unverified | Not selected |
 | Ready isolated UART with isolated DC/DC | Potentially one inline board and short harness | Best fit for tidy wiring if specification is complete | Many boards isolate data only or require two supplies. Verify directions, logic voltage, isolated current, rating, creepage and default state | Preferred candidate; unselected |
 | ADuM1201 / ISO7721 data-only | Two data channels; supply needed on both sides | Robust digital barrier when correctly designed | ADuM1201 unavailable locally per user; bare IC is not isolated power. ISO7721 also lacks integrated isolated power | Technical alternative |
-| PC817 / H11L1 optocouplers | Usually two devices for full duplex; local supply per side | Common discrete fallback | PC817 CTR/edge speed and pull-ups need calculation and test; H11L1 needs correct supply/polarity; layout/rating still matter | Fallback only |
+| PC817 / H11L1 / HCPL-family optocouplers | Usually two channels for full duplex; local supply per side | Discrete fallback with device-specific output choices | PC817 CTR/edge speed and pull-ups need calculation/test; H11L1 needs correct supply/polarity; HCPL is a broad family, so an exact part's data rate/output topology/isolation must be checked. Layout/rating still matter | Fallback only |
 | Custom PCB with isolated data+power | One compact board with controlled connectors | Clean assembly if verified | Requires isolation layout, creepage/clearance, thermal, EMC and production review | Future option |
 
 ## Ground, shunt and independent paths
@@ -62,7 +62,7 @@ This conceptual view does not approve ATX DC return, boost return, DPS IN−/OUT
 | Candidate | Use only if |
 | --- | --- |
 | Factory DPS USB communications board | Exact barrier and power routing are inspected; controller USB role is compatible and cannot bridge grounds |
-| PC817 pair or H11L1 interface | Manufacturer datasheet, direction/polarity, current limiting, pull-up, supply and 9600-baud timing are calculated and bench-tested |
+| PC817, H11L1 or exact HCPL part | Manufacturer datasheet, direction/polarity, current limiting, pull-up, supply and 9600-baud timing are calculated and bench-tested |
 | Integrated isolator/power IC PCB | Output capability, channel direction, layout and manufacturer guidance are satisfied |
 | Isolated USB service adapter | It introduces no new ground path and does not conflict with UART isolation |
 

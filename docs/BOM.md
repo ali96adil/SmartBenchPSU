@@ -26,7 +26,7 @@ This is a procurement-planning list, not a final shopping list. Part numbers, cu
 | ESP32 standby DC/DC supply | Required for always-on controller concept | 5VSB current budget, regulation, fuse and thermal behavior TBD; never feed from DPS J2 |
 | Complete two-way UART isolator with isolated-side power | Preferred interface candidate | Must document both data directions, logic levels, isolated-side current and isolation/creepage; no module selected or local stock confirmed. See ISOLATION_OPTIONS.md |
 | Integrated isolator plus isolated DC/DC on one PCB | Alternative if no qualified module is available | A bare data isolator is insufficient. Board layout, supply budget and isolation barrier require review; no values approved |
-| PC817/H11L1 optocoupler interface | Optional fallback | Requires two directions, local supplies, timing/polarity design and bench qualification; not a parts-level design |
+| PC817/H11L1/HCPL-family optocoupler interface | Optional fallback | Requires two directions, local supplies, exact-part timing/polarity design and bench qualification; HCPL is a family, not a selected part |
 | DS18B20 temperature sensor | Optional candidate | Confirm range, placement, wiring fault handling and calibration; one sensor is not a safety cutoff |
 | INA228 plus rated shunt | Optional candidate | Choose bus voltage, shunt resistance, power dissipation, Kelvin routing and isolation after topology review |
 | Isolated USB service adapter | Optional candidate | Must not create a bypass ground path around the isolated UART |
