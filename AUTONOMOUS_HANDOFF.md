@@ -2,6 +2,15 @@
 
 Updated: 2026-11-29 (Asia/Baghdad)
 
+## Latest verified update — bounded C++ read-only client
+
+- Continued on the existing `codex/smartbenchpsu-autonomous-campaign` branch and Draft PR #1; no new branch/PR and no merge.
+- Added a C++ read-only DPS5005 FC03 client over an injected byte-exchange callback. It requires a nonzero caller-supplied timeout and allows 1–5 attempts. It retries only timeout, CRC, malformed, or wrong-byte-count responses; it stops on transport disconnect/error and model/address/function failures. It has no UART implementation or write/output API.
+- Added host fixtures for successful retry after timeout, CRC exhaustion, disconnect stop, wrong-model stop, invalid retry/timeout inputs and request bytes. Updated the Software CI workflow to compile/run these checks; added the command and evidence limits to README/protocol/architecture/test-plan docs.
+- Local validation: 56 Python tests PASS; strict C++17 host compile/tests PASS for the safety core, DPS5005 parser, and read-only client; JavaScript syntax, PWA manifest and documentation whitespace/local-link checks PASS.
+- CI on batch commit `e60b9bf71e8b19b707a2b259018bdd1d6e07b3ee`: Software CI [#46285727302](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46285727302) PASS; Chromium browser E2E [#46285727251](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46285727251) PASS.
+- Evidence scope remains host software only. No target firmware application/image, physical link, hardware test, measurement, or flash was performed. The callback must independently enforce timeout; exact V1.4 register scales/pinout/isolation remain unverified.
+
 ## Latest verified update — portable DPS5005 C++ parser candidate
 
 - Same campaign branch and PR #1 remain in use; PR stays Draft and unmerged.
