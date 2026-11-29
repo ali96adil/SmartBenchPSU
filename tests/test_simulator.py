@@ -77,6 +77,7 @@ class SimulatorTests(unittest.TestCase):
         self.sim.inject(Fault.STALE_DATA)
         stale = self.sim.sample()
         self.assertEqual(stale.sample_id, current.sample_id)
+        self.assertEqual(stale.fault, Fault.STALE_DATA)
 
 
 if __name__ == "__main__":
