@@ -15,13 +15,13 @@ This is a decision matrix, not a substitute for model-specific manuals or labora
 | ESP-IDF + ESP32-S3 | Vendor SDK supports Wi-Fi/BLE provisioning, HTTPS OTA and rollback; component APIs evolve by major version | High | Preferred firmware foundation after toolchain and board identity are fixed | High | Medium; pin one supported release and test config/rollback |
 | ESPHome / Home Assistant MQTT | Discovery and telemetry integration can reduce setup; control commands need explicit opt-in | Medium | Publish availability/telemetry first; control disabled by default | Medium | Medium; network loss must never auto-enable output |
 | REST / SCPI subset | REST fits browser controller; SCPI supports test automation vocabulary | High | REST for local UI; limited SCPI over authenticated service only after authorization design | Medium | Medium; never expose unauthenticated controls |
-| Modbus RTU | Generic framing is simple and CRC is testable; actual DPS5005 V1.4 map is unverified | High | Generic CRC only exists in simulator today | Medium | High until exact device evidence; no physical writes |
+| Modbus RTU | Generic framing is simple and CRC is testable; actual DPS5005 V1.4 map is unverified | High | Generic framing, separate provisional reference decoder and synthetic protocol peer are host-tested; no live device path | Medium | High until exact device evidence; no physical writes |
 
 ## Feature build, cost and risk matrix
 
 | Feature | Daily-use value | Implementability without hardware | Incremental cost | Main risk | Decision |
 | --- | --- | --- | --- | --- | --- |
-| Simulator, CV/CC, load changes, fault injection | High for development | Fully software; basic implementation exists | No added parts; engineering time | Idealized model can be mistaken for real dynamics | Keep visibly simulator-only |
+| Simulator, CV/CC, load changes, protocol and fault injection | High for development | Fully software; model and synthetic Modbus peer are tested | No added parts; engineering time | Idealized model/register conventions can be mistaken for real dynamics | Keep visibly simulator-only |
 | Local bilingual UI, charts, presets, CSV | High | Software can be completed offline; basic local shell exists | No added parts | Stale/unavailable data; browser compatibility | Continue; browser E2E is a gate |
 | Setpoint limits, safe startup, output-off after restart | Essential | Policy core can be host-tested; C++ core exists | No parts for code; physical OFF/interlock still needs independent circuit | Software cannot interrupt energy if MCU/DPS fails | Implement firmware only after independent protection design |
 | DPS5005 telemetry and commands | High | Generic RTU framing software is testable; exact device map/pins cannot be completed safely without unit | Isolator, harness, testing equipment likely | Wrong register scaling, ground loop, unintended write | Read-only physical discovery first; writes deferred |

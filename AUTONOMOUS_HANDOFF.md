@@ -2,20 +2,34 @@
 
 Updated: 2026-11-29 (Asia/Baghdad)
 
+## Latest verified update — external protocol and isolation research
+
+- Live PR check: PR #1 remains open, Draft, based on main at `463029f0f547efe6287c51946de8b4212de8d960`, and not merged. Campaign branch: `codex/smartbenchpsu-autonomous-campaign`.
+- Latest code-bearing commit: `8faf23a8d688d547de6edca2f9d49dd5f9bd2210`. The campaign PR remains on the same branch; this handoff refresh is documentation-only.
+- Added `simulator/smartbenchpsu/reference_profile.py`: an isolated, host-only, provisional DPS5005 V1.2 profile to build a 13-register status request, decode synthetic/observed-shaped response frames, retain model/version and raw power, calculate U×I separately, reject non-5005 models, and build bounded setpoint frame bytes. It has no serial transport and is not exposed by the simulator/API.
+- Added 8 reference-profile tests and 9 protocol-peer tests (the complete Python suite now has 50 tests). Coverage includes CRC/status decode, model guard, enum unknowns, lock mapping, nominal range/resolution, simulated FC06/FC16 writes, explicit output enable, invalid operations, stale data, faults and restart-off behavior.
+- The protocol peer is a separate synthetic software class exported by the simulator package. It has no connection to REST or serial hardware, applies only a narrow FC03/06/16 subset, and labels POWER scaling/firmware/input values as synthetic fixture conventions.
+- Reviewed ESPHome-DPS (Apache-2.0), OpenDPS (MIT), Johan Kanflo, BasicPI, DPS Wi-Fi module, SimpleDPS and RidenDPS; no third-party code, schematics, PDF pages or firmware copied. Factory DPS5005 V1.4 firmware remains the chosen route.
+- Added `docs/EXTERNAL_REFERENCE_REVIEW.md`, `docs/ISOLATION_OPTIONS.md` and `docs/ENGINEERING_DECISIONS.md`. Preferred wiring candidate is a complete two-way UART isolator with isolated-side power, but no module is selected. ADuM1201 alone is insufficient because it does not supply isolated power, and it is reported unavailable locally. ESP32-S3 BLE-only support means a presumed Classic Bluetooth SPP link is not selected.
+- Ground/shunt bypass, ATX return, J2, USB/sensor bridges and PS_ON separation remain unverified. Do not connect ATX ground directly to DPS input/output return or DPS J2 based on present evidence. No part purchase recommendation is made.
+- Validation on code commit `8faf23a`: Python compile and 50 unit/integration tests PASS; strict C++17 safety-core build/tests PASS; JS syntax, PWA manifest and local documentation-link audit PASS. GitHub Software CI [#46283439436](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46283439436) PASS; browser E2E [#46283444742](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46283444742) PASS.
+- Local browser E2E could not launch because the workspace Playwright Chromium binary was not installed and the system Chromium wrapper points to a missing executable. The matching GitHub browser E2E passed on the same code commit.
+- No physical test, firmware build, hardware connection, measurement, flash, or firmware artifact was produced. Firmware and physical qualification remain NOT IMPLEMENTED/BLOCKED, respectively.
+
 ## Verified repository state
 
 - Repository: `ali96adil/SmartBenchPSU`, public; authenticated GitHub connection reports admin/push access.
 - `main` HEAD verified as `463029f0f547efe6287c51946de8b4212de8d960`, matching the supplied initial commit.
 - Main tree contained eight files: `AGENTS.md`, `README.md`, and six `docs/*.md` files. There was no implementation or CI at that point.
 - Development branch created: `codex/smartbenchpsu-autonomous-campaign` from the verified main commit.
-- Latest tested code head: `74465b1a3121dd944b425cf5e949aa20519f5ee1`; PR #1 remains open and Draft, based on `main`, and is not merged.
+- Previous tested baseline before the external-reference batch: `74465b1a3121dd944b425cf5e949aa20519f5ee1`. Latest code-bearing head is recorded in the update above.
 - Execution environment came up empty rather than as a checkout. Local implementation is being built and tested in an isolated working directory; GitHub API is the available source-control route.
 
 ## Decisions
 
-- Keep DPS5005 factory firmware. Protocol sources describe a Modbus RTU family protocol, but no register map or J2 pinout is accepted until V1.4 read-only measurements verify them.
+- Keep DPS5005 factory firmware. The V1.2 register profile is a host-only candidate; the map and J2 pinout are not accepted for physical control until V1.4 read-only measurements verify them.
 - Prefer ESP-IDF as the future ESP32-S3 firmware baseline because the chip vendor documents provisioning, secure OTA and rollback. Pin the SDK release only when firmware/toolchain configuration begins.
-- Start with an offline Python simulator and generic RTU framing. It performs no serial I/O and embeds no device addresses/register meanings.
+- Use an offline Python simulator, generic RTU framing, and a separate provisional DPS5005 synthetic profile/peer. None performs serial I/O or exposes hardware commands.
 - Keep physical output OFF after restart and reconnect; require an explicit subsequent enable command.
 - Do not publish third-party schematics/screenshots or copy reference code. OpenDPS (MIT) and RidenDPS (GPL-3.0) are reference-only.
 
@@ -42,17 +56,17 @@ Updated: 2026-11-29 (Asia/Baghdad)
 ## Test evidence
 
 - `python3 -m compileall -q simulator tests`: PASS.
-- `python3 -m unittest discover -s tests -v`: PASS, 33 tests (generic Modbus frame vectors/validation, simulator state/faults/sequences, SCPI and Home Assistant payload generation, local API and static assets).
+- `python3 -m unittest discover -s tests -v`: PASS, 50 tests on code head `8faf23a` (includes reference profile and synthetic protocol-peer fixtures).
 - C++17 `safety_core` compiled with `-Wall -Wextra -Werror -pedantic`; 9 top-level deterministic host test scenarios: PASS, including distinct over-current/over-power classification, first-fault retention, and immediate invalid/stale measurement trips.
 - GitHub issue/workflow YAML parses successfully; documentation whitespace check passes.
 - `node --check web/app.js`: PASS; manifest parses as JSON; static UI assets have no external network dependency.
 - Local Markdown-link audit: PASS; all relative links in the README and documentation resolve.
-- GitHub Software CI run `46280634001` on code head `74465b1`: PASS. Latest Chromium E2E run `46279852459` on UI-bearing head `be45b69`: PASS, including sequence completion/output OFF, desktop/mobile layout, CV controls, CSV, Arabic RTL, theme, and offline shell. The protocol batch does not change UI files.
+- GitHub Software CI run `46283439436` and Browser E2E run `46283444742` on code head `8faf23a`: PASS, including sequence completion/output OFF, desktop/mobile layout, CV controls, CSV, Arabic RTL, theme, and offline shell.
 - These results cover software simulation only; no embedded firmware build or physical test has run. The local `/usr/bin/chromium` wrapper still targets a missing binary, so browser verification is provided by GitHub Actions.
 
 ## Qualification status
 
-- Software simulator, generic framing, loopback JSON API, local PWA shell and bounded sequence UI: implemented; local checks, Software CI on the latest code head, and Chromium E2E on the latest UI-bearing code head pass.
+- Software simulator, generic framing, provisional DPS profile/peer, loopback JSON API, local PWA shell and bounded sequence UI: implemented; local checks, Software CI and Chromium E2E pass on the latest code-bearing head.
 - Hardware wiring/protection/thermal design: desk review only; not approved for construction or power-up.
 - DPS5005 UART, register map, pinout and isolation: BLOCKED pending physical read-only qualification.
 - ESP32-S3 device firmware and on-device Web/PWA, MQTT, REST/SCPI, BLE/AP provisioning, OTA: NOT IMPLEMENTED. The existing Web/PWA and REST/SCPI APIs are simulator-only.
@@ -61,4 +75,4 @@ Updated: 2026-11-29 (Asia/Baghdad)
 
 ## Rollback and next steps
 
-The change set is isolated on the campaign branch. Revert the software batch with a normal follow-up commit; never force-update main. Next: require the updated GitHub browser E2E run and continue with host-testable embedded architecture only where it can be verified without target hardware. Complete the proposed BOM only after component identities and ratings have evidence. Defer any physical connection, flash, output enable, enclosure dimension, and final protection value until the user is present and the safety gates in `docs/SAFETY.md` and `docs/TEST_PLAN.md` are satisfied.
+The change set is isolated on the campaign branch. Revert software work only with a normal follow-up commit; never force-update main. Continue with host-testable firmware architecture and review before physical work. Complete the BOM only after component identities and ratings have evidence. Defer physical connection, flash, output enable, enclosure dimensions, and final protection values until the exact parts can be inspected and the gates in `docs/SAFETY.md` and `docs/TEST_PLAN.md` are satisfied.
