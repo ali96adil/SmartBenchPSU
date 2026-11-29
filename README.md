@@ -7,7 +7,7 @@ An offline-first, safety-focused controller and simulator for a bench supply bui
 ## What is currently implemented
 
 - Python 3.12, dependency-free simulation primitives for idealized CV/CC loads and output states.
-- Generic Modbus RTU CRC-16 and function-03 request framing. This does not implement a DPS5005 register map.
+- Generic Modbus RTU CRC-16, function-03 request/response framing, and response validation. This does not implement a DPS5005 register map.
 - Deterministic fault injection for timeouts, disconnects, bad CRC, malformed and stale responses, protection trips, and restart.
 - Loopback-only JSON API and bilingual, responsive local PWA shell for simulator control, charting, presets and CSV export.
 - Portable, hardware-agnostic C++ safety state core with explicit validated limits, latched trips and host-compiled tests. It is not yet connected to ESP-IDF drivers or real output controls.

@@ -16,7 +16,7 @@ References (accessed 2026-11-29):
 
 ## Implemented
 
-`simulator/smartbenchpsu/modbus.py` implements the standard Modbus CRC-16 calculation and generic function-03 request construction with bounds checks. Tests include the standard `123456789 → 0x4B37` CRC vector and wire-byte order. There is no serial I/O, device driver, register interpretation, write request, EEPROM access, calibration operation, or firmware update.
+`simulator/smartbenchpsu/modbus.py` implements the standard Modbus CRC-16 calculation, generic function-03 request construction, and response checks for address, function, byte count, length, exceptions and CRC. Register words are returned as unsigned integers without semantic labels. Tests include the standard `123456789 → 0x4B37` CRC vector and wire-byte order. There is no serial I/O, device-specific map, register interpretation, write request, EEPROM access, calibration operation, or firmware update.
 
 ## Required qualification before a hardware driver
 

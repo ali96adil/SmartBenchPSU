@@ -1,7 +1,13 @@
 import unittest
 
 from simulator.smartbenchpsu import Fault, Mode, OutputState, SafetyLimits, Simulator, crc16_modbus
-from simulator.smartbenchpsu.modbus import ProtocolError, make_read_holding_registers, verify_frame
+from simulator.smartbenchpsu.modbus import (
+    ProtocolError,
+    append_crc,
+    decode_read_holding_registers,
+    make_read_holding_registers,
+    verify_frame,
+)
 from simulator.smartbenchpsu.model import SimulatorError
 
 
@@ -21,6 +27,20 @@ class ModbusTests(unittest.TestCase):
         for args in ((0, 0, 1), (1, 0, 0), (248, 0, 1), (1, 0, 126), (1, -1, 1)):
             with self.subTest(args=args), self.assertRaises(ValueError):
                 make_read_holding_registers(*args)
+
+    def test_read_response_decodes_values_without_assigning_semantics(self):
+        response = append_crc(bytes.fromhex("01 03 04 12 34 AB CD"))
+        self.assertEqual(decode_read_holding_registers(response, 1, 2), (0x1234, 0xABCD))
+
+    def test_response_address_length_function_and_device_exception_are_checked(self):
+        with self.assertRaises(ProtocolError):
+            decode_read_holding_registers(append_crc(bytes.fromhex("02 03 02 00 01")), 1, 1)
+        with self.assertRaises(ProtocolError):
+            decode_read_holding_registers(append_crc(bytes.fromhex("01 03 04 00 01")), 1, 1)
+        with self.assertRaises(ProtocolError):
+            decode_read_holding_registers(append_crc(bytes.fromhex("01 04 02 00 01")), 1, 1)
+        with self.assertRaises(ProtocolError):
+            decode_read_holding_registers(append_crc(bytes.fromhex("01 83 02")), 1, 1)
 
 
 class SimulatorTests(unittest.TestCase):

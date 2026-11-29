@@ -23,7 +23,7 @@ Updated: 2026-11-29 (Asia/Baghdad)
 - Added software-only simulation model for setpoint bounds, CV/CC behavior, load changes, output state and protection trips.
 - Added generic Modbus RTU CRC/request framing; no hardware-specific map or serial driver.
 - Added fault injection for timeout, disconnect, corrupt CRC, malformed response, stale data, protection faults and restart.
-- Added 17 deterministic unit/integration tests and a bounded Python 3.12 plus Node 22 GitHub Actions workflow.
+- Added deterministic simulator/protocol/API tests and a bounded Python 3.12 plus Node 22 GitHub Actions workflow.
 - Added preliminary comparison matrix, protocol evidence limits, hardware power/safety review, source-linked research register, MIT license and third-party notices, and project status README.
 - Second batch adds a loopback-only JSON API for simulation configuration, telemetry, simulated output, load changes and fault injection; every response is marked `simulation_only`.
 - Third batch adds a bilingual responsive local PWA shell with live simulator readings, graph, session Wh/Ah, local presets, auto-off timer, CSV export, theme/language preference and cached app shell.
@@ -33,7 +33,7 @@ Updated: 2026-11-29 (Asia/Baghdad)
 ## Test evidence
 
 - `python3 -m compileall -q simulator tests`: PASS.
-- `python3 -m unittest discover -s tests -v`: PASS, 17 tests (including local HTTP API and static asset integration).
+- `python3 -m unittest discover -s tests -v`: PASS, 19 tests (including generic protocol response and local HTTP API/static asset integration).
 - C++17 `safety_core` compiled with `-Wall -Wextra -Werror -pedantic`; 8 deterministic host test scenarios: PASS.
 - `node --check web/app.js`: PASS; web manifest parses as JSON; static UI assets have no external network dependency.
 - GitHub issue/workflow YAML parses successfully; documentation whitespace check passes.

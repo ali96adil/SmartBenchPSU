@@ -51,3 +51,29 @@ def make_read_holding_registers(address: int, start: int, count: int) -> bytes:
         raise ValueError("unicast address and register count must be non-zero")
     payload = bytes((address, 0x03, start >> 8, start & 0xFF, count >> 8, count & 0xFF))
     return append_crc(payload)
+
+
+def decode_read_holding_registers(frame: bytes, address: int, count: int) -> tuple[int, ...]:
+    """Validate and decode a generic function-03 response; no register meanings."""
+    if not isinstance(address, int) or isinstance(address, bool) or not 1 <= address <= 247:
+        raise ValueError("address out of range")
+    if not isinstance(count, int) or isinstance(count, bool) or not 1 <= count <= 125:
+        raise ValueError("count out of range")
+    payload = verify_frame(frame)
+    if payload[0] != address:
+        raise ProtocolError("response address does not match request")
+    if payload[1] == 0x83:
+        if len(payload) != 3:
+            raise ProtocolError("malformed Modbus exception response")
+        raise ProtocolError(f"device returned Modbus exception 0x{payload[2]:02X}")
+    if payload[1] != 0x03:
+        raise ProtocolError(f"unexpected response function 0x{payload[1]:02X}")
+    if len(payload) < 3:
+        raise ProtocolError("read response is missing byte count")
+    byte_count = payload[2]
+    if byte_count != count * 2 or len(payload) != 3 + byte_count:
+        raise ProtocolError("read response register count/length mismatch")
+    return tuple(
+        (payload[offset] << 8) | payload[offset + 1]
+        for offset in range(3, len(payload), 2)
+    )
