@@ -16,6 +16,7 @@ from simulator.smartbenchpsu.model import SimulatorError
 from simulator.smartbenchpsu.scpi import ScpiError, execute
 from simulator.smartbenchpsu.mqtt_discovery import build_discovery
 from simulator.smartbenchpsu.sequence import SequenceRunner, SequenceStatus
+from simulator.smartbenchpsu.dps5005_protocol_simulator import Dps5005ProtocolSimulator
 from simulator.smartbenchpsu.reference_profile import (
     Dps5005ReferenceTelemetry,
     ProtectionStatus,
@@ -172,6 +173,76 @@ class Dps5005ReferenceProfileTests(unittest.TestCase):
         with self.assertRaises(ReferenceProfileError):
             decode_status_registers(invalid)
 
+
+class Dps5005ProtocolSimulatorTests(unittest.TestCase):
+    def setUp(self):
+        self.model = Simulator()
+        self.peer = Dps5005ProtocolSimulator(self.model)
+
+    def test_protocol_status_read_round_trips_through_reference_profile(self):
+        self.model.setpoints(12.5, 1.25)
+        self.model.set_load(10)
+        self.model.output_on()
+        request = make_read_holding_registers(1, 0, 13)
+        response = self.peer.process_request(request)
+        decoded = decode_status_response(response)
+        self.assertEqual(decoded.model_code, 5005)
+        self.assertEqual(decoded.set_voltage_v, 12.5)
+        self.assertEqual(decoded.set_current_a, 1.25)
+        self.assertEqual(decoded.output_voltage_v, 12.5)
+        self.assertEqual(decoded.output_current_a, 1.25)
+        self.assertTrue(decoded.output_enabled)
+
+    def test_simulated_setpoint_write_and_output_control_are_explicit(self):
+        request = build_setpoints_frame(9, 1)
+        ack = self.peer.process_request(request)
+        verify_write_multiple_registers_response(ack, 1, 0, 2)
+        self.assertEqual(self.model.sample().requested_voltage_v, 9)
+        self.assertEqual(self.model.sample().requested_current_a, 1)
+        output_on = make_write_single_register(1, 9, 1)
+        verify_write_single_register_response(self.peer.process_request(output_on), 1, 9, 1)
+        self.assertEqual(self.model.output_state, OutputState.ON)
+        output_off = make_write_single_register(1, 9, 0)
+        verify_write_single_register_response(self.peer.process_request(output_off), 1, 9, 0)
+        self.assertEqual(self.model.output_state, OutputState.OFF)
+
+    def test_protocol_response_faults_cover_timeout_disconnect_crc_and_malformed(self):
+        request = make_read_holding_registers(1, 0, 13)
+        for fault in (Fault.TIMEOUT, Fault.DISCONNECT):
+            self.model.inject(fault)
+            self.assertIsNone(self.peer.process_request(request))
+            self.model.clear_fault()
+        self.model.inject(Fault.CRC_ERROR)
+        with self.assertRaises(ProtocolError):
+            decode_status_response(self.peer.process_request(request))
+        self.model.clear_fault()
+        self.model.inject(Fault.MALFORMED)
+        with self.assertRaises(ProtocolError):
+            decode_status_response(self.peer.process_request(request))
+
+    def test_address_mismatch_is_silent_and_bad_request_crc_is_rejected(self):
+        self.assertIsNone(self.peer.process_request(make_read_holding_registers(2, 0, 13)))
+        request = make_read_holding_registers(1, 0, 13)
+        with self.assertRaises(ProtocolError):
+            self.peer.process_request(request[:-1] + bytes([request[-1] ^ 1]))
+
+    def test_protection_register_reports_synthetic_overcurrent_trip(self):
+        self.model.inject(Fault.OVER_CURRENT)
+        decoded = decode_status_response(self.peer.process_request(make_read_holding_registers(1, 0, 13)))
+        self.assertEqual(decoded.protection, ProtectionStatus.OVER_CURRENT)
+        self.assertFalse(decoded.output_enabled)
+
+    def test_unsupported_functions_return_valid_modbus_exception(self):
+        request = append_crc(bytes.fromhex("01 04 00 00 00 01"))
+        response = self.peer.process_request(request)
+        self.assertEqual(verify_frame(response), bytes.fromhex("01 84 01"))
+
+    def test_latched_fault_rejects_simulated_enable_write(self):
+        self.model.setpoints(5, 1)
+        self.model.inject(Fault.OVER_VOLTAGE)
+        response = self.peer.process_request(make_write_single_register(1, 9, 1))
+        self.assertEqual(verify_frame(response), bytes.fromhex("01 86 04"))
+        self.assertEqual(self.model.output_state, OutputState.TRIPPED)
 
 class SimulatorTests(unittest.TestCase):
     def setUp(self):

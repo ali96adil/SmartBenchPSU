@@ -7,7 +7,7 @@ An offline-first, safety-focused controller and simulator for a bench supply bui
 ## What is currently implemented
 
 - Python 3.12, dependency-free simulation primitives for idealized CV/CC loads and output states.
-- Generic Modbus RTU CRC-16, function-03 request/response framing, and response validation. This does not implement a DPS5005 register map.
+- Generic Modbus RTU CRC-16/framing plus an isolated, provisional DPS5005 V1.2 reference decoder and a synthetic protocol peer. These are host-only fixtures, not a device driver or verified V1.4 map.
 - Deterministic fault injection for timeouts, disconnects, bad CRC, malformed and stale responses, protection trips, and restart.
 - Loopback-only JSON API and bilingual, responsive local PWA shell for simulator control, charting, presets and CSV export.
 - A bounded SCPI-like command subset over the simulator JSON API; this is not raw SCPI transport or a confirmed DPS5005 command set.
@@ -28,6 +28,8 @@ python3 -m simulator.smartbenchpsu.server --port 8765
 Open `http://127.0.0.1:8765`. The UI and all assets are served locally; the API refuses non-loopback binding and is simulation-only. See [API reference](docs/API.md).
 
 Read the [safety manual](docs/SAFETY.md), [hardware inventory](docs/HARDWARE.md), [protocol evidence](docs/DPS_PROTOCOL.md), [engineering review](docs/ENGINEERING_REVIEW.md), [test plan](docs/TEST_PLAN.md), and [hardware qualification checklist](docs/HARDWARE_QUALIFICATION.md) before any physical work. [Firmware architecture](docs/FIRMWARE_ARCHITECTURE.md), [BOM](docs/BOM.md), [enclosure concept](docs/ENCLOSURE_CONCEPT.md), and [release status](docs/RELEASE_NOTES.md) clearly distinguish proposed work from implemented features. `AUTONOMOUS_HANDOFF.md` is the live work log and records the current gates.
+
+Read the [external reference review](docs/EXTERNAL_REFERENCE_REVIEW.md), [isolation options](docs/ISOLATION_OPTIONS.md), and [engineering decisions](docs/ENGINEERING_DECISIONS.md) alongside the [protocol evidence](docs/DPS_PROTOCOL.md) before any future wiring work.
 
 ## Evidence labels
 

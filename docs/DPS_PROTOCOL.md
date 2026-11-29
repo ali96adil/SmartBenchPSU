@@ -43,10 +43,12 @@ For preset groups, the document claims eight fields at `0x0050 + group × 0x0010
 
 ## What this enables now
 
+- The separate `simulator/smartbenchpsu/dps5005_protocol_simulator.py` implements a synthetic Modbus peer over the idealized software model. It handles a narrow FC03/06/16 subset and simulated timeout/disconnect/CRC/malformed faults. It is not connected to the REST/UI process or a physical transport. Its register-4 power convention and firmware/input values are deterministic fixtures, not claims about the physical device.
+
 - Documented function-03 read request/response and function-06/function-10 examples are now **synthetic protocol fixtures**, tested offline for CRC, byte order, function, address, byte count, and write acknowledgement behavior.
 - `simulator/smartbenchpsu/reference_profile.py` carries a **separate and explicitly provisional** DPS5005 profile: 13-word status reads, model-code guard for 5005, family nominal setpoint ranges, candidate high-current-resolution scaling, and documented status enums. It only builds/decodes bytes/words supplied by caller; it has no serial port, socket, hardware command route, calibration, persistence or firmware update.
 - The profile keeps the POWER word raw and calculates UOUT × IOUT separately. This is deliberate: ESPHome-DPS documents an anomalous POWER reading on a different firmware/model context, so raw POWER is not silently trusted as watts.
-- Setpoint frame construction exists for synthetic protocol fixtures and future review only. It is not connected to an output command path and must not be sent to the user's supply until exact-unit, read-only validation and a separate safety review.
+- Setpoint frame construction and simulated FC06/FC16 write handling exist only inside host fixtures. No production output command path or serial route exists; these bytes must not be sent to the user's supply until exact-unit, read-only validation and a separate safety review.
 - Protection/status values can guide test-case names, but remain “documented values” until exact-device readback confirms them.
 
 ## References (reviewed 2026-11-29)
