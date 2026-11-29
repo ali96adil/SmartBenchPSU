@@ -8,7 +8,7 @@ Updated: 2026-11-29 (Asia/Baghdad)
 - `main` HEAD verified as `463029f0f547efe6287c51946de8b4212de8d960`, matching the supplied initial commit.
 - Main tree contained eight files: `AGENTS.md`, `README.md`, and six `docs/*.md` files. There was no implementation or CI at that point.
 - Development branch created: `codex/smartbenchpsu-autonomous-campaign` from the verified main commit.
-- Latest tested code head: `8ca882ab08bb563e21e0341fcf8bb9305f220785`; latest reviewed branch head before this handoff refresh: `fc93eff69b66ca709947d76e8b9b19dac935b233`. PR #1 remains open and Draft; subsequent documentation changes do not alter runtime behavior.
+- Latest tested code head: `74465b1a3121dd944b425cf5e949aa20519f5ee1`; PR #1 remains open and Draft, based on `main`, and is not merged.
 - Execution environment came up empty rather than as a checkout. Local implementation is being built and tested in an isolated working directory; GitHub API is the available source-control route.
 
 ## Decisions
@@ -47,7 +47,7 @@ Updated: 2026-11-29 (Asia/Baghdad)
 - GitHub issue/workflow YAML parses successfully; documentation whitespace check passes.
 - `node --check web/app.js`: PASS; manifest parses as JSON; static UI assets have no external network dependency.
 - Local Markdown-link audit: PASS; all relative links in the README and documentation resolve.
-- GitHub Software CI run `46279708111` and Chromium E2E run `46279708099` on reviewed head `fc93eff`: PASS. E2E covers sequence completion/output OFF, desktop/mobile layout, CV controls, CSV, Arabic RTL, theme, and offline shell.
+- GitHub Software CI run `46280634001` on code head `74465b1`: PASS. Latest Chromium E2E run `46279852459` on UI-bearing head `be45b69`: PASS, including sequence completion/output OFF, desktop/mobile layout, CV controls, CSV, Arabic RTL, theme, and offline shell. The protocol batch does not change UI files.
 - These results cover software simulation only; no embedded firmware build or physical test has run. The local `/usr/bin/chromium` wrapper still targets a missing binary, so browser verification is provided by GitHub Actions.
 
 ## Qualification status
