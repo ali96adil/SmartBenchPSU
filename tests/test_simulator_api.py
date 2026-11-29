@@ -45,6 +45,21 @@ class SimulatorApiTests(unittest.TestCase):
         self.assertTrue(body["simulation_only"])
         self.assertFalse(body["hardware_access"])
 
+    def test_local_ui_assets_are_served_without_external_dependencies(self):
+        for path, marker in (("/", "SIMULATION ONLY"), ("/styles.css", "@media"),
+                             ("/app.js", "serviceWorker.register"),
+                             ("/manifest.webmanifest", "standalone"),
+                             ("/service-worker.js", "smartbenchpsu-sim-shell")):
+            with self.subTest(path=path):
+                connection = http.client.HTTPConnection(self.host, self.port, timeout=2)
+                connection.request("GET", path)
+                response = connection.getresponse()
+                asset = response.read().decode()
+                self.assertEqual(response.status, 200)
+                self.assertIn(marker, asset)
+                self.assertNotIn("https://", asset)
+                connection.close()
+
     def test_output_requires_setpoints_and_explicit_enable(self):
         status, body = self.request("POST", "/api/v1/output", {"enabled": True})
         self.assertEqual(status, 409)

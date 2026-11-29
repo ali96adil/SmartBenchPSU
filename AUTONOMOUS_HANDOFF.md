@@ -23,19 +23,21 @@ Updated: 2026-11-29 (Asia/Baghdad)
 - Added software-only simulation model for setpoint bounds, CV/CC behavior, load changes, output state and protection trips.
 - Added generic Modbus RTU CRC/request framing; no hardware-specific map or serial driver.
 - Added fault injection for timeout, disconnect, corrupt CRC, malformed response, stale data, protection faults and restart.
-- Added 16 deterministic unit/integration tests and a bounded Python 3.12 GitHub Actions workflow.
+- Added 17 deterministic unit/integration tests and a bounded Python 3.12 plus Node 22 GitHub Actions workflow.
 - Added preliminary comparison matrix, protocol evidence limits, hardware power/safety review, source-linked research register, MIT license and third-party notices, and project status README.
 - Second batch adds a loopback-only JSON API for simulation configuration, telemetry, simulated output, load changes and fault injection; every response is marked `simulation_only`.
+- Third batch adds a bilingual responsive local PWA shell with live simulator readings, graph, session Wh/Ah, local presets, auto-off timer, CSV export, theme/language preference and cached app shell.
 
 ## Test evidence
 
 - `python3 -m compileall -q simulator tests`: PASS.
-- `python3 -m unittest discover -s tests -v`: PASS, 16 tests (including local HTTP API integration).
+- `python3 -m unittest discover -s tests -v`: PASS, 17 tests (including local HTTP API and static asset integration).
+- `node --check web/app.js`: PASS; web manifest parses as JSON; static UI assets have no external network dependency.
 - These results cover software simulation only. No embedded firmware build, browser test or physical test has run.
 
 ## Qualification status
 
-- Software simulator, generic framing and loopback JSON API: implemented, unit/integration tested.
+- Software simulator, generic framing, loopback JSON API and local PWA shell: implemented; unit/integration and static asset checks pass. Browser rendering and responsive behavior have not been tested in a real browser.
 - Hardware wiring/protection/thermal design: desk review only; not approved for construction or power-up.
 - DPS5005 UART, register map, pinout and isolation: BLOCKED pending physical read-only qualification.
 - ESP32-S3 firmware, Web/PWA, MQTT, REST/SCPI, BLE/AP provisioning, OTA: NOT IMPLEMENTED.
@@ -44,4 +46,4 @@ Updated: 2026-11-29 (Asia/Baghdad)
 
 ## Rollback and next steps
 
-The change set is isolated on the campaign branch. Revert the software batch with a normal follow-up commit; never force-update main. Next: add a local static UI and browser-independent tests, then continue source-linked feature research. In parallel, complete a hardware BOM once exact revisions and ratings are documented. Defer any physical connection, flash, output enable, enclosure dimension, and final protection value until user is present and the safety gates in `docs/SAFETY.md` and `docs/TEST_PLAN.md` are satisfied.
+The change set is isolated on the campaign branch. Revert the software batch with a normal follow-up commit; never force-update main. Next: add a browser-based E2E run in a browser-equipped environment, then continue firmware design with host-testable safety logic before any hardware driver. In parallel, complete a hardware BOM once exact revisions and ratings are documented. Defer any physical connection, flash, output enable, enclosure dimension, and final protection value until user is present and the safety gates in `docs/SAFETY.md` and `docs/TEST_PLAN.md` are satisfied.

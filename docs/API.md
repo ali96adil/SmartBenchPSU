@@ -2,6 +2,8 @@
 
 This API belongs only to the software simulator. It binds to `127.0.0.1`, never opens UART or hardware devices, and is not the future ESP32 API contract. Every response includes `simulation_only: true`; `/api/v1/health` also returns `hardware_access: false`. Do not use it to infer physical supply behavior.
 
+The server also serves a responsive English/Arabic simulator PWA at `/`. CSS, JavaScript, manifest and service worker are local files. The service worker caches the app shell only; API responses are never cached. Presets/theme/language use browser local storage. Live readings, chart history, CSV data, Wh/Ah and the session log are in-memory/session data and reset when the page is restarted.
+
 ## Start
 
 ```sh

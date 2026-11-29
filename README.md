@@ -9,6 +9,7 @@ An offline-first, safety-focused controller and simulator for a bench supply bui
 - Python 3.12, dependency-free simulation primitives for idealized CV/CC loads and output states.
 - Generic Modbus RTU CRC-16 and function-03 request framing. This does not implement a DPS5005 register map.
 - Deterministic fault injection for timeouts, disconnects, bad CRC, malformed and stale responses, protection trips, and restart.
+- Loopback-only JSON API and bilingual, responsive local PWA shell for simulator control, charting, presets and CSV export.
 - Unit tests and a bounded GitHub Actions workflow.
 
 ## Run the simulator tests
@@ -16,7 +17,10 @@ An offline-first, safety-focused controller and simulator for a bench supply bui
 ```sh
 python3 -m compileall -q simulator tests
 python3 -m unittest discover -s tests -v
+python3 -m simulator.smartbenchpsu.server --port 8765
 ```
+
+Open `http://127.0.0.1:8765`. The UI and all assets are served locally; the API refuses non-loopback binding and is simulation-only. See [API reference](docs/API.md).
 
 Read [Safety](docs/SAFETY.md), [Hardware inventory](docs/HARDWARE.md), [Protocol evidence](docs/DPS_PROTOCOL.md), and the [engineering review](docs/ENGINEERING_REVIEW.md) before any physical work. `AUTONOMOUS_HANDOFF.md` is the live work log and records the current gates.
 

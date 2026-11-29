@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import Enum
 import math
 
@@ -99,6 +99,8 @@ class Simulator:
         if self._set_v <= 0 or self._set_i <= 0:
             raise SimulatorError("positive voltage and current setpoints are required")
         self._output = OutputState.ON
+        if self._fault == Fault.RESTART:
+            self._fault = Fault.NONE
 
     def output_off(self) -> None:
         self._output = OutputState.OFF
@@ -134,7 +136,7 @@ class Simulator:
         if self._fault == Fault.MALFORMED:
             raise SimulatorError("malformed device response")
         if self._fault == Fault.STALE_DATA and self._last_good is not None:
-            return self._last_good
+            return replace(self._last_good, fault=Fault.STALE_DATA)
         self._sample_id += 1
         volts = amps = 0.0
         mode = Mode.OFF

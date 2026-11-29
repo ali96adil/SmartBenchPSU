@@ -7,12 +7,22 @@ from enum import Enum
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import argparse
 import json
+from pathlib import Path
 from typing import Any
 
 from .model import Fault, Simulator, SimulatorError
 
 
 MAX_BODY_BYTES = 4096
+WEB_ROOT = Path(__file__).resolve().parents[2] / "web"
+STATIC_FILES = {
+    "/": ("index.html", "text/html; charset=utf-8"),
+    "/index.html": ("index.html", "text/html; charset=utf-8"),
+    "/styles.css": ("styles.css", "text/css; charset=utf-8"),
+    "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+    "/manifest.webmanifest": ("manifest.webmanifest", "application/manifest+json; charset=utf-8"),
+    "/service-worker.js": ("service-worker.js", "text/javascript; charset=utf-8"),
+}
 
 
 def _json_safe(value: Any) -> Any:
@@ -40,6 +50,22 @@ def create_server(port: int = 8765, simulator: Simulator | None = None) -> Threa
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Content-Security-Policy", "default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _send_static(self, name: str, content_type: str) -> None:
+            try:
+                body = (WEB_ROOT / name).read_bytes()
+            except OSError:
+                self._send(503, {"error": "local simulator UI is unavailable"})
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-cache")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Content-Security-Policy", "default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
             self.end_headers()
             self.wfile.write(body)
 
@@ -62,7 +88,10 @@ def create_server(port: int = 8765, simulator: Simulator | None = None) -> Threa
             return body
 
         def do_GET(self) -> None:  # noqa: N802 - BaseHTTPRequestHandler API
-            if self.path == "/api/v1/health":
+            if self.path in STATIC_FILES:
+                name, content_type = STATIC_FILES[self.path]
+                self._send_static(name, content_type)
+            elif self.path == "/api/v1/health":
                 self._send(200, {"hardware_access": False, "service": "simulator"})
             elif self.path == "/api/v1/telemetry":
                 try:

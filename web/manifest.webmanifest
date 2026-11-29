@@ -1,0 +1,11 @@
+{
+  "name": "SmartBenchPSU Simulator",
+  "short_name": "SBPSU Sim",
+  "description": "Local software simulator only",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#101720",
+  "theme_color": "#101720",
+  "lang": "en"
+}
