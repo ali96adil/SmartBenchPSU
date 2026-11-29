@@ -90,10 +90,15 @@ class SimulatorTests(unittest.TestCase):
     def test_transport_and_corrupt_response_faults(self):
         for fault in (Fault.TIMEOUT, Fault.DISCONNECT, Fault.CRC_ERROR, Fault.MALFORMED):
             with self.subTest(fault=fault):
+                self.sim.output_on()
                 self.sim.inject(fault)
+                self.assertEqual(self.sim.output_state, OutputState.TRIPPED)
+                self.sim.output_off()
+                self.assertEqual(self.sim.output_state, OutputState.TRIPPED)
                 with self.assertRaises(SimulatorError):
                     self.sim.sample()
                 self.sim.clear_fault()
+                self.assertEqual(self.sim.output_state, OutputState.OFF)
 
     def test_simulator_scpi_subset_and_safe_reset(self):
         self.assertIn("SOFTWARE_ONLY", execute("*IDN?", self.sim))
@@ -125,10 +130,12 @@ class SimulatorTests(unittest.TestCase):
 
     def test_stale_data_is_marked_by_repeated_sample_id(self):
         current = self.sim.sample()
+        self.sim.output_on()
         self.sim.inject(Fault.STALE_DATA)
         stale = self.sim.sample()
         self.assertEqual(stale.sample_id, current.sample_id)
         self.assertEqual(stale.fault, Fault.STALE_DATA)
+        self.assertEqual(stale.output, OutputState.TRIPPED)
 
 
 class SequenceTests(unittest.TestCase):

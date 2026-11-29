@@ -133,7 +133,7 @@ class Simulator:
         if fault in (Fault.OVER_TEMPERATURE, Fault.OVER_VOLTAGE, Fault.OVER_CURRENT):
             self._fault = fault
             self._output = OutputState.TRIPPED
-        elif fault in (Fault.TIMEOUT, Fault.DISCONNECT):
+        elif fault in (Fault.TIMEOUT, Fault.DISCONNECT, Fault.CRC_ERROR, Fault.MALFORMED, Fault.STALE_DATA):
             self._fault = fault
             self._output = OutputState.TRIPPED
         elif fault == Fault.RESTART:
@@ -149,7 +149,7 @@ class Simulator:
         if self._fault == Fault.MALFORMED:
             raise SimulatorError("malformed device response")
         if self._fault == Fault.STALE_DATA and self._last_good is not None:
-            return replace(self._last_good, fault=Fault.STALE_DATA)
+            return replace(self._last_good, output=self._output, fault=Fault.STALE_DATA)
         self._sample_id += 1
         volts = amps = 0.0
         mode = Mode.OFF
