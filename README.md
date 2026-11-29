@@ -14,6 +14,7 @@ An offline-first, safety-focused controller and simulator for a bench supply bui
 - Home Assistant MQTT Discovery payload descriptions for simulator telemetry only; no broker connection or publish operation is implemented.
 - Bounded two-step UI and sequence engine in the simulator with explicit pause/resume/stop and output-off completion/fault behavior.
 - Portable, hardware-agnostic C++ safety state core with explicit validated limits, latched trips and host-compiled tests. It is not yet connected to ESP-IDF drivers or real output controls.
+- Portable C++ DPS5005 status-request/response parser as an ESP-IDF component candidate. It is read-only and host-tested; no UART transport, exact V1.4 validation, or device control exists.
 - Unit tests and a bounded GitHub Actions workflow.
 
 ## Run the simulator tests
