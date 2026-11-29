@@ -158,7 +158,9 @@ bool SafetyCore::measurement_fresh(std::uint64_t now_ms) const {
 void SafetyCore::trip(SafetyFault fault) {
   output_requested_ = false;
   has_measurement_ = false;
-  fault_ = fault;
+  if (state_ != SafetyState::FaultLatched) {
+    fault_ = fault;
+  }
   state_ = SafetyState::FaultLatched;
 }
 

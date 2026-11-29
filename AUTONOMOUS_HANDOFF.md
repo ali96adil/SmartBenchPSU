@@ -21,7 +21,7 @@ Updated: 2026-11-29 (Asia/Baghdad)
 
 ## Work completed in this batch
 
-- Refined the host-testable safety core to report over-power separately from over-current; added distinct regression coverage for both trip causes. This is software policy only and does not establish physical ratings or cutoff behavior.
+- Refined the host-testable safety core to report over-power separately from over-current and preserve the initiating fault until explicit acknowledgement; added regression coverage for distinct trip causes and secondary-fault ordering. This is software policy only and does not establish physical ratings or cutoff behavior.
 - Added software-only simulation model for setpoint bounds, CV/CC behavior, load changes, output state and protection trips.
 - Added generic Modbus RTU CRC/request framing; no hardware-specific map or serial driver.
 - Added fault injection for timeout, disconnect, corrupt CRC, malformed response, stale data, protection faults and restart.

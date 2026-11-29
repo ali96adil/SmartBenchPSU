@@ -76,7 +76,10 @@ void interlock_and_link_loss_latch_off() {
   core.interlock(false);
   assert(core.fault() == SafetyFault::InterlockOpen);
   assert(!core.output_requested());
+  core.communication(false);
+  assert(core.fault() == SafetyFault::InterlockOpen);
   core.interlock(true);
+  core.communication(true);
   assert(!core.clear_fault(false, 1001));
   assert(core.observe({0.0F, 0.0F, 25.0F, 1001, 2}, 1001));
   assert(core.clear_fault(true, 1001));
