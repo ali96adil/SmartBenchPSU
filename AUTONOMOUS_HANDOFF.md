@@ -8,7 +8,7 @@ Updated: 2026-11-29 (Asia/Baghdad)
 - `main` HEAD verified as `463029f0f547efe6287c51946de8b4212de8d960`, matching the supplied initial commit.
 - Main tree contained eight files: `AGENTS.md`, `README.md`, and six `docs/*.md` files. There was no implementation or CI at that point.
 - Development branch created: `codex/smartbenchpsu-autonomous-campaign` from the verified main commit.
-- Latest tested code head: `8ca882ab08bb563e21e0341fcf8bb9305f220785`; PR #1 remains open and Draft. The subsequent handoff/documentation commits do not change runtime code.
+- Latest tested code head: `8ca882ab08bb563e21e0341fcf8bb9305f220785`; latest reviewed branch head before this handoff refresh: `fc93eff69b66ca709947d76e8b9b19dac935b233`. PR #1 remains open and Draft; subsequent documentation changes do not alter runtime behavior.
 - Execution environment came up empty rather than as a checkout. Local implementation is being built and tested in an isolated working directory; GitHub API is the available source-control route.
 
 ## Decisions
@@ -44,7 +44,8 @@ Updated: 2026-11-29 (Asia/Baghdad)
 - C++17 `safety_core` compiled with `-Wall -Wextra -Werror -pedantic`; 9 top-level deterministic host test scenarios: PASS, including distinct over-current/over-power classification, first-fault retention, and immediate invalid/stale measurement trips.
 - GitHub issue/workflow YAML parses successfully; documentation whitespace check passes.
 - `node --check web/app.js`: PASS; manifest parses as JSON; static UI assets have no external network dependency.
-- GitHub Software CI run `46279350614` on code head `8ca882a`: PASS. Chromium E2E run `46279209998` on `5dd2a42`: PASS, including sequence completion/output OFF, desktop/mobile layout, CV controls, CSV, Arabic RTL, theme, and offline shell. E2E was not rerun for the subsequent safety-core-only and documentation changes.
+- Local Markdown-link audit: PASS; all relative links in the README and documentation resolve.
+- GitHub Software CI run `46279708111` and Chromium E2E run `46279708099` on reviewed head `fc93eff`: PASS. E2E covers sequence completion/output OFF, desktop/mobile layout, CV controls, CSV, Arabic RTL, theme, and offline shell.
 - These results cover software simulation only; no embedded firmware build or physical test has run. The local `/usr/bin/chromium` wrapper still targets a missing binary, so browser verification is provided by GitHub Actions.
 
 ## Qualification status
