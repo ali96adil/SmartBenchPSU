@@ -27,17 +27,20 @@ Updated: 2026-11-29 (Asia/Baghdad)
 - Added preliminary comparison matrix, protocol evidence limits, hardware power/safety review, source-linked research register, MIT license and third-party notices, and project status README.
 - Second batch adds a loopback-only JSON API for simulation configuration, telemetry, simulated output, load changes and fault injection; every response is marked `simulation_only`.
 - Third batch adds a bilingual responsive local PWA shell with live simulator readings, graph, session Wh/Ah, local presets, auto-off timer, CSV export, theme/language preference and cached app shell.
+- Documentation batch adds contributing/security/release/calibration/installation/flashing/recovery/firmware architecture/BOM/enclosure/qualification guidance and GitHub templates; all hardware-specific values remain TBD where evidence is missing.
 
 ## Test evidence
 
 - `python3 -m compileall -q simulator tests`: PASS.
 - `python3 -m unittest discover -s tests -v`: PASS, 17 tests (including local HTTP API and static asset integration).
 - `node --check web/app.js`: PASS; web manifest parses as JSON; static UI assets have no external network dependency.
+- GitHub issue/workflow YAML parses successfully; documentation whitespace check passes.
 - These results cover software simulation only. No embedded firmware build, browser test or physical test has run.
+- A Chromium E2E attempt was blocked because the environment's `/usr/bin/chromium` wrapper targets a missing `/usr/lib/chromium/chromium`; this is recorded as not run, not passed.
 
 ## Qualification status
 
-- Software simulator, generic framing, loopback JSON API and local PWA shell: implemented; unit/integration and static asset checks pass. Browser rendering and responsive behavior have not been tested in a real browser.
+- Software simulator, generic framing, loopback JSON API and local PWA shell: implemented; unit/integration and static asset checks pass. Browser rendering and responsive behavior have not been tested in a working browser.
 - Hardware wiring/protection/thermal design: desk review only; not approved for construction or power-up.
 - DPS5005 UART, register map, pinout and isolation: BLOCKED pending physical read-only qualification.
 - ESP32-S3 firmware, Web/PWA, MQTT, REST/SCPI, BLE/AP provisioning, OTA: NOT IMPLEMENTED.

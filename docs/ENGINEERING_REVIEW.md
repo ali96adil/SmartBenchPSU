@@ -22,16 +22,18 @@ The 1000 W ATX nameplate does not mean this assembly can safely deliver 1000 W. 
 ## Provisional functional block diagram
 
 ```mermaid
-flowchart LR
+flowchart TB
     AC["AC mains — enclosed ATX PSU"] --> ATX["12 V rail"]
-    ATX --> F1["Input fuse / DC wiring — ratings TBD"]
-    F1 --> BOOST["Boost converter — revision and rating unverified"]
-    BOOST --> DPS["DPS5005 — original firmware retained"]
-    DPS --> OUT["Output terminals — independent disconnect / OVP gate"]
-    STBY["5VSB — separately fused buck TBD"] --> MCU["ESP32-S3 controller"]
-    MCU -. "isolated interface TBD; read-only first" .-> DPS
-    MCU --> FAN["Fan monitoring/control TBD"]
-    ESTOP["Independent DC-rated emergency disconnect"] --> OUT
+    ATX --> FUSE["Fused DC input — rating TBD"]
+    FUSE --> BOOST["Boost converter — rating unverified"]
+    BOOST --> DPS["DPS5005 — factory firmware"]
+    DPS --> CUT["Independent DC disconnect"]
+    CUT --> OUT["Protected output terminals"]
+    ESTOP["Physical emergency switch"] --> CUT
+    OVP["Independent OVP trip"] --> CUT
+    STBY["5VSB → fused regulator TBD"] --> MCU["ESP32-S3"]
+    MCU -. "isolated UART TBD; read-only first" .-> DPS
+    MCU --> FAN["Fan sensing/control TBD"]
 ```
 
 Dashed UART path is not approved: exact isolation and pins are unknown. The emergency disconnect and independent overvoltage protection shown are requirements, not parts already installed.

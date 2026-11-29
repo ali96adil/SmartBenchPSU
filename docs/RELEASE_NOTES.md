@@ -1,0 +1,19 @@
+# Software release-candidate status
+
+There is no flashable SmartBenchPSU release candidate yet. The current branch is a software-development draft containing a host-side simulator and local simulator dashboard.
+
+## Software checks available
+
+- Python unit/integration checks for simulator and loopback API.
+- JavaScript syntax validation.
+- GitHub Actions build/test workflow.
+
+## Release blockers
+
+- ESP32 firmware is not implemented or built.
+- Browser-based visual E2E has not been run.
+- DPS5005 V1.4 pinout/register map and isolated communications are not qualified.
+- Independent disconnect, OVP, thermal protection, wiring, cooling and enclosure are not built/tested.
+- OTA authenticity/rollback and recovery path are not implemented.
+
+Do not label or publish this branch as hardware-ready or flash it to a device. A future software RC tag must identify its exact supported hardware and list any qualification gates that remain.

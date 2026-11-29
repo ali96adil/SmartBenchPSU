@@ -1,0 +1,27 @@
+# Firmware architecture decision and status
+
+## Foundation choice
+
+Use Espressif ESP-IDF as the primary ESP32-S3 SDK, with the vendor toolchain and component model. It provides a direct path to the SoC's Wi-Fi/BLE services, secure provisioning, watchdog, NVS, HTTPS OTA and rollback facilities. Pin an ESP-IDF minor release and record component licenses when firmware is started. PlatformIO may be used as an editor/build wrapper only if it keeps the same pinned ESP-IDF toolchain; Arduino compatibility is not the safety/runtime architecture.
+
+Official references:
+
+- [ESP-IDF ESP32-S3 OTA and rollback](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/api-reference/system/ota.html)
+- [ESP-IDF Wi-Fi provisioning](https://docs.espressif.com/projects/esp-idf/en/v5.5.6/esp32s3/api-reference/provisioning/wifi_provisioning.html)
+- [ESP-IDF security guide](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/security/security.html)
+
+## Planned component boundaries
+
+| Component | Responsibility | Safety contract |
+| --- | --- | --- |
+| HAL / board profile | GPIO/UART/I2C/ADC/timer abstraction | Board profile must be backed by exact board docs and inspection; no current pin assignments |
+| DPS protocol driver | Framing, CRC, timeouts, read/write serialization | Start read-only; device-specific map remains disabled until qualified |
+| Safety state machine | Boot, ready, enabled, fault, explicit reset/enable | Reset and network loss never auto-enable output; hardware disconnect remains independent |
+| Sensor/telemetry | Temperature and voltage/current samples with age/quality | Mark stale/missing data; do not substitute simulator defaults |
+| Config manager | Limits, preferences, versioned migration | Validate before activation; preserve safe defaults and avoid credential logging |
+| Wi-Fi/BLE provisioning | Secure station setup and fallback setup AP | Authenticated provisioning, time-bounded AP and network reset policy |
+| Local API/Web | UI, diagnostics and REST | Authenticated on device, bounded inputs, local safety checks |
+| MQTT/SCPI | Optional telemetry/automation | Disabled by default for output commands; always apply local limits |
+| OTA/fault log/power | Signed update, rollback, durable bounded fault record, watchdog | Never alter output enable state during reset/update; test rollback before use |
+
+This table is an architecture plan, not implemented firmware. `simulator/smartbenchpsu/` is Python host software; it is not compiled into or flashed to the ESP32.
