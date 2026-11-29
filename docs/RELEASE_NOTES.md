@@ -12,7 +12,7 @@ There is no flashable SmartBenchPSU release candidate yet. The current branch is
 ## Release blockers
 
 - ESP32 firmware is not implemented or built.
-- Browser-based visual E2E has not been run.
+- A targeted Playwright/Chromium E2E workflow has been added; it must pass before browser behavior can be marked verified. The local environment's Chromium install is incomplete.
 - DPS5005 V1.4 pinout/register map and isolated communications are not qualified.
 - Independent disconnect, OVP, thermal protection, wiring, cooling and enclosure are not built/tested.
 - OTA authenticity/rollback and recovery path are not implemented.

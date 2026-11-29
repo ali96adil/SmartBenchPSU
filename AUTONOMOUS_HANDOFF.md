@@ -38,7 +38,7 @@ Updated: 2026-11-29 (Asia/Baghdad)
 - `node --check web/app.js`: PASS; web manifest parses as JSON; static UI assets have no external network dependency.
 - GitHub issue/workflow YAML parses successfully; documentation whitespace check passes.
 - These results cover software simulation only. No embedded firmware build, browser test or physical test has run.
-- A Chromium E2E attempt was blocked because the environment's `/usr/bin/chromium` wrapper targets a missing `/usr/lib/chromium/chromium`; this is recorded as not run, not passed.
+- A Chromium E2E attempt was blocked because the environment's `/usr/bin/chromium` wrapper targets a missing `/usr/lib/chromium/chromium`. Added a targeted, pinned Chromium E2E workflow for GitHub; its first result is pending and is not claimed as passed yet.
 
 ## Qualification status
 
