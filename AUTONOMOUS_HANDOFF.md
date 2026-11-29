@@ -40,7 +40,7 @@ Updated: 2026-11-29 (Asia/Baghdad)
 
 - `python3 -m compileall -q simulator tests`: PASS.
 - `python3 -m unittest discover -s tests -v`: PASS, 30 tests (protocol, simulator state/faults/sequences, SCPI and Home Assistant payload generation, local API and static assets).
-- C++17 `safety_core` compiled with `-Wall -Wextra -Werror -pedantic`; 8 top-level deterministic host test scenarios: PASS, including distinct over-current and over-power trip classification.
+- C++17 `safety_core` compiled with `-Wall -Wextra -Werror -pedantic`; 9 top-level deterministic host test scenarios: PASS, including distinct over-current/over-power classification, first-fault retention, and immediate invalid/stale measurement trips.
 - GitHub issue/workflow YAML parses successfully; documentation whitespace check passes.
 - `node --check web/app.js`: PASS; manifest parses as JSON; static UI assets have no external network dependency.
 - Current-head GitHub Software CI run `46248246020`: PASS. Current-code-head Chromium E2E run `46248246002`: PASS, including sequence completion/output OFF, desktop/mobile layout, CV controls, CSV, Arabic RTL, theme, and offline shell.
