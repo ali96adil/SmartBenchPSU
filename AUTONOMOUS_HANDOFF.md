@@ -5,14 +5,15 @@ Updated: 2026-11-29 (Asia/Baghdad)
 ## Latest verified update — external protocol and isolation research
 
 - Live PR check: PR #1 remains open, Draft, based on main at `463029f0f547efe6287c51946de8b4212de8d960`, and not merged. Campaign branch: `codex/smartbenchpsu-autonomous-campaign`.
-- Latest code-bearing commit: `8faf23a8d688d547de6edca2f9d49dd5f9bd2210`. The campaign PR remains on the same branch; this handoff refresh is documentation-only.
+- Latest code-bearing commit: `f1fbe82164b599685a726d45bbf2dfcbc009e2d5`. The campaign PR remains on the same branch; this handoff refresh is documentation-only.
 - Added `simulator/smartbenchpsu/reference_profile.py`: an isolated, host-only, provisional DPS5005 V1.2 profile to build a 13-register status request, decode synthetic/observed-shaped response frames, retain model/version and raw power, calculate U×I separately, reject non-5005 models, and build bounded setpoint frame bytes. It has no serial transport and is not exposed by the simulator/API.
 - Added 8 reference-profile tests and 9 protocol-peer tests (the complete Python suite now has 50 tests). Coverage includes CRC/status decode, model guard, enum unknowns, lock mapping, nominal range/resolution, simulated FC06/FC16 writes, explicit output enable, invalid operations, stale data, faults and restart-off behavior.
 - The protocol peer is a separate synthetic software class exported by the simulator package. It has no connection to REST or serial hardware, applies only a narrow FC03/06/16 subset, and labels POWER scaling/firmware/input values as synthetic fixture conventions.
+- Added an injected-transport, read-only FC03 client. The caller must supply a timeout; it performs one attempt by default and supports up to five bounded, repeated reads. It timestamps received samples and does not infer stale data from identical values. There is no serial implementation or write method.
 - Reviewed ESPHome-DPS (Apache-2.0), OpenDPS (MIT), Johan Kanflo, BasicPI, DPS Wi-Fi module, SimpleDPS and RidenDPS; no third-party code, schematics, PDF pages or firmware copied. Factory DPS5005 V1.4 firmware remains the chosen route.
 - Added `docs/EXTERNAL_REFERENCE_REVIEW.md`, `docs/ISOLATION_OPTIONS.md` and `docs/ENGINEERING_DECISIONS.md`. Preferred wiring candidate is a complete two-way UART isolator with isolated-side power, but no module is selected. ADuM1201 alone is insufficient because it does not supply isolated power, and it is reported unavailable locally. ESP32-S3 BLE-only support means a presumed Classic Bluetooth SPP link is not selected.
 - Ground/shunt bypass, ATX return, J2, USB/sensor bridges and PS_ON separation remain unverified. Do not connect ATX ground directly to DPS input/output return or DPS J2 based on present evidence. No part purchase recommendation is made.
-- Validation on code commit `8faf23a`: Python compile and 50 unit/integration tests PASS; strict C++17 safety-core build/tests PASS; JS syntax, PWA manifest and local documentation-link audit PASS. GitHub Software CI [#46283439436](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46283439436) PASS; browser E2E [#46283444742](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46283444742) PASS.
+- Validation on code commit `f1fbe82`: Python compile and 56 unit/integration tests PASS; strict C++17 safety-core build/tests PASS; JS syntax, PWA manifest and local documentation-link audit PASS. GitHub Software CI [#46284191263](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46284191263) PASS; browser E2E [#46284191240](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46284191240) PASS.
 - Local browser E2E could not launch because the workspace Playwright Chromium binary was not installed and the system Chromium wrapper points to a missing executable. The matching GitHub browser E2E passed on the same code commit.
 - No physical test, firmware build, hardware connection, measurement, flash, or firmware artifact was produced. Firmware and physical qualification remain NOT IMPLEMENTED/BLOCKED, respectively.
 
@@ -56,17 +57,17 @@ Updated: 2026-11-29 (Asia/Baghdad)
 ## Test evidence
 
 - `python3 -m compileall -q simulator tests`: PASS.
-- `python3 -m unittest discover -s tests -v`: PASS, 50 tests on code head `8faf23a` (includes reference profile and synthetic protocol-peer fixtures).
+- `python3 -m unittest discover -s tests -v`: PASS, 56 tests on code head `f1fbe82` (includes reference profile, synthetic protocol peer and read-only injected-transport client).
 - C++17 `safety_core` compiled with `-Wall -Wextra -Werror -pedantic`; 9 top-level deterministic host test scenarios: PASS, including distinct over-current/over-power classification, first-fault retention, and immediate invalid/stale measurement trips.
 - GitHub issue/workflow YAML parses successfully; documentation whitespace check passes.
 - `node --check web/app.js`: PASS; manifest parses as JSON; static UI assets have no external network dependency.
 - Local Markdown-link audit: PASS; all relative links in the README and documentation resolve.
-- GitHub Software CI run `46283439436` and Browser E2E run `46283444742` on code head `8faf23a`: PASS, including sequence completion/output OFF, desktop/mobile layout, CV controls, CSV, Arabic RTL, theme, and offline shell.
+- GitHub Software CI run `46284191263` and Browser E2E run `46284191240` on code head `f1fbe82`: PASS, including sequence completion/output OFF, desktop/mobile layout, CV controls, CSV, Arabic RTL, theme, and offline shell.
 - These results cover software simulation only; no embedded firmware build or physical test has run. The local `/usr/bin/chromium` wrapper still targets a missing binary, so browser verification is provided by GitHub Actions.
 
 ## Qualification status
 
-- Software simulator, generic framing, provisional DPS profile/peer, loopback JSON API, local PWA shell and bounded sequence UI: implemented; local checks, Software CI and Chromium E2E pass on the latest code-bearing head.
+- Software simulator, generic framing, provisional DPS profile/peer/read-only client, loopback JSON API, local PWA shell and bounded sequence UI: implemented; local checks, Software CI and Chromium E2E pass on the latest code-bearing head.
 - Hardware wiring/protection/thermal design: desk review only; not approved for construction or power-up.
 - DPS5005 UART, register map, pinout and isolation: BLOCKED pending physical read-only qualification.
 - ESP32-S3 device firmware and on-device Web/PWA, MQTT, REST/SCPI, BLE/AP provisioning, OTA: NOT IMPLEMENTED. The existing Web/PWA and REST/SCPI APIs are simulator-only.
