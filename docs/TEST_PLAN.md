@@ -8,7 +8,7 @@ The plan separates host software verification from physical qualification. A pas
 
 | Area | Verification | Current evidence | Limit |
 | --- | --- | --- | --- |
-| Simulator and protocol helpers | Python compile and `unittest` suite | 50 tests pass locally on the current protocol-simulator batch; GitHub CI status is tracked in AUTONOMOUS_HANDOFF.md | Idealized model plus an explicitly provisional DPS5005 synthetic profile/peer; no serial port or exact-unit qualification |
+| Simulator and protocol helpers | Python compile and `unittest` suite | 56 tests pass locally on the current protocol-simulator batch; GitHub CI status is tracked in AUTONOMOUS_HANDOFF.md | Idealized model plus an explicitly provisional DPS5005 synthetic profile/peer; no serial port or exact-unit qualification |
 | Safety policy core | Strict C++17 host compile and deterministic scenarios | 9 top-level scenarios pass locally | No GPIO, relay, UART, ADC, watchdog, or physical disconnect integration |
 | DPS5005 firmware-side protocol component | Strict C++17 host compile, CRC/frame/status fixtures | Host checks added for request bytes, model guard, scaling, enums, function/address/length and CRC | Portable IDF component candidate only; no UART transport or exact-unit qualification |
 | Local UI | JavaScript syntax check and Chromium E2E workflow | Browser E2E passes on the latest UI-bearing code head | Browser tests use the simulator and synthetic data |
