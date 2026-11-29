@@ -27,7 +27,7 @@ python3 -m simulator.smartbenchpsu.server --port 8765
 
 Open `http://127.0.0.1:8765`. The UI and all assets are served locally; the API refuses non-loopback binding and is simulation-only. See [API reference](docs/API.md).
 
-Read [Safety](docs/SAFETY.md), [Hardware inventory](docs/HARDWARE.md), [Protocol evidence](docs/DPS_PROTOCOL.md), [engineering review](docs/ENGINEERING_REVIEW.md), and the [hardware qualification checklist](docs/HARDWARE_QUALIFICATION.md) before any physical work. [Firmware architecture](docs/FIRMWARE_ARCHITECTURE.md), [BOM](docs/BOM.md), [enclosure concept](docs/ENCLOSURE_CONCEPT.md), and [release status](docs/RELEASE_NOTES.md) clearly distinguish proposed work from implemented features. `AUTONOMOUS_HANDOFF.md` is the live work log and records the current gates.
+Read the [safety manual](docs/SAFETY.md), [hardware inventory](docs/HARDWARE.md), [protocol evidence](docs/DPS_PROTOCOL.md), [engineering review](docs/ENGINEERING_REVIEW.md), [test plan](docs/TEST_PLAN.md), and [hardware qualification checklist](docs/HARDWARE_QUALIFICATION.md) before any physical work. [Firmware architecture](docs/FIRMWARE_ARCHITECTURE.md), [BOM](docs/BOM.md), [enclosure concept](docs/ENCLOSURE_CONCEPT.md), and [release status](docs/RELEASE_NOTES.md) clearly distinguish proposed work from implemented features. `AUTONOMOUS_HANDOFF.md` is the live work log and records the current gates.
 
 ## Evidence labels
 

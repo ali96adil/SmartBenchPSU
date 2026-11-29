@@ -1,2 +1,34 @@
-# Qualification plan
-T0 inventory and photograph board revisions, original cables, HU-M28 rear; no display desoldering. T1 isolated UART read-only at 9600, address 1; verify framing, CRC, register map, timeout, repeatability and compare display readings. No writes until explicit approval. T2 bounded write/readback with output off, then low-energy resistive load; verify local/remote arbitration and faults. T3 boost standalone: verify AUXV node against corrected schematic, fan cold voltage and thermal behavior, CV/CC/UVLO functions without bypassing protection; characterize input/output and temperature at staged safe loads using rated equipment. No intentional short. T4 verify independent disconnect, overvoltage and thermal cutoff with safe simulated fault methods. T5 simulator and CI tests for protocol, bounds, stale data, reconnect, authentication, AP provisioning, MQTT, OTA rollback. T6 hardware integration and thermal soak only after safety gates. Record equipment, conditions, raw measurements, commit and PASS/FAIL/BLOCKED. Simulation never counts as hardware qualification.
+# Software and hardware test plan
+
+## Scope and evidence rule
+
+The plan separates host software verification from physical qualification. A passing simulator or CI run establishes only the tested software behavior; it does not establish electrical, thermal, electromagnetic, mechanical, or safety performance.
+
+## Software tests available now
+
+| Area | Verification | Current evidence | Limit |
+| --- | --- | --- | --- |
+| Simulator and protocol helpers | Python compile and `unittest` suite | 30 tests pass locally; Software CI passes on the current tested code head | Idealized model and generic Modbus framing only; no DPS5005 register map or serial port |
+| Safety policy core | Strict C++17 host compile and deterministic scenarios | 9 top-level scenarios pass locally | No GPIO, relay, UART, ADC, watchdog, or physical disconnect integration |
+| Local UI | JavaScript syntax check and Chromium E2E workflow | Browser E2E passes on the latest UI-bearing code head | Browser tests use the simulator and synthetic data |
+| API | Loopback-only API integration tests | Included in Python suite | No on-device REST server, authentication, or remote exposure |
+| CI configuration | GitHub Actions | Software CI and browser E2E run on bounded workflows | CI is not hardware qualification and does not produce a flashable image |
+
+## Before accepting future software changes
+
+1. Run Python compilation and all unit/integration tests.
+2. Compile the portable safety core with strict warnings and run its deterministic tests.
+3. Run the browser E2E workflow after UI, API, or static-asset changes.
+4. Review safety state transitions, output-off-on-reset behavior, bounded input handling, and simulator-only labeling.
+5. Review changed dependencies and licenses; do not add a dependency without recording its source/license and purpose.
+6. Verify the tested commit SHA matches the pull request head. Record failures and fixes in the handoff log.
+
+## Firmware tests not yet available
+
+No ESP-IDF application, target build, firmware artifact, hardware simulator, or firmware test harness is currently implemented. These must be added before claiming device firmware coverage. Future firmware CI should pin the ESP-IDF toolchain, build the intended ESP32-S3 target, host-test portable logic, validate artifact hashes, and test OTA rollback in a controlled software environment. A build alone does not prove that a target board's pinout or power path is safe.
+
+## Physical qualification gates
+
+All physical entries remain blocked until the exact unit and safe test setup are available. Follow `HARDWARE_QUALIFICATION.md`; do not skip gates or infer results from photos or software. In particular, verify the exact power path, source/current limits, wiring and fuse coordination, ground/isolation boundaries, independent DC disconnect, independent OVP and thermal response, MCU-reset default-off behavior, cooling, and guarded enclosure before controlled output tests.
+
+Do not conduct mains-side work, open the ATX supply, intentionally short the output, bypass protections, charge batteries, or flash unqualified firmware as part of this plan.

@@ -4,6 +4,7 @@ All notable project changes will be documented here. The project has not publish
 
 ## Unreleased — software campaign
 
+- Added a safety manual, hardware evidence inventory, and a software/physical qualification test plan; repaired the README's missing local documentation links.
 - Classified measured power-limit trips separately from over-current trips in the host-testable safety core.
 - Preserved the first latched safety fault until explicit acknowledgement so later secondary faults do not overwrite the initiating cause.
 - Made invalid, replayed/future-dated and stale measurements latch a safety fault immediately, with distinct invalid-measurement and stale-telemetry reasons.
