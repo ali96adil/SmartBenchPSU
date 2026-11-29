@@ -6,14 +6,14 @@ There is no flashable SmartBenchPSU release candidate yet. The current branch is
 
 - Python unit/integration checks for simulator and loopback API.
 - Host-compiled C++ safety-state tests.
-- Telemetry-only Home Assistant Discovery payload generation for the simulator; no broker client or command channel.
+- Telemetry-only Home Assistant Discovery payload generation and bounded simulator sequence UI/API; no broker client or command channel.
 - JavaScript syntax validation.
-- GitHub Actions build/test workflow.
+- GitHub Software CI and Playwright/Chromium E2E pass on the current code head (desktop/mobile, sequence completion/output OFF, CSV, Arabic RTL, theme, offline shell).
 
 ## Release blockers
 
 - ESP32 firmware is not implemented or built.
-- A targeted Playwright/Chromium E2E workflow has passed on commit `a692cab` for desktop/mobile, output controls, CSV, Arabic RTL, theme, and offline app-shell behavior. Re-run after later UI changes. The local environment's Chromium installation is incomplete.
+- CI does not produce a flashable firmware image or qualify hardware. Local Chromium is unavailable; browser verification runs in GitHub Actions.
 - DPS5005 V1.4 pinout/register map and isolated communications are not qualified.
 - Independent disconnect, OVP, thermal protection, wiring, cooling and enclosure are not built/tested.
 - OTA authenticity/rollback and recovery path are not implemented.

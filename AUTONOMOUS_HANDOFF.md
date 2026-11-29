@@ -8,6 +8,7 @@ Updated: 2026-11-29 (Asia/Baghdad)
 - `main` HEAD verified as `463029f0f547efe6287c51946de8b4212de8d960`, matching the supplied initial commit.
 - Main tree contained eight files: `AGENTS.md`, `README.md`, and six `docs/*.md` files. There was no implementation or CI at that point.
 - Development branch created: `codex/smartbenchpsu-autonomous-campaign` from the verified main commit.
+- Latest fully tested code head: `e05e4d64ffff2a4f82f8fa97869ca0e986033a54`; PR #1 remains open and Draft. Subsequent commit from this handoff update is documentation-only.
 - Execution environment came up empty rather than as a checkout. Local implementation is being built and tested in an isolated working directory; GitHub API is the available source-control route.
 
 ## Decisions
@@ -40,12 +41,12 @@ Updated: 2026-11-29 (Asia/Baghdad)
 - C++17 `safety_core` compiled with `-Wall -Wextra -Werror -pedantic`; 8 deterministic host test scenarios: PASS.
 - GitHub issue/workflow YAML parses successfully; documentation whitespace check passes.
 - `node --check web/app.js`: PASS; manifest parses as JSON; static UI assets have no external network dependency.
-- These results cover software simulation only. The updated browser E2E workflow has been expanded for sequence completion; no embedded firmware build or physical test has run.
-- The local `/usr/bin/chromium` wrapper targets a missing binary, so local browser launch is unavailable. Targeted GitHub Chromium E2E run `46246797540` on commit `a692cab` passed: desktop/mobile layout, simulated CV output on/off, CSV download, Arabic RTL, theme toggle, and offline app shell.
+- Current-code-head GitHub Software CI run `46248246020`: PASS. Current-code-head Chromium E2E run `46248246002`: PASS, including sequence completion/output OFF, desktop/mobile layout, CV controls, CSV, Arabic RTL, theme, and offline shell.
+- These results cover software simulation only; no embedded firmware build or physical test has run. Local Chromium is unavailable, so browser verification is provided by GitHub Actions.
 
 ## Qualification status
 
-- Software simulator, generic framing, loopback JSON API, local PWA shell and bounded sequence UI: implemented; local unit/integration/static checks pass. Browser E2E on latest branch head must pass before treating the UI update as CI-verified.
+- Software simulator, generic framing, loopback JSON API, local PWA shell and bounded sequence UI: implemented; local checks and both current-code-head GitHub workflows pass.
 - Hardware wiring/protection/thermal design: desk review only; not approved for construction or power-up.
 - DPS5005 UART, register map, pinout and isolation: BLOCKED pending physical read-only qualification.
 - ESP32-S3 device firmware and on-device Web/PWA, MQTT, REST/SCPI, BLE/AP provisioning, OTA: NOT IMPLEMENTED. The existing Web/PWA and REST/SCPI APIs are simulator-only.
