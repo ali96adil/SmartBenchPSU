@@ -84,7 +84,7 @@ bool SafetyCore::observe(const Measurement& measurement, std::uint64_t now_ms) {
     return false;
   }
   if (measurement.voltage_v * measurement.current_a > limits_.max_power_w) {
-    trip(SafetyFault::OverCurrent);
+    trip(SafetyFault::OverPower);
     return false;
   }
   if (measurement.temperature_c > limits_.max_temperature_c) {

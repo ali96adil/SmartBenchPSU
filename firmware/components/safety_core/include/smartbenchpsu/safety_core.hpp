@@ -21,6 +21,7 @@ enum class SafetyFault : std::uint8_t {
   InvalidMeasurement,
   OverVoltage,
   OverCurrent,
+  OverPower,
   OverTemperature,
 };
 

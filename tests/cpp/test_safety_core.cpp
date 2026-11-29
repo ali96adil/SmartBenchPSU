@@ -93,6 +93,17 @@ void measurements_trip_independent_safety_checks() {
   assert(over_voltage.fault() == SafetyFault::OverVoltage);
   assert(!over_voltage.output_requested());
 
+  SafetyCore over_current(test_limits());
+  over_current.startup(true, true, true);
+  assert(!over_current.observe({0.0F, 5.1F, 25.0F, 100, 1}, 100));
+  assert(over_current.fault() == SafetyFault::OverCurrent);
+
+  SafetyCore over_power({50.0F, 5.0F, 100.0F, 80.0F, 2000});
+  over_power.startup(true, true, true);
+  assert(!over_power.observe({40.0F, 3.0F, 25.0F, 100, 1}, 100));
+  assert(over_power.fault() == SafetyFault::OverPower);
+  assert(!over_power.output_requested());
+
   SafetyCore hot(test_limits());
   hot.startup(true, true, true);
   assert(!hot.observe({0.0F, 0.0F, 81.0F, 100, 1}, 100));

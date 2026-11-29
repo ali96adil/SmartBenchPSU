@@ -8,7 +8,7 @@ Updated: 2026-11-29 (Asia/Baghdad)
 - `main` HEAD verified as `463029f0f547efe6287c51946de8b4212de8d960`, matching the supplied initial commit.
 - Main tree contained eight files: `AGENTS.md`, `README.md`, and six `docs/*.md` files. There was no implementation or CI at that point.
 - Development branch created: `codex/smartbenchpsu-autonomous-campaign` from the verified main commit.
-- Latest fully tested code head: `e05e4d64ffff2a4f82f8fa97869ca0e986033a54`; PR #1 remains open and Draft. Subsequent commit from this handoff update is documentation-only.
+- Latest fully tested code head: `e05e4d64ffff2a4f82f8fa97869ca0e986033a54`; PR #1 remains open and Draft. Any later commit in this batch is documentation-only.
 - Execution environment came up empty rather than as a checkout. Local implementation is being built and tested in an isolated working directory; GitHub API is the available source-control route.
 
 ## Decisions
@@ -21,6 +21,7 @@ Updated: 2026-11-29 (Asia/Baghdad)
 
 ## Work completed in this batch
 
+- Refined the host-testable safety core to report over-power separately from over-current; added distinct regression coverage for both trip causes. This is software policy only and does not establish physical ratings or cutoff behavior.
 - Added software-only simulation model for setpoint bounds, CV/CC behavior, load changes, output state and protection trips.
 - Added generic Modbus RTU CRC/request framing; no hardware-specific map or serial driver.
 - Added fault injection for timeout, disconnect, corrupt CRC, malformed response, stale data, protection faults and restart.
@@ -33,20 +34,21 @@ Updated: 2026-11-29 (Asia/Baghdad)
 - Added a bounded, one-line SCPI-like simulator subset over JSON for output/settings/readback/reset; it does not establish raw SCPI transport or device command compatibility.
 - Added Home Assistant MQTT Discovery payload generation and an API listing for telemetry-only entities; it does not connect to or publish to an MQTT broker and defines no control topics.
 - Added a bounded simulator-only sequence runner and a two-step bilingual UI: monotonic timing, explicit pause/resume/stop, limit checking, one-hour total cap, and output OFF on completion/stop/fault. Fault latches now survive ordinary OFF commands until an explicit simulated fault clear. Host/API/browser checks were expanded for these behaviors; this does not qualify real-time timing or hardware shutdown.
+- GitHub CI caught that the first sequence API commit omitted the server route file; the route integration was added in a follow-up, and the corrected head now passes both workflows.
 
 ## Test evidence
 
 - `python3 -m compileall -q simulator tests`: PASS.
 - `python3 -m unittest discover -s tests -v`: PASS, 30 tests (protocol, simulator state/faults/sequences, SCPI and Home Assistant payload generation, local API and static assets).
-- C++17 `safety_core` compiled with `-Wall -Wextra -Werror -pedantic`; 8 deterministic host test scenarios: PASS.
+- C++17 `safety_core` compiled with `-Wall -Wextra -Werror -pedantic`; 8 top-level deterministic host test scenarios: PASS, including distinct over-current and over-power trip classification.
 - GitHub issue/workflow YAML parses successfully; documentation whitespace check passes.
 - `node --check web/app.js`: PASS; manifest parses as JSON; static UI assets have no external network dependency.
-- Current-code-head GitHub Software CI run `46248246020`: PASS. Current-code-head Chromium E2E run `46248246002`: PASS, including sequence completion/output OFF, desktop/mobile layout, CV controls, CSV, Arabic RTL, theme, and offline shell.
-- These results cover software simulation only; no embedded firmware build or physical test has run. Local Chromium is unavailable, so browser verification is provided by GitHub Actions.
+- Current-head GitHub Software CI run `46248246020`: PASS. Current-code-head Chromium E2E run `46248246002`: PASS, including sequence completion/output OFF, desktop/mobile layout, CV controls, CSV, Arabic RTL, theme, and offline shell.
+- These results cover software simulation only; no embedded firmware build or physical test has run. The local `/usr/bin/chromium` wrapper still targets a missing binary, so browser verification is provided by GitHub Actions.
 
 ## Qualification status
 
-- Software simulator, generic framing, loopback JSON API, local PWA shell and bounded sequence UI: implemented; local checks and both current-code-head GitHub workflows pass.
+- Software simulator, generic framing, loopback JSON API, local PWA shell and bounded sequence UI: implemented; local checks and both current-head GitHub workflows pass.
 - Hardware wiring/protection/thermal design: desk review only; not approved for construction or power-up.
 - DPS5005 UART, register map, pinout and isolation: BLOCKED pending physical read-only qualification.
 - ESP32-S3 device firmware and on-device Web/PWA, MQTT, REST/SCPI, BLE/AP provisioning, OTA: NOT IMPLEMENTED. The existing Web/PWA and REST/SCPI APIs are simulator-only.
