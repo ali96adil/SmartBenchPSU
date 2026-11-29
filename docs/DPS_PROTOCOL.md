@@ -4,7 +4,7 @@
 
 The project's user-reported inventory says the module is DPS5005 V1.4, `COMM ON`, address 1, 9600 baud. A previous observed J2 measurement was V=3.26 V, R=0 V, T=3.30 V; G had continuity to output negative and not input negative. These observations do **not** prove UART direction, logic levels under load, pin order, isolation, or this unit's firmware behavior. They are not a pinout.
 
-The five-page `DPS5005 CNC Power Communication Protocol V1.2` document hosted by Laskakit identifies Modbus RTU and documents function codes 0x03 (read holding registers), 0x06 (write single register), and 0x10 (write multiple registers), 8 data bits/no parity/1 stop bit, and an inter-frame silent interval of at least 3.5 character times. Its register map and worked frames are useful enough to build a **provisional software profile**, but the Laskakit-hosted copy and the manufacturer's manual available through a reseller mirror do not prove that this exact V1.4 unit uses that revision/map. The register map is not enabled in the simulator or any hardware code.
+The five-page `DPS5005 CNC Power Communication Protocol V1.2` document hosted by Laskakit identifies Modbus RTU and documents function codes 0x03 (read holding registers), 0x06 (write single register), and 0x10 (write multiple registers), 8 data bits/no parity/1 stop bit, and an inter-frame silent interval of at least 3.5 character times. Its register map and worked frames are useful enough to build a **provisional host-only reference profile**, but the Laskakit-hosted copy and the manufacturer's manual available through a reseller mirror do not prove that this exact V1.4 unit uses that revision/map. The generic simulator/API has no device register map or serial transport; the separate reference profile only builds bytes and interprets supplied frames in host tests.
 
 The protocol document describes device requests of 1–32 registers. The existing Python helper is intentionally generic Modbus RTU and follows the broader standard function-03 limit; that generic limit must not be mistaken for the device-specific limit.
 
@@ -44,8 +44,10 @@ For preset groups, the document claims eight fields at `0x0050 + group × 0x0010
 ## What this enables now
 
 - Documented function-03 read request/response and function-06/function-10 examples are now **synthetic protocol fixtures**, tested offline for CRC, byte order, function, address, byte count, and write acknowledgement behavior.
-- U-SET and I-SET scaling can be represented in a disabled/provisional reference profile. No live serial transport, hardware register map, or write path is enabled by this evidence alone.
-- Protection/status values can guide test-case names, but must remain “documented values” until exact-device readback confirms them.
+- `simulator/smartbenchpsu/reference_profile.py` carries a **separate and explicitly provisional** DPS5005 profile: 13-word status reads, model-code guard for 5005, family nominal setpoint ranges, candidate high-current-resolution scaling, and documented status enums. It only builds/decodes bytes/words supplied by caller; it has no serial port, socket, hardware command route, calibration, persistence or firmware update.
+- The profile keeps the POWER word raw and calculates UOUT × IOUT separately. This is deliberate: ESPHome-DPS documents an anomalous POWER reading on a different firmware/model context, so raw POWER is not silently trusted as watts.
+- Setpoint frame construction exists for synthetic protocol fixtures and future review only. It is not connected to an output command path and must not be sent to the user's supply until exact-unit, read-only validation and a separate safety review.
+- Protection/status values can guide test-case names, but remain “documented values” until exact-device readback confirms them.
 
 ## References (reviewed 2026-11-29)
 
@@ -54,6 +56,9 @@ For preset groups, the document claims eight fields at `0x0050 + group × 0x0010
 - [DPS5005 serial control field article (Yoctopuce)](https://www.yoctopuce.com/EN/article/driving-the-dps5005-power-supply-with-the-yoctopuce-api) — secondary practical report; notes default 9600 baud, 3.3 V serial, an alleged rear pin order, and that DPS register addresses differ from RD6006. Its pinout is not adopted for this unit.
 - [RDTech DPS series protocol notes (community)](https://sigrok.org/wiki/RDTech_DPS_series)
 - [OpenDPS source repository](https://github.com/kanflo/opendps) (MIT, independent replacement firmware; reference only)
+- [ESPHome-DPS source repository](https://github.com/syssi/esphome-dps) (Apache-2.0; map/scaling and polling reference only; no code copied)
+- [Johan Kanflo DPS5005 reverse-engineering notes](https://johan.kanflo.com/category/dps5005/) (historical hardware/firmware observations; no pinout adopted)
+- [BasicPI: adding Wi-Fi to DPS5005](https://www.basicpi.org/2018/04/15/adding-wifi-to-dsp5005/) (conceptual optocoupler discussion; not a verified production schematic)
 - [RidenDPS library](https://github.com/mariusgreuel/ridendps) (GPL-3.0; reference only)
 
 ## Qualification before hardware use
@@ -65,7 +70,7 @@ For preset groups, the document claims eight fields at `0x0050 + group × 0x0010
 5. Keep all output/setpoint/protection/preset writes disabled until read-only evidence is reviewed. Then design separate low-energy, bounded write qualification with the physical output OFF and independent protections present.
 6. Before any nonvolatile setting, calibration, preset, or firmware change, create and verify a backup and a recovery method. No such backup/recovery path is currently qualified.
 
-The Python Modbus helper remains generic. It creates write-frame bytes but does not send them, implement this provisional map, interpret device values, access EEPROM, calibrate, or update firmware.
+The Python Modbus helper remains generic. It creates write-frame bytes but does not send them. The separate provisional profile interprets a documented word layout in synthetic fixtures only; neither module accesses a serial port, EEPROM, calibration, or device firmware.
 
 References (accessed 2026-11-29):
 
@@ -89,4 +94,4 @@ References (accessed 2026-11-29):
 6. Add writes only after the read-only evidence is reviewed. Keep output disabled; test set/readback bounds with a safe, low-energy setup.
 7. Never access calibration or nonvolatile settings until a verified backup and recovery path exists.
 
-The simulator's register addresses have intentionally not been guessed. Its generic frame builder must not be treated as a confirmed DPS5005 command set.
+The generic simulator's register addresses have intentionally not been guessed. Its generic frame builder must not be treated as a confirmed DPS5005 command set. The separate `reference_profile.py` is explicitly tied to the V1.2 document and is not imported by the simulator service or exposed over REST.

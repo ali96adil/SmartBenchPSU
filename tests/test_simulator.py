@@ -16,6 +16,16 @@ from simulator.smartbenchpsu.model import SimulatorError
 from simulator.smartbenchpsu.scpi import ScpiError, execute
 from simulator.smartbenchpsu.mqtt_discovery import build_discovery
 from simulator.smartbenchpsu.sequence import SequenceRunner, SequenceStatus
+from simulator.smartbenchpsu.reference_profile import (
+    Dps5005ReferenceTelemetry,
+    ProtectionStatus,
+    ReferenceProfileError,
+    RegulationMode,
+    build_setpoints_frame,
+    build_status_request,
+    decode_status_registers,
+    decode_status_response,
+)
 
 
 class ModbusTests(unittest.TestCase):
@@ -91,6 +101,76 @@ class ModbusTests(unittest.TestCase):
             verify_write_multiple_registers_response(
                 append_crc(bytes.fromhex("01 10 00 00 00 01")), 1, 0, 2
             )
+
+
+class Dps5005ReferenceProfileTests(unittest.TestCase):
+    def setUp(self):
+        self.registers = [2400, 1500, 500, 1250, 9999, 1200, 0, 0, 0, 0, 3, 5005, 17]
+
+    def test_read_only_request_covers_documented_status_block(self):
+        frame = build_status_request()
+        self.assertEqual(verify_frame(frame), bytes.fromhex("01 03 00 00 00 0D"))
+
+    def test_setpoint_builder_is_provisional_bytes_only_and_uses_fc16(self):
+        self.assertEqual(
+            build_setpoints_frame("24.00", "1.500"),
+            make_write_multiple_registers(1, 0, (2400, 1500)),
+        )
+
+    def test_decode_keeps_reported_power_raw_and_calculates_power_separately(self):
+        result = decode_status_registers(self.registers)
+        self.assertIsInstance(result, Dps5005ReferenceTelemetry)
+        self.assertEqual(result.model_code, 5005)
+        self.assertEqual(result.firmware_raw, 17)
+        self.assertEqual(result.firmware_version, 1.7)
+        self.assertEqual(result.set_voltage_v, 24.0)
+        self.assertEqual(result.set_current_a, 1.5)
+        self.assertEqual(result.output_voltage_v, 5.0)
+        self.assertEqual(result.output_current_a, 1.25)
+        self.assertEqual(result.reported_power_raw, 9999)
+        self.assertEqual(result.derived_power_w, 6.25)
+        self.assertEqual(result.protection, ProtectionStatus.NORMAL)
+        self.assertEqual(result.mode, RegulationMode.CV)
+        self.assertFalse(result.key_locked)
+        self.assertFalse(result.output_enabled)
+
+    def test_status_frame_decoder_rejects_bad_crc_and_unexpected_model(self):
+        response = append_crc(bytes([1, 3, 26] + [byte for word in self.registers for byte in (word >> 8, word & 0xFF)]))
+        self.assertEqual(decode_status_response(response), decode_status_registers(self.registers))
+        corrupt = response[:-1] + bytes([response[-1] ^ 0x80])
+        with self.assertRaises(ProtocolError):
+            decode_status_response(corrupt)
+        wrong_model = list(self.registers)
+        wrong_model[11] = 5205
+        with self.assertRaises(ReferenceProfileError):
+            decode_status_registers(wrong_model)
+
+    def test_unknown_status_enums_and_non_boolean_flags_remain_unknown(self):
+        registers = list(self.registers)
+        registers[6], registers[7], registers[8], registers[9] = 2, 9, 9, 2
+        result = decode_status_registers(registers)
+        self.assertIsNone(result.key_locked)
+        self.assertIsNone(result.output_enabled)
+        self.assertEqual(result.protection, ProtectionStatus.UNKNOWN)
+        self.assertEqual(result.mode, RegulationMode.UNKNOWN)
+
+    def test_lock_flag_maps_only_documented_zero_and_one_values(self):
+        registers = list(self.registers)
+        registers[6] = 1
+        self.assertTrue(decode_status_registers(registers).key_locked)
+
+    def test_setpoint_builder_rejects_nonfinite_precision_and_out_of_range_values(self):
+        for voltage, current in ((50.01, 1), (5, 5.001), (1.001, 1), (5, 1.0001), (float("nan"), 1), (5, True)):
+            with self.subTest(voltage=voltage, current=current), self.assertRaises(ValueError):
+                build_setpoints_frame(voltage, current)
+
+    def test_register_shape_and_word_types_are_strict(self):
+        with self.assertRaises(ReferenceProfileError):
+            decode_status_registers(self.registers[:12])
+        invalid = list(self.registers)
+        invalid[2] = True
+        with self.assertRaises(ReferenceProfileError):
+            decode_status_registers(invalid)
 
 
 class SimulatorTests(unittest.TestCase):
