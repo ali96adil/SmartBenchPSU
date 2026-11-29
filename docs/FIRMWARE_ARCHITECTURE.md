@@ -26,4 +26,6 @@ Official references:
 
 The portable C++ `safety_core` component is implemented and host-tested. It validates caller-supplied limits, gates enable on fresh measurements/interlock/communications, latches link/sensor/protection faults, and requires explicit acknowledgement plus fresh safe telemetry to clear. The test fixture values are not hardware ratings.
 
+The portable C++ `dps5005_protocol` component candidate now builds and host-tests a provisional FC03 request/response parser. It has no UART transport or write functions and does not itself constitute a firmware application or exact-unit protocol qualification. Python profile/simulator code and the C++ decoder intentionally share the same provisional evidence limits.
+
 The remaining table is an architecture plan, not integrated ESP32 firmware. The component does not drive GPIO, UART, the DPS, relays, or an independent physical disconnect. Its caller must poll freshness, map requests to separately qualified hardware, and keep the external protection independent. `simulator/smartbenchpsu/` is Python host software; it is not flashed to the ESP32.
