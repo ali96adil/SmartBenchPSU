@@ -23,6 +23,8 @@ Updated: 2026-11-29 (Asia/Baghdad)
 
 - Refined the host-testable safety core to report over-power separately from over-current, preserve the initiating fault until explicit acknowledgement, and immediately latch invalid/replayed/future-dated or stale telemetry. Regression coverage exercises trip reasons, output-off request, first-fault retention, and acknowledgement gates. This is software policy only and does not establish physical ratings or cutoff behavior.
 - Added the missing Safety Manual, Hardware Inventory, and Test Plan documents; repaired README links and verified every local Markdown link resolves. Hardware values remain explicitly provisional/unqualified.
+- Reviewed the user-supplied DPS5005 protocol V1.2 PDF. Recorded function codes 03/06/10, 8N1, inter-frame timing guidance, provisional register map and worked examples; explicitly tracked IOUT/CV-CC/POWER/S-INI errata. No serial driver or write path was enabled.
+- Added generic Modbus function-06 and function-16 request builders plus strict write-acknowledgement validation. Added regression vectors matching the protocol's read, 24.00 V single-write, and 24.00 V/1.500 A multiple-write examples. These only build/test bytes offline and cannot access the device.
 - Added software-only simulation model for setpoint bounds, CV/CC behavior, load changes, output state and protection trips.
 - Added generic Modbus RTU CRC/request framing; no hardware-specific map or serial driver.
 - Added fault injection for timeout, disconnect, corrupt CRC, malformed response, stale data, protection faults and restart.
@@ -40,7 +42,7 @@ Updated: 2026-11-29 (Asia/Baghdad)
 ## Test evidence
 
 - `python3 -m compileall -q simulator tests`: PASS.
-- `python3 -m unittest discover -s tests -v`: PASS, 30 tests (protocol, simulator state/faults/sequences, SCPI and Home Assistant payload generation, local API and static assets).
+- `python3 -m unittest discover -s tests -v`: PASS, 33 tests (generic Modbus frame vectors/validation, simulator state/faults/sequences, SCPI and Home Assistant payload generation, local API and static assets).
 - C++17 `safety_core` compiled with `-Wall -Wextra -Werror -pedantic`; 9 top-level deterministic host test scenarios: PASS, including distinct over-current/over-power classification, first-fault retention, and immediate invalid/stale measurement trips.
 - GitHub issue/workflow YAML parses successfully; documentation whitespace check passes.
 - `node --check web/app.js`: PASS; manifest parses as JSON; static UI assets have no external network dependency.

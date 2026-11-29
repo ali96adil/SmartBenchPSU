@@ -53,6 +53,45 @@ def make_read_holding_registers(address: int, start: int, count: int) -> bytes:
     return append_crc(payload)
 
 
+def make_write_single_register(address: int, register: int, value: int) -> bytes:
+    """Build a generic function-06 frame; no device map or serial I/O is implied."""
+    for name, value_to_check, maximum in (
+        ("address", address, 247),
+        ("register", register, 0xFFFF),
+        ("value", value, 0xFFFF),
+    ):
+        if (not isinstance(value_to_check, int) or isinstance(value_to_check, bool)
+                or not 0 <= value_to_check <= maximum):
+            raise ValueError(f"{name} out of range")
+    if address == 0:
+        raise ValueError("unicast address must be non-zero")
+    payload = bytes((address, 0x06, register >> 8, register & 0xFF,
+                     value >> 8, value & 0xFF))
+    return append_crc(payload)
+
+
+def make_write_multiple_registers(address: int, start: int, values: tuple[int, ...] | list[int]) -> bytes:
+    """Build a generic function-16 frame with validated 16-bit register words."""
+    if (not isinstance(address, int) or isinstance(address, bool)
+            or not 1 <= address <= 247):
+        raise ValueError("address out of range")
+    if (not isinstance(start, int) or isinstance(start, bool)
+            or not 0 <= start <= 0xFFFF):
+        raise ValueError("start out of range")
+    if not isinstance(values, (tuple, list)) or not 1 <= len(values) <= 123:
+        raise ValueError("values must contain 1..123 registers")
+    if start + len(values) > 0x10000:
+        raise ValueError("register range overflows")
+    if any(not isinstance(value, int) or isinstance(value, bool)
+           or not 0 <= value <= 0xFFFF for value in values):
+        raise ValueError("each register value must be a 16-bit unsigned integer")
+    payload = bytearray((address, 0x10, start >> 8, start & 0xFF,
+                         len(values) >> 8, len(values) & 0xFF, len(values) * 2))
+    for value in values:
+        payload.extend((value >> 8, value & 0xFF))
+    return append_crc(bytes(payload))
+
+
 def decode_read_holding_registers(frame: bytes, address: int, count: int) -> tuple[int, ...]:
     """Validate and decode a generic function-03 response; no register meanings."""
     if not isinstance(address, int) or isinstance(address, bool) or not 1 <= address <= 247:
@@ -77,3 +116,24 @@ def decode_read_holding_registers(frame: bytes, address: int, count: int) -> tup
         (payload[offset] << 8) | payload[offset + 1]
         for offset in range(3, len(payload), 2)
     )
+
+
+def verify_write_single_register_response(frame: bytes, address: int,
+                                          register: int, value: int) -> None:
+    """Verify a generic function-06 echo; raises ProtocolError on any mismatch."""
+    expected = verify_frame(make_write_single_register(address, register, value))
+    payload = verify_frame(frame)
+    if payload != expected:
+        raise ProtocolError("write-single response does not echo request")
+
+
+def verify_write_multiple_registers_response(frame: bytes, address: int,
+                                              start: int, count: int) -> None:
+    """Verify a generic function-16 address/count acknowledgement."""
+    if (not isinstance(count, int) or isinstance(count, bool)
+            or not 1 <= count <= 123):
+        raise ValueError("count out of range")
+    expected = verify_frame(make_write_multiple_registers(address, start, (0,) * count))[:6]
+    payload = verify_frame(frame)
+    if payload != expected:
+        raise ProtocolError("write-multiple response does not match request")

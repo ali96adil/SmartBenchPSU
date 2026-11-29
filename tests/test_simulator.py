@@ -6,7 +6,11 @@ from simulator.smartbenchpsu.modbus import (
     append_crc,
     decode_read_holding_registers,
     make_read_holding_registers,
+    make_write_multiple_registers,
+    make_write_single_register,
     verify_frame,
+    verify_write_multiple_registers_response,
+    verify_write_single_register_response,
 )
 from simulator.smartbenchpsu.model import SimulatorError
 from simulator.smartbenchpsu.scpi import ScpiError, execute
@@ -44,6 +48,49 @@ class ModbusTests(unittest.TestCase):
             decode_read_holding_registers(append_crc(bytes.fromhex("01 04 02 00 01")), 1, 1)
         with self.assertRaises(ProtocolError):
             decode_read_holding_registers(append_crc(bytes.fromhex("01 83 02")), 1, 1)
+
+    def test_dps5005_documented_frames_match_v12_examples(self):
+        self.assertEqual(
+            make_read_holding_registers(1, 2, 2),
+            bytes.fromhex("01 03 00 02 00 02 65 CB"),
+        )
+        read_response = append_crc(bytes.fromhex("01 03 04 01 F4 13 88"))
+        self.assertEqual(read_response, bytes.fromhex("01 03 04 01 F4 13 88 B7 6B"))
+        self.assertEqual(decode_read_holding_registers(read_response, 1, 2), (500, 5000))
+        self.assertEqual(
+            make_write_single_register(1, 0, 0x0960),
+            bytes.fromhex("01 06 00 00 09 60 8F B2"),
+        )
+        verify_write_single_register_response(
+            bytes.fromhex("01 06 00 00 09 60 8F B2"), 1, 0, 0x0960
+        )
+        self.assertEqual(
+            make_write_multiple_registers(1, 0, (0x0960, 0x05DC)),
+            bytes.fromhex("01 10 00 00 00 02 04 09 60 05 DC F2 E4"),
+        )
+        verify_write_multiple_registers_response(
+            bytes.fromhex("01 10 00 00 00 02 41 C8"), 1, 0, 2
+        )
+
+    def test_write_builders_reject_invalid_addresses_ranges_and_words(self):
+        for args in ((0, 0, 1), (248, 0, 1), (1, -1, 1),
+                     (1, 0x10000, 1), (1, 0, True)):
+            with self.subTest(args=args), self.assertRaises(ValueError):
+                make_write_single_register(*args)
+        for args in ((0, 0, (1,)), (1, -1, (1,)), (1, 0xFFFF, (1, 2)),
+                     (1, 0, ()), (1, 0, (True,)), (1, 0, tuple(range(124)))):
+            with self.subTest(args=args), self.assertRaises(ValueError):
+                make_write_multiple_registers(*args)
+
+    def test_write_acknowledgements_must_match_the_request(self):
+        with self.assertRaises(ProtocolError):
+            verify_write_single_register_response(
+                append_crc(bytes.fromhex("01 06 00 00 09 61")), 1, 0, 0x0960
+            )
+        with self.assertRaises(ProtocolError):
+            verify_write_multiple_registers_response(
+                append_crc(bytes.fromhex("01 10 00 00 00 01")), 1, 0, 2
+            )
 
 
 class SimulatorTests(unittest.TestCase):

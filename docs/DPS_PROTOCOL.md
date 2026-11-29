@@ -2,9 +2,70 @@
 
 ## Evidence available
 
-The project's user-reported inventory says the module is DPS5005 V1.4, `COMM ON`, address 1, 9600 baud. An observed J2 measurement was V=3.26 V, R=0 V, T=3.30 V; G had continuity to output negative and not input negative. These observations do **not** prove UART direction, logic levels under load, pin order, isolation, parity, stop bits, or the exact protocol/firmware revision. They are not a pinout.
+The project's user-reported inventory says the module is DPS5005 V1.4, `COMM ON`, address 1, 9600 baud. A previous observed J2 measurement was V=3.26 V, R=0 V, T=3.30 V; G had continuity to output negative and not input negative. These observations do **not** prove UART direction, logic levels under load, pin order, isolation, or this unit's firmware behavior. They are not a pinout.
 
-Ruideng's DPS/DPH documentation describes a CNC communication protocol based on Modbus RTU. A searchable copy of protocol V1.2 states 8 data bits, no parity, one stop bit and functions including 03/06. A DPS5005 V1.2 PDF is also mirrored by third parties. This is useful protocol background, but it does not establish compatibility with this specific V1.4 hardware/firmware combination. The register table in circulated copies is not adopted in code.
+The five-page `DPS5005 CNC Power Communication Protocol V1.2` document hosted by Laskakit identifies Modbus RTU and documents function codes 0x03 (read holding registers), 0x06 (write single register), and 0x10 (write multiple registers), 8 data bits/no parity/1 stop bit, and an inter-frame silent interval of at least 3.5 character times. Its register map and worked frames are useful enough to build a **provisional software profile**, but the Laskakit-hosted copy and the manufacturer's manual available through a reseller mirror do not prove that this exact V1.4 unit uses that revision/map. The register map is not enabled in the simulator or any hardware code.
+
+The protocol document describes device requests of 1–32 registers. The existing Python helper is intentionally generic Modbus RTU and follows the broader standard function-03 limit; that generic limit must not be mistaken for the device-specific limit.
+
+## Provisional V1.2 register map
+
+Addresses below are the document's **hexadecimal register offsets**, not byte addresses. `R/W` means the document claims read/write access; it is not permission to write on this project branch.
+
+| Register | Document label | Scale/unit stated in PDF | Access | Evidence status |
+| --- | --- | --- | --- | --- |
+| `0x0000` | U-SET | 0.01 V | R/W | Worked example writes `0x0960` for 24.00 V |
+| `0x0001` | I-SET | 0.001 A | R/W | Worked example uses `0x05DC` for 1.500 A |
+| `0x0002` | UOUT | 0.01 V | R | Worked readback: `0x01F4` = 5.00 V |
+| `0x0003` | IOUT | Table says 0.01 A | R | Conflicts with worked readback below; scale unqualified |
+| `0x0004` | POWER | 0.1 or 0.01 W | R | Ambiguous in the PDF; scale unqualified |
+| `0x0005` | UIN | 0.01 V | R | Table only; not measured on this unit |
+| `0x0006` | LOCK | integer 0/1 | R/W | Documented as unlocked/locked |
+| `0x0007` | PROTECT | integer 0–3 | R | Document says 0 good, 1 OVP, 2 OCP, 3 OPP |
+| `0x0008` | CV/CC | integer 0/1 | R | Erratum: note says both values mean CV; meaning of 1 unconfirmed |
+| `0x0009` | ONOFF | integer 0/1 | R/W | Document says output closed/open; not tested here |
+| `0x000A` | B_LED | integer 0–5 | R/W | Document says brightness levels |
+| `0x000B` | MODEL | integer | R | Encoding not described |
+| `0x000C` | VERSION (PDF typo: “VERSON”) | integer | R | Encoding not described |
+| `0x0023` | Shortcut recall | integer 0–9 | R/W | Document says a group is recalled; side effects need qualification |
+| `0x0050`–`0x0057` | M0 preset fields | Mixed; see below | R/W | Layout/persistence claimed; no writes approved |
+
+For preset groups, the document claims eight fields at `0x0050 + group × 0x0010`: U-SET, I-SET, OVP, OCP, OPP, backlight, preset number, and “S-INI”. It calls M0 the power-on default group and says groups M0–M9 are available. `0x0057` is particularly unclear: it is called a power-output switch while also listed as a preset field, with a contradictory decimal-place entry. Do not write it or recall groups until startup/output semantics are verified. This claimed M0 behavior is another reason not to change stored settings remotely.
+
+## Document errata and conflicts
+
+- The `IOUT` table says two decimal places, but the worked frame says the displayed value is 5.000 A and returns `0x1388` (= 5000), which implies three decimal places. Treat current readback scale as unresolved until a read-only comparison against the exact unit's display.
+- The CV/CC note says both 0 and 1 mean CV. It is likely a copy-editing error, but the intended value for CC cannot be promoted to fact based on this PDF alone.
+- `POWER` permits either one or two decimal places without saying which model/firmware uses which scale.
+- The `S-INI` row says “Power output switch” but its scale/relationship to `ONOFF` is inconsistent/unclear.
+- The protocol supports 0x10 and gives an example writing voltage and current together, but that is source documentation, not a safe-operation qualification or evidence of behavior on this V1.4 module.
+- The PDF's “3.5 bytes” timing example says 5 ms at 9600 baud. For 8N1/11-bit characters, 3.5 character times is about 4.01 ms; use a conservative implementation interval and verify actual response behavior rather than copying the rounded example as a device timeout.
+
+## What this enables now
+
+- Documented function-03 read request/response and function-06/function-10 examples are now **synthetic protocol fixtures**, tested offline for CRC, byte order, function, address, byte count, and write acknowledgement behavior.
+- U-SET and I-SET scaling can be represented in a disabled/provisional reference profile. No live serial transport, hardware register map, or write path is enabled by this evidence alone.
+- Protection/status values can guide test-case names, but must remain “documented values” until exact-device readback confirms them.
+
+## References (reviewed 2026-11-29)
+
+- [DPS5005 CNC Power Communication Protocol V1.2 (Laskakit mirror)](https://www.laskakit.cz/user/related_files/dps5005_cnc_communication__protocol_v1_2.pdf) — primary-looking protocol document; publisher/revision relationship to this exact board is not verified.
+- [Ruideng DPH5005 manual/protocol copy](https://www.mrpositive.co.nz/assets/brochures/DPS5005USB.pdf) — identifies Hangzhou Ruideng Technology Co., Ltd. and includes the same protocol text; hosted by a reseller.
+- [DPS5005 serial control field article (Yoctopuce)](https://www.yoctopuce.com/EN/article/driving-the-dps5005-power-supply-with-the-yoctopuce-api) — secondary practical report; notes default 9600 baud, 3.3 V serial, an alleged rear pin order, and that DPS register addresses differ from RD6006. Its pinout is not adopted for this unit.
+- [RDTech DPS series protocol notes (community)](https://sigrok.org/wiki/RDTech_DPS_series)
+- [OpenDPS source repository](https://github.com/kanflo/opendps) (MIT, independent replacement firmware; reference only)
+- [RidenDPS library](https://github.com/mariusgreuel/ridendps) (GPL-3.0; reference only)
+
+## Qualification before hardware use
+
+1. Identify the exact V1.4 board, firmware revision, COMM setting, address, baud, and connector orientation from labels/menus and verified documentation.
+2. Verify the J2 connector pin roles, voltage domain and full isolation path independently. The article's 3.3 V pinout is secondary evidence and is not sufficient for wiring.
+3. Capture a read-only request/response using a correctly isolated interface. Initially read only harmless documented registers; compare voltage/current/input/power/protection/CV-CC values against the display and independent instruments.
+4. Establish exact scaling, response latency, supported function codes, request limits and behavior across restart/reconnect. Do not infer a timeout/retry value from the PDF's inter-frame interval.
+5. Keep all output/setpoint/protection/preset writes disabled until read-only evidence is reviewed. Then design separate low-energy, bounded write qualification with the physical output OFF and independent protections present.
+6. Before any nonvolatile setting, calibration, preset, or firmware change, create and verify a backup and a recovery method. No such backup/recovery path is currently qualified.
+
+The Python Modbus helper remains generic. It creates write-frame bytes but does not send them, implement this provisional map, interpret device values, access EEPROM, calibrate, or update firmware.
 
 References (accessed 2026-11-29):
 
@@ -16,7 +77,7 @@ References (accessed 2026-11-29):
 
 ## Implemented
 
-`simulator/smartbenchpsu/modbus.py` implements the standard Modbus CRC-16 calculation, generic function-03 request construction, and response checks for address, function, byte count, length, exceptions and CRC. Register words are returned as unsigned integers without semantic labels. Tests include the standard `123456789 → 0x4B37` CRC vector and wire-byte order. There is no serial I/O, device-specific map, register interpretation, write request, EEPROM access, calibration operation, or firmware update.
+`simulator/smartbenchpsu/modbus.py` implements standard Modbus CRC-16, generic function-03/06/16 frame construction, and read/write acknowledgement checks. Register words are returned as unsigned integers without semantic labels. Tests include the standard `123456789 → 0x4B37` CRC vector, wire-byte order, and the protocol document's worked frame vectors. The builders are pure bytes helpers: there is no serial I/O, device-specific register interpretation, EEPROM access, calibration operation, or firmware update.
 
 ## Required qualification before a hardware driver
 
