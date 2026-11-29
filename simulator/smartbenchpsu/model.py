@@ -103,7 +103,17 @@ class Simulator:
             self._fault = Fault.NONE
 
     def output_off(self) -> None:
-        self._output = OutputState.OFF
+        # An ordinary OFF command must not acknowledge or erase a protection trip.
+        if self._output != OutputState.TRIPPED:
+            self._output = OutputState.OFF
+
+    @property
+    def output_state(self) -> OutputState:
+        return self._output
+
+    @property
+    def active_fault(self) -> Fault:
+        return self._fault
 
     def restart(self) -> None:
         """Simulate MCU/device restart; output always comes up disabled."""
@@ -121,6 +131,9 @@ class Simulator:
             self.clear_fault()
             return
         if fault in (Fault.OVER_TEMPERATURE, Fault.OVER_VOLTAGE, Fault.OVER_CURRENT):
+            self._fault = fault
+            self._output = OutputState.TRIPPED
+        elif fault in (Fault.TIMEOUT, Fault.DISCONNECT):
             self._fault = fault
             self._output = OutputState.TRIPPED
         elif fault == Fault.RESTART:

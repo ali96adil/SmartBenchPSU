@@ -31,26 +31,27 @@ Updated: 2026-11-29 (Asia/Baghdad)
 - Portable C++ safety core was added as an ESP-IDF component candidate and host-tested. It has no GPIO/UART/output driver integration; its explicit test limits are not hardware ratings.
 - Added a bounded, one-line SCPI-like simulator subset over JSON for output/settings/readback/reset; it does not establish raw SCPI transport or device command compatibility.
 - Added Home Assistant MQTT Discovery payload generation and an API listing for telemetry-only entities; it does not connect to or publish to an MQTT broker and defines no control topics.
+- Added a bounded simulator-only sequence runner and a two-step bilingual UI: monotonic timing, explicit pause/resume/stop, limit checking, one-hour total cap, and output OFF on completion/stop/fault. Fault latches now survive ordinary OFF commands until an explicit simulated fault clear. Host/API/browser checks were expanded for these behaviors; this does not qualify real-time timing or hardware shutdown.
 
 ## Test evidence
 
 - `python3 -m compileall -q simulator tests`: PASS.
-- `python3 -m unittest discover -s tests -v`: PASS, 25 tests (including protocol response, simulator SCPI and Home Assistant payload generation, local API and static assets).
+- `python3 -m unittest discover -s tests -v`: PASS, 30 tests (protocol, simulator state/faults/sequences, SCPI and Home Assistant payload generation, local API and static assets).
 - C++17 `safety_core` compiled with `-Wall -Wextra -Werror -pedantic`; 8 deterministic host test scenarios: PASS.
-- `node --check web/app.js`: PASS; web manifest parses as JSON; static UI assets have no external network dependency.
 - GitHub issue/workflow YAML parses successfully; documentation whitespace check passes.
-- These results cover software simulation only. No embedded firmware build, browser test or physical test has run.
+- `node --check web/app.js`: PASS; manifest parses as JSON; static UI assets have no external network dependency.
+- These results cover software simulation only. The updated browser E2E workflow has been expanded for sequence completion; no embedded firmware build or physical test has run.
 - The local `/usr/bin/chromium` wrapper targets a missing binary, so local browser launch is unavailable. Targeted GitHub Chromium E2E run `46246797540` on commit `a692cab` passed: desktop/mobile layout, simulated CV output on/off, CSV download, Arabic RTL, theme toggle, and offline app shell.
 
 ## Qualification status
 
-- Software simulator, generic framing, loopback JSON API and local PWA shell: implemented; unit/integration/static checks pass. Browser E2E is verified on commit `a692cab`; later changes in this work batch affect simulator SCPI only.
+- Software simulator, generic framing, loopback JSON API, local PWA shell and bounded sequence UI: implemented; local unit/integration/static checks pass. Browser E2E on latest branch head must pass before treating the UI update as CI-verified.
 - Hardware wiring/protection/thermal design: desk review only; not approved for construction or power-up.
 - DPS5005 UART, register map, pinout and isolation: BLOCKED pending physical read-only qualification.
-- ESP32-S3 firmware, Web/PWA, MQTT, REST/SCPI, BLE/AP provisioning, OTA: NOT IMPLEMENTED.
+- ESP32-S3 device firmware and on-device Web/PWA, MQTT, REST/SCPI, BLE/AP provisioning, OTA: NOT IMPLEMENTED. The existing Web/PWA and REST/SCPI APIs are simulator-only.
 - Firmware artifact/release: none; no image is approved to flash.
 - Physical qualification: NOT RUN; user is away from hardware.
 
 ## Rollback and next steps
 
-The change set is isolated on the campaign branch. Revert the software batch with a normal follow-up commit; never force-update main. Next: add a browser-based E2E run in a browser-equipped environment, then continue firmware design with host-testable safety logic before any hardware driver. In parallel, complete a hardware BOM once exact revisions and ratings are documented. Defer any physical connection, flash, output enable, enclosure dimension, and final protection value until user is present and the safety gates in `docs/SAFETY.md` and `docs/TEST_PLAN.md` are satisfied.
+The change set is isolated on the campaign branch. Revert the software batch with a normal follow-up commit; never force-update main. Next: require the updated GitHub browser E2E run and continue with host-testable embedded architecture only where it can be verified without target hardware. Complete the proposed BOM only after component identities and ratings have evidence. Defer any physical connection, flash, output enable, enclosure dimension, and final protection value until the user is present and the safety gates in `docs/SAFETY.md` and `docs/TEST_PLAN.md` are satisfied.

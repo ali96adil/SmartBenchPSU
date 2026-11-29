@@ -41,6 +41,13 @@ async function main() {
     await page.getByRole("button", { name: "Output OFF" }).click();
     await page.locator("#outputState").getByText("OFF").waitFor({ timeout: 3000 });
 
+    await page.locator("#step1S").fill("1");
+    await page.locator("#step2S").fill("1");
+    await page.getByRole("button", { name: "Start sequence" }).click();
+    await page.locator("#sequenceState").getByText("RUNNING").waitFor({ timeout: 3000 });
+    await page.locator("#sequenceState").getByText("COMPLETE").waitFor({ timeout: 5000 });
+    await page.locator("#outputState").getByText("OFF").waitFor({ timeout: 3000 });
+
     await page.getByRole("button", { name: "عربي" }).click();
     assert.equal(await page.locator("html").getAttribute("lang"), "ar");
     assert.equal(await page.locator("html").getAttribute("dir"), "rtl");
@@ -69,7 +76,7 @@ async function main() {
     await page.getByText("Simulator offline").waitFor({ timeout: 5000 });
     assert.equal(await page.title(), "SmartBenchPSU Simulator");
     assert.deepEqual(pageErrors, []);
-    console.log("Browser E2E PASS: desktop/mobile, CV simulator controls, CSV, Arabic RTL, theme, and offline shell");
+    console.log("Browser E2E PASS: desktop/mobile, CV controls, sequence auto-off, CSV, Arabic RTL, theme, and offline shell");
   } finally {
     await browser.close();
   }

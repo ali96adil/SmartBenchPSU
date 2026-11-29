@@ -109,6 +109,30 @@ class SimulatorApiTests(unittest.TestCase):
         self.assertEqual(len(body["entities"]), 5)
         self.assertTrue(all("command_topic" not in item["payload"] for item in body["entities"]))
 
+    def test_sequence_api_is_bounded_simulated_and_stops_output_safely(self):
+        steps = [{"voltage_v": 5, "current_a": 1, "duration_ms": 60_000}]
+        status, body = self.request("POST", "/api/v1/sequence/start", {"steps": steps})
+        self.assertEqual(status, 200)
+        self.assertTrue(body["simulation_only"])
+        self.assertEqual(body["sequence"]["output"], "ON")
+        status, body = self.request("POST", "/api/v1/sequence/pause", {})
+        self.assertEqual(status, 200)
+        self.assertEqual(body["sequence"]["output"], "OFF")
+        status, body = self.request("POST", "/api/v1/sequence/resume", {})
+        self.assertEqual(status, 200)
+        self.assertEqual(body["sequence"]["output"], "ON")
+        status, body = self.request("POST", "/api/v1/sequence/stop", {})
+        self.assertEqual(status, 200)
+        self.assertEqual(body["sequence"]["status"], "STOPPED")
+        self.assertEqual(body["sequence"]["output"], "OFF")
+
+    def test_sequence_api_rejects_out_of_bounds_steps(self):
+        status, body = self.request("POST", "/api/v1/sequence/start", {
+            "steps": [{"voltage_v": 100, "current_a": 1, "duration_ms": 1000}],
+        })
+        self.assertEqual(status, 400)
+        self.assertIn("limits", body["error"])
+
     def test_rejects_non_json_and_oversized_request(self):
         status, _ = self.request("POST", "/api/v1/setpoints", {"voltage_v": 1}, "text/plain")
         self.assertEqual(status, 400)

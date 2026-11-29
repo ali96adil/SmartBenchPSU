@@ -8,5 +8,6 @@ All notable project changes will be documented here. The project has not publish
 - Added generic Modbus RTU CRC and function-03 frame builder; no DPS5005-specific register map or hardware driver.
 - Added deterministic fault injection and local JSON API bound to 127.0.0.1.
 - Added bilingual, responsive simulator PWA shell with live chart, local presets, session energy/charge and CSV export.
+- Added bounded simulator sequences and a two-step bilingual UI with pause/resume/stop and safe simulated output-off transitions.
 - Added Python/Node CI, source-linked product benchmark and preliminary engineering safety review.
 - Hardware, embedded firmware, browser E2E and release qualification remain open.

@@ -25,7 +25,14 @@ The server is IPv4 loopback-only. It has no authentication because it is local-o
 | `POST /api/v1/fault` | Simulator-only fault injection; `{"fault":"none"}` clears a simulated fault and leaves output OFF |
 | `POST /api/v1/scpi` | Body: `{"command":"MEAS:VOLT?"}`; one-line SCPI-like simulator subset over JSON, not raw SCPI transport |
 | `GET /api/v1/home-assistant/discovery` | Returns telemetry-only discovery topic/payload descriptions; does not connect or publish to a broker |
+| `GET /api/v1/sequence` | Advance and return bounded simulator sequence status |
+| `POST /api/v1/sequence/start` | Body: `{"steps":[{"voltage_v":5,"current_a":1,"duration_ms":1000}]}`; 1–128 steps, one hour maximum total duration, simulator safety bounds apply |
+| `POST /api/v1/sequence/pause` | Pause the active sequence and turn simulated output OFF |
+| `POST /api/v1/sequence/resume` | Resume explicitly from the paused step; a latched fault prevents resume |
+| `POST /api/v1/sequence/stop` | Stop and turn simulated output OFF |
 
 Errors use HTTP 400 for invalid input, 404 for unknown routes, 409 for an invalid state transition, and 503 for simulated communication failure.
 
 Current implementation is intentionally for local simulation and test automation, not production device authentication, authorization, network transport, CSRF protection, or a real DPS5005 driver. The simulated SCPI subset supports `*IDN?`, `*RST`, `VOLT`/`CURR` set/query, `OUTP ON|OFF|?`, and `MEAS:VOLT?|CURR?|POW?`. It rejects compound commands and does not imply device command compatibility. Home Assistant output only describes discovery payloads; there is no MQTT broker connection or publish implementation.
+
+The sequence API and two-step UI are simulator-only. The engine accepts at most 128 steps and one hour total, validates every setpoint against simulator voltage/current/power bounds, uses monotonic milliseconds, and leaves output OFF on pause, stop, completion, or detected fault. Timing, output transitions and values are software model behavior; they do not validate DPS5005 ramp performance, current limiting, real-time timing, or hardware cutoff.

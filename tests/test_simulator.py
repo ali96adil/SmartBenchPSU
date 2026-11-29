@@ -11,6 +11,7 @@ from simulator.smartbenchpsu.modbus import (
 from simulator.smartbenchpsu.model import SimulatorError
 from simulator.smartbenchpsu.scpi import ScpiError, execute
 from simulator.smartbenchpsu.mqtt_discovery import build_discovery
+from simulator.smartbenchpsu.sequence import SequenceRunner, SequenceStatus
 
 
 class ModbusTests(unittest.TestCase):
@@ -128,6 +129,52 @@ class SimulatorTests(unittest.TestCase):
         stale = self.sim.sample()
         self.assertEqual(stale.sample_id, current.sample_id)
         self.assertEqual(stale.fault, Fault.STALE_DATA)
+
+
+class SequenceTests(unittest.TestCase):
+    def setUp(self):
+        self.sim = Simulator()
+        self.runner = SequenceRunner(self.sim)
+        self.steps = [
+            {"voltage_v": 5, "current_a": 1, "duration_ms": 100},
+            {"voltage_v": 9, "current_a": 1, "duration_ms": 200},
+        ]
+
+    def test_bounded_sequence_runs_steps_and_disables_output_at_completion(self):
+        self.assertEqual(self.runner.start(self.steps, 1000)["status"], "RUNNING")
+        self.assertEqual(self.runner.advance(1100)["current_step"]["voltage_v"], 9)
+        done = self.runner.advance(1300)
+        self.assertEqual(done["status"], "COMPLETE")
+        self.assertEqual(done["output"], "OFF")
+
+    def test_pause_resume_preserves_elapsed_position_and_stop_disables_output(self):
+        self.runner.start(self.steps, 1000)
+        paused = self.runner.pause(1050)
+        self.assertEqual(paused["status"], "PAUSED")
+        self.assertEqual(paused["output"], "OFF")
+        resumed = self.runner.resume(2000)
+        self.assertEqual(resumed["elapsed_ms"], 50)
+        self.assertEqual(resumed["output"], "ON")
+        stopped = self.runner.stop()
+        self.assertEqual(stopped["status"], "STOPPED")
+        self.assertEqual(stopped["output"], "OFF")
+
+    def test_invalid_bounds_time_and_latched_fault_never_start_or_resume(self):
+        for steps in (
+            [],
+            [{"voltage_v": 51, "current_a": 1, "duration_ms": 10}],
+            [{"voltage_v": 5, "current_a": 1, "duration_ms": 3_600_001}],
+        ):
+            with self.subTest(steps=steps), self.assertRaises(ValueError):
+                self.runner.start(steps, 100)
+        with self.assertRaises(ValueError):
+            self.runner.start(self.steps, True)
+        self.runner.start(self.steps, 100)
+        with self.assertRaises(ValueError):
+            self.runner.advance(99)
+        self.sim.inject(Fault.DISCONNECT)
+        self.assertEqual(self.runner.advance(101)["status"], "FAULT")
+        self.assertEqual(self.sim.output_state, OutputState.TRIPPED)
 
 
 if __name__ == "__main__":

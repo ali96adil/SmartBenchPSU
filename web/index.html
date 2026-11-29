@@ -51,6 +51,17 @@
       </section>
     </div>
 
+    <section class="panel sequence-panel">
+      <div class="panel-heading"><div><p class="eyebrow" data-i18n="automation">AUTOMATION</p><h2 data-i18n="sequenceTitle">Two-step sequence</h2></div><span id="sequenceState" class="state-pill">IDLE</span></div>
+      <p class="energy-note" data-i18n="sequenceNote">Simulator only · output turns OFF when the sequence completes, stops, or faults.</p>
+      <div class="sequence-steps">
+        <label><span data-i18n="stepOne">Step 1 · V / A / seconds</span><div class="sequence-inputs"><input id="step1V" type="number" min="0.01" max="50" step="0.01" value="5" aria-label="Step 1 voltage"><input id="step1A" type="number" min="0.01" max="5" step="0.01" value="1" aria-label="Step 1 current"><input id="step1S" type="number" min="0.1" max="3600" step="0.1" value="3" aria-label="Step 1 duration seconds"></div></label>
+        <label><span data-i18n="stepTwo">Step 2 · V / A / seconds</span><div class="sequence-inputs"><input id="step2V" type="number" min="0.01" max="50" step="0.01" value="3.3" aria-label="Step 2 voltage"><input id="step2A" type="number" min="0.01" max="5" step="0.01" value="0.5" aria-label="Step 2 current"><input id="step2S" type="number" min="0.1" max="3600" step="0.1" value="3" aria-label="Step 2 duration seconds"></div></label>
+      </div>
+      <div class="output-buttons"><button id="sequenceStart" class="button primary" type="button" data-i18n="startSequence">Start sequence</button><button id="sequencePause" class="button secondary" type="button" data-i18n="pauseSequence">Pause</button><button id="sequenceResume" class="button secondary" type="button" data-i18n="resumeSequence">Resume</button><button id="sequenceStop" class="button danger" type="button" data-i18n="stopSequence">Stop sequence</button></div>
+      <p id="sequenceProgress" class="muted" aria-live="polite">—</p>
+    </section>
+
     <section class="panel status-panel">
       <div class="panel-heading"><div><p class="eyebrow" data-i18n="diagnostics">DIAGNOSTICS</p><h2 data-i18n="sessionStatus">Session status</h2></div><span class="sim-badge compact" data-i18n="simBadge">SIMULATED</span></div>
       <div class="status-grid"><div><span data-i18n="temperature">Temperature</span><b><span id="temperatureValue">—</span> °C <small data-i18n="simulatedValue">simulated value</small></b></div><div><span data-i18n="fault">Fault</span><b id="faultValue">None</b></div><div><span data-i18n="sample">Sample</span><b id="sampleValue">—</b></div><div><span data-i18n="sessionLog">Session log</span><b id="logValue">0 events</b></div></div>
