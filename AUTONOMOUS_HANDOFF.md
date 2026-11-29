@@ -38,11 +38,11 @@ Updated: 2026-11-29 (Asia/Baghdad)
 - `node --check web/app.js`: PASS; web manifest parses as JSON; static UI assets have no external network dependency.
 - GitHub issue/workflow YAML parses successfully; documentation whitespace check passes.
 - These results cover software simulation only. No embedded firmware build, browser test or physical test has run.
-- A Chromium E2E attempt was blocked because the environment's `/usr/bin/chromium` wrapper targets a missing `/usr/lib/chromium/chromium`. Added a targeted, pinned Chromium E2E workflow for GitHub; its first result is pending and is not claimed as passed yet.
+- The local `/usr/bin/chromium` wrapper targets a missing binary, so local browser launch is unavailable. Targeted GitHub Chromium E2E run `46246369273` on commit `6300cac` passed: desktop/mobile layout, simulated CV output on/off, CSV download, Arabic RTL, theme toggle, and offline app shell. Re-run after the current UI label adjustment.
 
 ## Qualification status
 
-- Software simulator, generic framing, loopback JSON API and local PWA shell: implemented; unit/integration and static asset checks pass. Browser rendering and responsive behavior have not been tested in a working browser.
+- Software simulator, generic framing, loopback JSON API and local PWA shell: implemented; unit/integration/static checks pass. Browser E2E is verified on commit `6300cac`; the next UI wording change is awaiting its rerun.
 - Hardware wiring/protection/thermal design: desk review only; not approved for construction or power-up.
 - DPS5005 UART, register map, pinout and isolation: BLOCKED pending physical read-only qualification.
 - ESP32-S3 firmware, Web/PWA, MQTT, REST/SCPI, BLE/AP provisioning, OTA: NOT IMPLEMENTED.

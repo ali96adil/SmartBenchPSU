@@ -1,6 +1,6 @@
 # Programmable supply feature benchmark
 
-This is a decision matrix, not a substitute for model-specific manuals or laboratory comparison. Product ranges, revisions, options and prices vary; verify the exact model before purchase. Scores: **Value** and **risk** are Low/Medium/High; **effort** is rough software effort; hardware-dependent means the feature requires measurement or qualification before use.
+This is a decision matrix, not a substitute for model-specific manuals or laboratory comparison. Product ranges, revisions, options and prices vary; verify the exact model before purchase. **Software effort** is a relative engineering estimate. **Incremental cost** distinguishes free software work from likely added hardware; it is not a price quote. **Risk** is Low/Medium/High; hardware-dependent means the feature needs measurement/qualification before use.
 
 | Family / candidate | Relevant capability (manufacturer/source evidence) | Value here | Implementation | Effort | Risk / decision |
 | --- | --- | --- | --- | --- | --- |
@@ -16,6 +16,29 @@ This is a decision matrix, not a substitute for model-specific manuals or labora
 | ESPHome / Home Assistant MQTT | Discovery and telemetry integration can reduce setup; control commands need explicit opt-in | Medium | Publish availability/telemetry first; control disabled by default | Medium | Medium; network loss must never auto-enable output |
 | REST / SCPI subset | REST fits browser controller; SCPI supports test automation vocabulary | High | REST for local UI; limited SCPI over authenticated service only after authorization design | Medium | Medium; never expose unauthenticated controls |
 | Modbus RTU | Generic framing is simple and CRC is testable; actual DPS5005 V1.4 map is unverified | High | Generic CRC only exists in simulator today | Medium | High until exact device evidence; no physical writes |
+
+## Feature build, cost and risk matrix
+
+| Feature | Daily-use value | Implementability without hardware | Incremental cost | Main risk | Decision |
+| --- | --- | --- | --- | --- | --- |
+| Simulator, CV/CC, load changes, fault injection | High for development | Fully software; basic implementation exists | No added parts; engineering time | Idealized model can be mistaken for real dynamics | Keep visibly simulator-only |
+| Local bilingual UI, charts, presets, CSV | High | Software can be completed offline; basic local shell exists | No added parts | Stale/unavailable data; browser compatibility | Continue; browser E2E is a gate |
+| Setpoint limits, safe startup, output-off after restart | Essential | Policy core can be host-tested; C++ core exists | No parts for code; physical OFF/interlock still needs independent circuit | Software cannot interrupt energy if MCU/DPS fails | Implement firmware only after independent protection design |
+| DPS5005 telemetry and commands | High | Generic RTU framing software is testable; exact device map/pins cannot be completed safely without unit | Isolator, harness, testing equipment likely | Wrong register scaling, ground loop, unintended write | Read-only physical discovery first; writes deferred |
+| Wh/Ah and CSV logging | Medium | Computation/UI is straightforward | No added parts if telemetry becomes reliable | Accumulated error from inaccurate/stale samples | UI estimate exists; labelled sampled and session-only |
+| User timer and output sequences | Medium | Scheduling logic can be host-tested | No added parts for software | Clock drift, reset, lost communication | Software prototype after OFF/fault behavior is tested |
+| Independent OVP, fuse, DC disconnect, thermal cutoff | Essential | Schematic research can proceed, but values cannot be finalized without ratings and measurements | Additional rated components and wiring; exact cost TBD | Fire, high-energy fault, output damage | Required before powered integration; not yet designed/tested |
+| Temperature measurement and fan control | Medium | Simulated values can be tested; real sensor and control need hardware | Sensor, connector, driver; cost TBD | Sensor placement/failure or fan stall | Do not enable until tested; hardware cutoff independent |
+| Wi-Fi setup AP and BLE provisioning | Medium | Firmware architecture and auth can be reviewed offline | No added parts beyond identified ESP32 board; engineering/storage cost | Credential exposure, open setup window | Implement with pinned ESP-IDF and authenticated provisioning |
+| REST and SCPI control | Medium | Parsers and bounded state policies can be host-tested | No added parts | Unauthorized/ambiguous command may enable output | Device API not implemented; authenticate and keep local limits authoritative |
+| Home Assistant MQTT telemetry/discovery | Medium | Payload generation can be host-tested | Usually no device parts; broker/network already required | Retained commands, stale control, broker compromise | Telemetry first; remote commands disabled by default |
+| Authenticated OTA with rollback | Medium | Boot/update state can be simulated; exact partitions and flash need board ID | No external service required; flash partitions and test time required | Bricked board or malicious image | Defer until ESP32 board and recovery path are verified |
+| Calibration assistant | Low for normal daily use | Read-only workflow can be planned; coefficient writes require standards/unit | Calibrated DMM/load and reference equipment may be costly | Calibration damage or false accuracy claims | Advisory/read-only only; writes out of scope |
+| Adaptive boost control | Low-to-medium | Algorithms can be simulated; plant cannot be identified without measurement | Potential sensor/control modifications and extensive test equipment | Instability, overvoltage, converter damage | Disabled by default; no implementation until hard ceilings and plant tests |
+| Battery charging | Not required for general supply | Software alone cannot validate cell chemistry or pack safeguards | Cell-specific hardware/sensors/protection and test equipment | Fire/injury from charging faults | Explicitly not a charger; excluded |
+| Electronic load | Useful but different function | Not a supply firmware feature | Separate power stage and thermal design | High heat and current handling | Separate future project |
+
+The purchase cost of finished bench instruments is not compared here: current regional pricing, availability and exact model suffix were not verified. Product rows above compare documented capabilities only and do not imply SmartBenchPSU matches their measurement accuracy or safety certification.
 
 ## Decision summary
 
