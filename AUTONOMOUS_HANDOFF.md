@@ -1,0 +1,46 @@
+# SmartBenchPSU autonomous handoff
+
+Updated: 2026-11-29 (Asia/Baghdad)
+
+## Verified repository state
+
+- Repository: `ali96adil/SmartBenchPSU`, public; authenticated GitHub connection reports admin/push access.
+- `main` HEAD verified as `463029f0f547efe6287c51946de8b4212de8d960`, matching the supplied initial commit.
+- Main tree contained eight files: `AGENTS.md`, `README.md`, and six `docs/*.md` files. There was no implementation or CI at that point.
+- Development branch created: `codex/smartbenchpsu-autonomous-campaign` from the verified main commit.
+- Execution environment came up empty rather than as a checkout. Local implementation is being built and tested in an isolated working directory; GitHub API is the available source-control route.
+
+## Decisions
+
+- Keep DPS5005 factory firmware. Protocol sources describe a Modbus RTU family protocol, but no register map or J2 pinout is accepted until V1.4 read-only measurements verify them.
+- Prefer ESP-IDF as the future ESP32-S3 firmware baseline because the chip vendor documents provisioning, secure OTA and rollback. Pin the SDK release only when firmware/toolchain configuration begins.
+- Start with an offline Python simulator and generic RTU framing. It performs no serial I/O and embeds no device addresses/register meanings.
+- Keep physical output OFF after restart and reconnect; require an explicit subsequent enable command.
+- Do not publish third-party schematics/screenshots or copy reference code. OpenDPS (MIT) and RidenDPS (GPL-3.0) are reference-only.
+
+## Work completed in this batch
+
+- Added software-only simulation model for setpoint bounds, CV/CC behavior, load changes, output state and protection trips.
+- Added generic Modbus RTU CRC/request framing; no hardware-specific map or serial driver.
+- Added fault injection for timeout, disconnect, corrupt CRC, malformed response, stale data, protection faults and restart.
+- Added 11 deterministic unit tests and a bounded Python 3.12 GitHub Actions workflow.
+- Added preliminary comparison matrix, protocol evidence limits, hardware power/safety review, source-linked research register, MIT license and third-party notices, and project status README.
+
+## Test evidence
+
+- `python3 -m compileall -q simulator tests`: PASS.
+- `python3 -m unittest discover -s tests -v`: PASS, 11 tests.
+- These results cover software simulation only. No simulator HTTP/Web interface, embedded firmware build, browser test or physical test has run.
+
+## Qualification status
+
+- Software simulator and generic framing: implemented, unit tested.
+- Hardware wiring/protection/thermal design: desk review only; not approved for construction or power-up.
+- DPS5005 UART, register map, pinout and isolation: BLOCKED pending physical read-only qualification.
+- ESP32-S3 firmware, Web/PWA, MQTT, REST/SCPI, BLE/AP provisioning, OTA: NOT IMPLEMENTED.
+- Firmware artifact/release: none; no image is approved to flash.
+- Physical qualification: NOT RUN; user is away from hardware.
+
+## Rollback and next steps
+
+The change set is isolated on the campaign branch. Revert the software batch with a normal follow-up commit; never force-update main. Next: expand simulator to a local JSON API and protocol/fault integration tests; then add a local static UI and browser-independent tests. In parallel, complete a source-linked product benchmark and hardware BOM once exact revisions and ratings are documented. Defer any physical connection, flash, output enable, enclosure dimension, and final protection value until user is present and the safety gates in `docs/SAFETY.md` and `docs/TEST_PLAN.md` are satisfied.

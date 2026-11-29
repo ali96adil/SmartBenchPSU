@@ -1,0 +1,83 @@
+import unittest
+
+from simulator.smartbenchpsu import Fault, Mode, OutputState, SafetyLimits, Simulator, crc16_modbus
+from simulator.smartbenchpsu.modbus import ProtocolError, make_read_holding_registers, verify_frame
+from simulator.smartbenchpsu.model import SimulatorError
+
+
+class ModbusTests(unittest.TestCase):
+    def test_standard_crc_vector_and_wire_order(self):
+        self.assertEqual(crc16_modbus(b"123456789"), 0x4B37)
+
+    def test_read_request_crc_round_trip(self):
+        frame = make_read_holding_registers(1, 0, 2)
+        self.assertEqual(verify_frame(frame), bytes.fromhex("01 03 00 00 00 02"))
+
+    def test_bad_crc_rejected(self):
+        with self.assertRaises(ProtocolError):
+            verify_frame(bytes.fromhex("01 03 00 00 00 02 00 00"))
+
+    def test_invalid_parameters_rejected(self):
+        for args in ((0, 0, 1), (1, 0, 0), (248, 0, 1), (1, 0, 126), (1, -1, 1)):
+            with self.subTest(args=args), self.assertRaises(ValueError):
+                make_read_holding_registers(*args)
+
+
+class SimulatorTests(unittest.TestCase):
+    def setUp(self):
+        self.sim = Simulator()
+        self.sim.setpoints(12, 2)
+
+    def test_cv_and_cc_loads(self):
+        self.sim.set_load(10)
+        self.sim.output_on()
+        cv = self.sim.sample()
+        self.assertEqual(cv.mode, Mode.CV)
+        self.assertAlmostEqual(cv.voltage_v, 12)
+        self.sim.set_load(2)
+        cc = self.sim.sample()
+        self.assertEqual(cc.mode, Mode.CC)
+        self.assertAlmostEqual(cc.current_a, 2)
+
+    def test_off_and_restart_are_disabled_until_explicit_enable(self):
+        self.sim.restart()
+        self.assertEqual(self.sim.sample().output, OutputState.OFF)
+        self.sim.output_on()
+        self.assertEqual(self.sim.sample().output, OutputState.ON)
+
+    def test_restart_does_not_restore_output_state(self):
+        self.sim.restart()
+        self.assertEqual(self.sim.sample().output, OutputState.OFF)
+
+    def test_setpoint_limits_and_power_limit(self):
+        with self.assertRaises(ValueError):
+            self.sim.setpoints(51, 1)
+        with self.assertRaises(ValueError):
+            Simulator(SafetyLimits(max_power_w=24)).setpoints(12, 3)
+
+    def test_protection_trip_latches_output_off(self):
+        self.sim.output_on()
+        self.sim.inject(Fault.OVER_TEMPERATURE)
+        self.assertEqual(self.sim.sample().output, OutputState.TRIPPED)
+        with self.assertRaises(SimulatorError):
+            self.sim.output_on()
+        self.sim.clear_fault()
+        self.assertEqual(self.sim.sample().output, OutputState.OFF)
+
+    def test_transport_and_corrupt_response_faults(self):
+        for fault in (Fault.TIMEOUT, Fault.DISCONNECT, Fault.CRC_ERROR, Fault.MALFORMED):
+            with self.subTest(fault=fault):
+                self.sim.inject(fault)
+                with self.assertRaises(SimulatorError):
+                    self.sim.sample()
+                self.sim.clear_fault()
+
+    def test_stale_data_is_marked_by_repeated_sample_id(self):
+        current = self.sim.sample()
+        self.sim.inject(Fault.STALE_DATA)
+        stale = self.sim.sample()
+        self.assertEqual(stale.sample_id, current.sample_id)
+
+
+if __name__ == "__main__":
+    unittest.main()

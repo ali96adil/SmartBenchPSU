@@ -1,1 +1,30 @@
 # SmartBenchPSU
+
+An offline-first, safety-focused controller and simulator for a bench supply built around a Ruideng DPS5005 V1.4 module.
+
+> **Status: software simulator only; hardware qualification is blocked.** No firmware in this repository is approved for connection to the power supply. Do not flash, wire, energize, or use it to charge batteries. The simulator package has no serial-port access.
+
+## What is currently implemented
+
+- Python 3.12, dependency-free simulation primitives for idealized CV/CC loads and output states.
+- Generic Modbus RTU CRC-16 and function-03 request framing. This does not implement a DPS5005 register map.
+- Deterministic fault injection for timeouts, disconnects, bad CRC, malformed and stale responses, protection trips, and restart.
+- Unit tests and a bounded GitHub Actions workflow.
+
+## Run the simulator tests
+
+```sh
+python3 -m compileall -q simulator tests
+python3 -m unittest discover -s tests -v
+```
+
+Read [Safety](docs/SAFETY.md), [Hardware inventory](docs/HARDWARE.md), [Protocol evidence](docs/DPS_PROTOCOL.md), and the [engineering review](docs/ENGINEERING_REVIEW.md) before any physical work. `AUTONOMOUS_HANDOFF.md` is the live work log and records the current gates.
+
+## Evidence labels
+
+- **Implemented/tested in software:** code paths exercised by local tests or CI.
+- **Documented/design candidate:** engineering proposal awaiting evidence.
+- **Hardware blocked:** needs physical inspection or measurement.
+- **Not implemented:** planned work with no code yet.
+
+Passing simulation or CI establishes software behavior only. It does not qualify an enclosure, wiring, PSU, converter, protection circuit, firmware image, or powered output.
