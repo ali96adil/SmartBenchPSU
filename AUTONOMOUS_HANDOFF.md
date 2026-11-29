@@ -29,20 +29,21 @@ Updated: 2026-11-29 (Asia/Baghdad)
 - Third batch adds a bilingual responsive local PWA shell with live simulator readings, graph, session Wh/Ah, local presets, auto-off timer, CSV export, theme/language preference and cached app shell.
 - Documentation batch adds contributing/security/release/calibration/installation/flashing/recovery/firmware architecture/BOM/enclosure/qualification guidance and GitHub templates; all hardware-specific values remain TBD where evidence is missing.
 - Portable C++ safety core was added as an ESP-IDF component candidate and host-tested. It has no GPIO/UART/output driver integration; its explicit test limits are not hardware ratings.
+- Added a bounded, one-line SCPI-like simulator subset over JSON for output/settings/readback/reset; it does not establish raw SCPI transport or device command compatibility.
 
 ## Test evidence
 
 - `python3 -m compileall -q simulator tests`: PASS.
-- `python3 -m unittest discover -s tests -v`: PASS, 19 tests (including generic protocol response and local HTTP API/static asset integration).
+- `python3 -m unittest discover -s tests -v`: PASS, 22 tests (including protocol response, simulator SCPI subset, local API and static assets).
 - C++17 `safety_core` compiled with `-Wall -Wextra -Werror -pedantic`; 8 deterministic host test scenarios: PASS.
 - `node --check web/app.js`: PASS; web manifest parses as JSON; static UI assets have no external network dependency.
 - GitHub issue/workflow YAML parses successfully; documentation whitespace check passes.
 - These results cover software simulation only. No embedded firmware build, browser test or physical test has run.
-- The local `/usr/bin/chromium` wrapper targets a missing binary, so local browser launch is unavailable. Targeted GitHub Chromium E2E run `46246369273` on commit `6300cac` passed: desktop/mobile layout, simulated CV output on/off, CSV download, Arabic RTL, theme toggle, and offline app shell. Re-run after the current UI label adjustment.
+- The local `/usr/bin/chromium` wrapper targets a missing binary, so local browser launch is unavailable. Targeted GitHub Chromium E2E run `46246797540` on commit `a692cab` passed: desktop/mobile layout, simulated CV output on/off, CSV download, Arabic RTL, theme toggle, and offline app shell.
 
 ## Qualification status
 
-- Software simulator, generic framing, loopback JSON API and local PWA shell: implemented; unit/integration/static checks pass. Browser E2E is verified on commit `6300cac`; the next UI wording change is awaiting its rerun.
+- Software simulator, generic framing, loopback JSON API and local PWA shell: implemented; unit/integration/static checks pass. Browser E2E is verified on commit `a692cab`; later changes in this work batch affect simulator SCPI only.
 - Hardware wiring/protection/thermal design: desk review only; not approved for construction or power-up.
 - DPS5005 UART, register map, pinout and isolation: BLOCKED pending physical read-only qualification.
 - ESP32-S3 firmware, Web/PWA, MQTT, REST/SCPI, BLE/AP provisioning, OTA: NOT IMPLEMENTED.

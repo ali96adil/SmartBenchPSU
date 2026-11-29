@@ -89,6 +89,19 @@ class SimulatorApiTests(unittest.TestCase):
         status, body = self.request("GET", "/api/v1/telemetry")
         self.assertEqual(body["telemetry"]["output"], "OFF")
 
+    def test_json_scpi_subset_is_simulator_only_and_resets_output_safe(self):
+        status, body = self.request("POST", "/api/v1/scpi", {"command": "*IDN?"})
+        self.assertEqual(status, 200)
+        self.assertTrue(body["simulation_only"])
+        self.assertIn("SOFTWARE_ONLY", body["response"])
+        for command in ("VOLT 5", "CURR 1", "OUTP ON"):
+            status, _ = self.request("POST", "/api/v1/scpi", {"command": command})
+            self.assertEqual(status, 200)
+        status, body = self.request("POST", "/api/v1/scpi", {"command": "*RST"})
+        self.assertEqual(status, 200)
+        status, body = self.request("POST", "/api/v1/scpi", {"command": "OUTP?"})
+        self.assertEqual(body["response"], "0")
+
     def test_rejects_non_json_and_oversized_request(self):
         status, _ = self.request("POST", "/api/v1/setpoints", {"voltage_v": 1}, "text/plain")
         self.assertEqual(status, 400)

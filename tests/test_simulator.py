@@ -9,6 +9,7 @@ from simulator.smartbenchpsu.modbus import (
     verify_frame,
 )
 from simulator.smartbenchpsu.model import SimulatorError
+from simulator.smartbenchpsu.scpi import ScpiError, execute
 
 
 class ModbusTests(unittest.TestCase):
@@ -91,6 +92,22 @@ class SimulatorTests(unittest.TestCase):
                 with self.assertRaises(SimulatorError):
                     self.sim.sample()
                 self.sim.clear_fault()
+
+    def test_simulator_scpi_subset_and_safe_reset(self):
+        self.assertIn("SOFTWARE_ONLY", execute("*IDN?", self.sim))
+        self.assertEqual(execute("VOLT 5", self.sim), "OK")
+        self.assertEqual(execute("CURR 1", self.sim), "OK")
+        self.assertEqual(execute("VOLT?", self.sim), "5.000000")
+        self.assertEqual(execute("OUTP ON", self.sim), "OK")
+        self.assertEqual(execute("OUTP?", self.sim), "1")
+        self.assertEqual(execute("OUTP OFF", self.sim), "OK")
+        self.assertEqual(execute("*RST", self.sim), "OK")
+        self.assertEqual(execute("OUTP?", self.sim), "0")
+
+    def test_simulator_scpi_rejects_compound_unknown_and_invalid_setpoints(self):
+        for command in ("VOLT 100", "VOLT NAN", "OUTP ON;*RST", "BOGUS?"):
+            with self.subTest(command=command), self.assertRaises(ScpiError):
+                execute(command, self.sim)
 
     def test_stale_data_is_marked_by_repeated_sample_id(self):
         current = self.sim.sample()

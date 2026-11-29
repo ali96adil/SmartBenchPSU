@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from .model import Fault, Simulator, SimulatorError
+from .scpi import ScpiError, execute as execute_scpi
 
 
 MAX_BODY_BYTES = 4096
@@ -128,9 +129,12 @@ def create_server(port: int = 8765, simulator: Simulator | None = None) -> Threa
                         raise ValueError("fault must name a supported simulator fault") from exc
                     model.inject(fault)
                     self._send(200, {"accepted": True, "fault": fault.value})
+                elif self.path == "/api/v1/scpi":
+                    response = execute_scpi(body["command"], model)
+                    self._send(200, {"response": response})
                 else:
                     self._send(404, {"error": "not found"})
-            except (ValueError, KeyError, TypeError) as exc:
+            except (ValueError, KeyError, TypeError, ScpiError) as exc:
                 self._send(400, {"error": str(exc)})
             except SimulatorError as exc:
                 self._send(409, {"error": str(exc)})

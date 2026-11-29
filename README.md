@@ -10,6 +10,7 @@ An offline-first, safety-focused controller and simulator for a bench supply bui
 - Generic Modbus RTU CRC-16, function-03 request/response framing, and response validation. This does not implement a DPS5005 register map.
 - Deterministic fault injection for timeouts, disconnects, bad CRC, malformed and stale responses, protection trips, and restart.
 - Loopback-only JSON API and bilingual, responsive local PWA shell for simulator control, charting, presets and CSV export.
+- A bounded SCPI-like command subset over the simulator JSON API; this is not raw SCPI transport or a confirmed DPS5005 command set.
 - Portable, hardware-agnostic C++ safety state core with explicit validated limits, latched trips and host-compiled tests. It is not yet connected to ESP-IDF drivers or real output controls.
 - Unit tests and a bounded GitHub Actions workflow.
 
