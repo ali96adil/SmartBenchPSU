@@ -41,9 +41,9 @@ jobs:
       - name: Build and run guarded hardware service tests
         run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/device_config/include -Ifirmware/components/device_runtime/include firmware/components/device_config/hardware_profile.cpp firmware/components/device_runtime/hardware_services.cpp tests/cpp/test_hardware_services.cpp -o /tmp/smartbenchpsu-hardware-services-test && /tmp/smartbenchpsu-hardware-services-test
       - name: Build and run API authorization policy tests
+        run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/device_runtime/include firmware/components/device_runtime/authorization_policy.cpp tests/cpp/test_authorization_policy.cpp -o /tmp/smartbenchpsu-api-auth-test && /tmp/smartbenchpsu-api-auth-test
       - name: Build and run bounded API route policy tests
         run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/device_runtime/include firmware/components/device_runtime/authorization_policy.cpp firmware/components/device_runtime/api_route_policy.cpp tests/cpp/test_api_route_policy.cpp -o /tmp/smartbenchpsu-api-routes-test && /tmp/smartbenchpsu-api-routes-test
-        run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/device_runtime/include firmware/components/device_runtime/authorization_policy.cpp tests/cpp/test_authorization_policy.cpp -o /tmp/smartbenchpsu-api-auth-test && /tmp/smartbenchpsu-api-auth-test
       - name: Build and run provisioning policy tests
         run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/device_runtime/include firmware/components/device_runtime/provisioning_policy.cpp tests/cpp/test_provisioning_policy.cpp -o /tmp/smartbenchpsu-provisioning-test && /tmp/smartbenchpsu-provisioning-test
       - name: Build and run host device runtime transition tests
