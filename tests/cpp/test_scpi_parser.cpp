@@ -3,7 +3,8 @@
 #include <iostream>
 
 using namespace smartbenchpsu::scpi;
-using namespace smartbenchpsu::api;
+using smartbenchpsu::api::Decision;
+using smartbenchpsu::api::RequestContext;
 
 #define CHECK(condition)                                                       \
   do {                                                                         \
