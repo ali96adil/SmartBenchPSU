@@ -2,24 +2,23 @@
 
 Updated: 2026-11-30 (Asia/Baghdad)
 
-## Current campaign status — MQTT policy and CI hardening complete
+## Current campaign status — host stress and parser fuzz checks
 
-- Repository `ali96adil/SmartBenchPSU`; branch `codex/smartbenchpsu-autonomous-campaign`; Draft PR #1 open/unmerged; base `main` at `463029f0f547efe6287c51946de8b4212de8d960`.
-- Exact validated code HEAD: `3817d5390044f65273a9f87263117189e0388be5`. The current PR tip is a documentation refresh immediately after this code head.
-- MQTT policy allows publishing only exact per-device telemetry, availability and HA discovery topics; all subscriptions are denied. Host tests cover exact allowlist and invalid/command paths; MQTT policy is included in ASan/UBSan and GCC analyzer.
-- GitHub Actions are pinned to verified immutable commit SHAs; `firmware/scripts/check_workflow_action_pins.py` enforces the rule.
-- Exact-code CI passes: Software #46463066878; Browser E2E #46463066684; ESP-IDF v5.5.6 ESP32-S3 build/package/upload #46463066804.
-- Latest artifact #15398289094, name `smartbenchpsu-development-only-3817d5390044f65273a9f87263117189e0388be5`, archive SHA256 `e72c27bc87194f8c9d860870c2ef73e8dcf0b97c33255cb56f961cf8368fed46`, expires 2026-12-07. App-only and `flash_approved: false`; not approved to flash or recover.
-- ENG-01 source threat review is recorded in `docs/THREAT_MODEL.md`. It documents why caller-supplied auth/provisioning/OTA booleans are not concrete security and why TLS, credentials, broker Last Will, payload validation, and secure OTA remain absent.
-- No usable local execution environment is attached. Previous host was isolated Linux, not the user's Mac, so ESP-IDF was not installed on that Mac. The local setup guide is `docs/FIRMWARE_DEVELOPMENT.md`; ENV-MAC is recorded BLOCKED pending an attached Mac environment.
-- No hardware was connected, measured or flashed. No pin, polarity, rating, UART or isolation path was guessed. Hardware and security blockers SEC-01/HW-01..HW-08 remain.
+- Repository `ali96adil/SmartBenchPSU`; branch `codex/smartbenchpsu-autonomous-campaign`; Draft PR #1 open and unmerged; `main` base remains `463029f0f547efe6287c51946de8b4212de8d960`.
+- Current code head `b7c925265df0bf516d14635bd5d3ddec50338ce5`: adds deterministic arbitrary-byte corpora for bounded SCPI/Modbus parsers under ASan/UBSan, and extends GCC analyzer to the DPS protocol component. It also adds a host stress test for externally serialized concurrent DeviceRuntime callers.
+- Software CI #46465261044 PASS; Browser E2E #46465260897 PASS. Firmware CI #46465260630 is in progress. The code is host/test/workflow-only since the prior exact ESP32-S3 build; wait for the current CI build before recording completion.
+- The concurrency test serializes every DeviceRuntime call with a host mutex per the class's documented contract. It does not make DeviceRuntime itself thread-safe. Future ingress must use a single owner task/queue or equivalent complete serialization, including history access.
+- The parser corpus runs 4096 arbitrary-byte SCPI inputs and 4096 bounded Modbus frames; both pass ASan/UBSan. This is deterministic sanitizer coverage, not exhaustive fuzzing or protocol qualification.
+- Last completed development artifact #15398289094 is for code head `3817d53`, SHA256 `e72c27bc87194f8c9d860870c2ef73e8dcf0b97c33255cb56f961cf8368fed46`, expires 2026-12-07. It is app-only and not approved to flash/recover. A new artifact for `b7c9252` awaits current firmware CI.
+- ENG-01 source threat review and SHA-pinned GitHub Actions are complete. Live authentication/credential storage, BLE/AP, REST/SSE, broker MQTT, SCPI transport, cryptographic OTA and all physical controls remain inactive/blocked by SEC-01/HW-01..HW-08.
+- No local execution environment is attached, so the Mac-local ESP-IDF setup remains blocked. No hardware was connected, measured or flashed.
 
 ## Current continuation point
 
-- **Completed:** FW-10-MQTT-POLICY, FW-13-CI-HARDENING, ENG-01 source review.
-- **Next software task:** FW-13-DEVICE — add host-only concurrency and event-order tests for command ingress, reset/lost-link ordering and fail-closed artifact provenance. Keep all device paths inactive.
-- **Blocked integrations:** live REST/SSE, BLE/AP, broker MQTT, credential NVS, SCPI transport, cryptographic OTA, and all physical controls. Resume those only when SEC-01 or the relevant hardware evidence gate is genuinely satisfied.
-- **Rollback:** revert only with normal commits on this branch; do not force-push or merge.
+- **Host-test batch:** Software/Browser pass; exact ESP-IDF build is pending.
+- **Next after build:** inspect firmware package artifact, verify manifest/hash/provenance from run `46465260630`, and refresh PR/backlog/handoff. If build fails, inspect step logs and fix on the same branch.
+- **Next implementation after verification:** extend package-provenance tests to reject mismatch between source/build refs and artifact metadata; keep package dev-only and hardware paths inactive.
+- **Rollback:** normal commits only, same branch, no force push or merge.
 
 ## Completed batch — FW-03 Device Runtime coordinator
 

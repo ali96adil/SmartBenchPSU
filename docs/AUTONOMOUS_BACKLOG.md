@@ -9,11 +9,11 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 - Repository: `ali96adil/SmartBenchPSU`
 - Branch: `codex/smartbenchpsu-autonomous-campaign`
 - Draft PR: #1, open and unmerged
-- Exact code HEAD: `3817d5390044f65273a9f87263117189e0388be5`; ESP-IDF build, package, and artifact upload all pass on this head.
+- Exact code HEAD under validation: `b7c925265df0bf516d14635bd5d3ddec50338ce5`; Software/Browser CI pass, current ESP-IDF build is running.
 - Base: `main` at `463029f0f547efe6287c51946de8b4212de8d960`
 - Firmware: ESP-IDF v5.5.6, ESP32-S3 target
-- On code head `3817d53`: Software #46463066878 PASS (Python/C++ tests, MQTT ASan/UBSan, GCC analyzer, immutable-action pin checker); Browser E2E #46463066684 PASS; ESP-IDF Firmware #46463066804 PASS with packaging/upload.
-- Latest artifact #15398289094 (smartbenchpsu-development-only-3817d5390044f65273a9f87263117189e0388be5); archive SHA256 `e72c27bc87194f8c9d860870c2ef73e8dcf0b97c33255cb56f961cf8368fed46`; expires 2026-12-07. App-only, development-only, not approved for flashing or recovery. Previous artifact #15399030573 is superseded.
+- On code head `b7c9252`: Software #46465261044 PASS (Python/C++ tests, MQTT/SCPI/Modbus ASan/UBSan, GCC analyzer, immutable-action pin checker, serialized runtime stress); Browser E2E #46465260897 PASS; ESP-IDF Firmware #46465260630 is running.
+- Latest completed artifact #15398289094 is from `3817d53` (archive SHA256 `e72c27bc87194f8c9d860870c2ef73e8dcf0b97c33255cb56f961cf8368fed46`; expires 2026-12-07). It is app-only and not approved for flashing or recovery. Artifact for `b7c9252` awaits exact-head build.
 - FW-10 telemetry/availability/discovery topic policy is implemented; publish is constrained to exact per-device telemetry, availability, and HA discovery topics, and all subscriptions are denied. ENG-01 source threat review is recorded with explicit blocking gaps. Live network, credentials, cryptographic update and physical paths remain blocked. No device was connected, measured or flashed. The execution environment is unavailable, so the requested Mac-local ESP-IDF setup remains unverified.
 
 ## Completed
@@ -44,6 +44,7 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 | FW-12 | P2 | DONE | Development-only ESP32-S3 app artifact packaging with separate source/build provenance and SHA256 | Stable pinned firmware build and explicit no-flash labeling | Firmware CI #46463066804 PASS on `3817d53`; artifact #15398289094 (7-day retention) has archive SHA256 `e72c27bc87194f8c9d860870c2ef73e8dcf0b97c33255cb56f961cf8368fed46`, is app-only, and carries `flash_approved: false`. No hardware/recovery qualification. |
 | FW-10-MQTT-POLICY | P2 | DONE | Exact telemetry, availability and Home Assistant discovery topic policy; deny all subscriptions | FW-05, FW-08-AUTH; SEC-01 blocks broker transport | Strict host tests, MQTT ASan/UBSan, GCC analyzer, Browser E2E and ESP-IDF build pass on `3817d53`: Software #46463066878, Browser #46463066684, Firmware #46463066804. No broker, credentials or payload transport. |
 | FW-13-CI-HARDENING | P2 | DONE | SHA-pin GitHub Actions and enforce immutable pins in CI | CI workflows | Current workflows use verified commit refs; pin checker and full Software/Browser/Firmware CI pass on `3817d53`. Review upstream provenance before intentionally changing pins. |
+| FW-13-DEVICE-HOST | P2 | DONE | Add host concurrency stress under external serialization and deterministic arbitrary-byte parser corpus | DeviceRuntime, SCPI and DPS protocol | Software #46465261044 passes serialized runtime stress, 4096 SCPI byte inputs and 4096 Modbus frame inputs under ASan/UBSan; direct DeviceRuntime calls remain single-threaded. |
 | ENG-01 | P1 | REVIEWED WITH GAPS | Source threat review for auth, provisioning, MQTT, SCPI/API, OTA, NVS/logging and CI artifacts | FW-07 through FW-11 policy sources | Findings recorded in `docs/THREAT_MODEL.md`; live network, credential storage and cryptographic OTA remain blocked. Repeat review after integration. |
 
 
@@ -51,7 +52,7 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 
 | ID | Priority | State | Task | Dependencies | Acceptance checks |
 | --- | --- | --- | --- | --- | --- |
-| FW-13-DEVICE | P2 | NEXT | Add RTOS/device-runtime concurrency and event-order tests; expand artifact and dependency validation | FW-01 through FW-12 | Test reset/loss/command ordering, output-off invariants and artifact provenance. Hardware I/O remains disabled. |
+| FW-13-ARTIFACT | P2 | NEXT | Verify latest development artifact manifest and app/package hashes, then extend provenance mismatch tests | FW-12, exact-head firmware build | Verify source/build commit, target, SDK, `flash_approved: false`, app SHA and archive SHA from the exact run; no flashing. |
 
 ## Remaining software work
 
