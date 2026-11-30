@@ -2,24 +2,25 @@
 
 Updated: 2026-11-30 (Asia/Baghdad)
 
-## Current campaign status — artifact tests and campaign audit complete
+## Current campaign status — all unblocked host work validated
 
-- Repository `ali96adil/SmartBenchPSU`; branch `codex/smartbenchpsu-autonomous-campaign`; Draft PR #1 open and unmerged; `main` base `463029f0f547efe6287c51946de8b4212de8d960`.
-- Exact validated code HEAD: `5a2108b3143e31a12ababea742eb56ea64c40f64`; current PR tip will include documentation-only campaign refresh.
-- Exact-head CI: Software #46466105128 PASS; Browser E2E #46466105115 PASS; ESP-IDF v5.5.6/ESP32-S3 build/package/upload #46466105147 PASS.
-- Host CI includes immutable action SHA check, sanitizer tests for MQTT/SCPI/Modbus/API/OTA policies, GCC analyzer including DPS protocol, 4096 arbitrary SCPI inputs, 4096 bounded Modbus frames, serialized DeviceRuntime caller stress and artifact provenance/determinism tests.
-- Latest artifact #15400718794, `smartbenchpsu-development-only-5a2108b3143e31a12ababea742eb56ea64c40f64`; artifact archive SHA256 `76d78df85ead1fedc2bc7f8cadf3af43c869f19cc644b11c6df187708a0ad00d`, expires 2026-12-07. App-only, seven-day artifact, `flash_approved: false`, not approved to flash or recover.
-- Feature matrix now distinguishes simulator, host policies, firmware scaffold, absent network transports and hardware gates.
-- Runtime remains single-threaded. The stress test proves behavior only when callers use an external serializer; a future RTOS owner queue remains blocked pending ingress integration.
-- ENG-01 threat review is recorded; real authentication, encrypted credentials, broker TLS/Last Will, network service, cryptographic OTA and physical I/O remain inactive/blocked by SEC-01/HW-01..HW-08.
-- No usable local execution environment is attached, so ESP-IDF setup/build on the user's Mac remains blocked. GitHub CI is the available firmware build proof. No hardware was connected, measured or flashed.
+- Repository `ali96adil/SmartBenchPSU`; branch `codex/smartbenchpsu-autonomous-campaign`; Draft PR #1 remains open and unmerged; base `main` at `463029f0f547efe6287c51946de8b4212de8d960`.
+- Exact validated code HEAD `5a2108b3143e31a12ababea742eb56ea64c40f64`; PR tip is documentation-only follow-up.
+- Exact-head CI all pass: Software #46466105128, Browser E2E #46466105115, ESP-IDF v5.5.6 ESP32-S3 build/package/upload #46466105147.
+- Latest artifact #15400718794; archive SHA256 `76d78df85ead1fedc2bc7f8cadf3af43c869f19cc644b11c6df187708a0ad00d`; expires 2026-12-07. It is an app-only development artifact, `flash_approved: false`, and not approved to flash/recover.
+- Feature matrix and requirements coverage audit now separate simulator functionality, host-only policy code, firmware safe-start, absent network transports, and hardware-blocked functions.
+- Runtime is single-threaded; future inputs must pass through one owner task/queue. Current host stress test validates caller-side serialization only.
+- Remaining network services (BLE/Setup AP, REST/SSE, mDNS, MQTT broker and SCPI transport) are blocked by SEC-01. UART, local controls, emergency cutoff, ATX/PS_ON, fan/thermal and OTA integration remain blocked by hardware identity/recovery gates.
+- The requested ESP-IDF install/build on the user's Mac remains blocked because no local execution environment is attached. GitHub CI provides the current target build evidence.
+- No hardware was connected, measured or flashed.
 
 ## Current continuation point
 
-- **Completed:** FW-10 MQTT topic policy, ENG-01 source review, immutable Action pins, host concurrency/parser sanitizer tests, deterministic artifact metadata tests, campaign feature-matrix audit.
-- **Remaining software integration:** REST/SSE, SCPI transport, MQTT broker, BLE/AP, credential storage and cryptographic OTA are blocked until their security gates are real. Hardware drivers remain blocked by exact board/unit evidence.
-- **Next available task:** perform the requirements-to-code final gap audit and keep every remaining item tied to a concrete security, environment or hardware blocker. Revisit the Mac setup when a local execution environment is attached.
-- **Rollback:** normal commits only on this branch; no force push or merge.
+- **Completed:** host-testable and CI-available tasks in the current backlog; exact development artifact generated.
+- **Next gated software task:** FW-14 mDNS only after authenticated network transport is implemented; no service is advertised now. FW-13 RTOS owner queue follows when real concurrent ingress exists.
+- **Environmental blocker:** attach the Mac execution environment to perform the documented local ESP-IDF v5.5.6 installation/build. No board or flash commands are part of that work.
+- **Hardware/security gates:** SEC-01 and HW-01..HW-08 remain explicit. Do not infer pinout, polarity, rating, isolation or recovery.
+- **Rollback:** normal follow-up commits only; no force push or merge.
 
 ## Completed batch — FW-03 Device Runtime coordinator
 

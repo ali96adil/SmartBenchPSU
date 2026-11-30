@@ -9,10 +9,10 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 - Repository: `ali96adil/SmartBenchPSU`
 - Branch: `codex/smartbenchpsu-autonomous-campaign`
 - Draft PR: #1, open and unmerged
-- Latest exact code HEAD: `b7c925265df0bf516d14635bd5d3ddec50338ce5`; Software, Browser E2E and ESP-IDF build/package/upload all pass.
+- Latest exact code HEAD: `5a2108b3143e31a12ababea742eb56ea64c40f64`; Software, Browser E2E and ESP-IDF build/package/upload all pass.
 - Base: `main` at `463029f0f547efe6287c51946de8b4212de8d960`
 - Firmware: ESP-IDF v5.5.6, ESP32-S3 target
-- On code head `b7c9252`: Software #46465261044 PASS (Python/C++ tests, MQTT/SCPI/Modbus ASan/UBSan, GCC analyzer, immutable-action pin checker, serialized runtime stress); Browser E2E #46465260897 PASS; ESP-IDF Firmware #46465260630 PASS.
+- On code head `5a2108b`: Software #46466105128 PASS (Python/C++ tests, MQTT/SCPI/Modbus ASan/UBSan, GCC analyzer, immutable-action pin checker, serialized runtime stress and artifact tests); Browser E2E #46466105115 PASS; ESP-IDF Firmware #46466105147 PASS.
 - Latest artifact #15400718794 (`smartbenchpsu-development-only-5a2108b3143e31a12ababea742eb56ea64c40f64`); archive SHA256 `76d78df85ead1fedc2bc7f8cadf3af43c869f19cc644b11c6df187708a0ad00d`; expires 2026-12-07. App-only, development-only, not approved for flashing or recovery.
 - FW-10 telemetry/availability/discovery topic policy is implemented; publish is constrained to exact per-device telemetry, availability, and HA discovery topics, and all subscriptions are denied. ENG-01 source threat review is recorded with explicit blocking gaps. Live network, credentials, cryptographic update and physical paths remain blocked. No device was connected, measured or flashed. The execution environment is unavailable, so the requested Mac-local ESP-IDF setup remains unverified.
 
@@ -52,8 +52,7 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 
 | ID | Priority | State | Task | Dependencies | Acceptance checks |
 | --- | --- | --- | --- | --- | --- |
-| FW-13-ARTIFACT-TESTS | P2 | DONE | Cover malformed build provenance, control-character version and deterministic archive/sidecar | FW-12 | Python tests and Software CI pass on `5a2108b`; test fixtures verify manifest source/build refs and `flash_approved: false`. |
-| DOC-AUDIT | P2 | DONE | Reconcile feature matrix with implemented policy layers and explicitly absent transports | Live firmware/policy status | Matrix now distinguishes host policies from live network/hardware integration; no implementation is overstated. |
+| FW-14-MDNS | P2 | BLOCKED | Add device mDNS service advertisement after authenticated network service is qualified | SEC-01 and ESP-IDF network transport | Advertise only a stable per-device service name/type, no secrets or control data; test no advertisement before authorized transport start and no output change on network loss. |
 
 ## Remaining software work
 
@@ -63,8 +62,20 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 | FW-09-DISPATCH | P2 | BLOCKED | Wire SCPI command service into ESP-IDF transport | FW-08-TRANSPORT and SEC-01 | Parser and auth mapping are host-tested. Enable only after authenticated network service and hardware-safe command routing exist; no serial DPS raw path. |
 | FW-10-TRANSPORT | P2 | BLOCKED | MQTT broker connection, TLS identity, credentials, payload schema, rate/retain policy and offline Last Will integration | FW-10-MQTT-POLICY; SEC-01 | Implement only after per-device credentials/encrypted NVS are qualified; verify broker loss/recovery never enables output; no command subscriptions |
 | FW-11-INTEGRATION | P2 | BLOCKED | Cryptographic OTA verifier, partition staging and device rollback integration | FW-11-POLICY; HW-07 | Requires selected public-key/recovery process, qualified partition geometry and exact board/flash evidence. Do not write, reboot or flash in this campaign. |
-| FW-13-DEVICE | P2 | TODO | Add RTOS/device-runtime concurrency and event-order tests; expand dependency/provenance and artifact validation | FW-01 through FW-12 | CI tests command-source races, reset/loss ordering, fail-closed artifact metadata and policy drift. Keep runtime hardware I/O disabled. |
+| FW-13-RTOS | P2 | BLOCKED | Integrate a single owner task/queue for future concurrent command ingress | Live transport/API work and ESP-IDF runtime architecture | Host stress validates external serialization only. After ingress exists, test queue overflow/order/reset/lost-link and history snapshots. |
 | ENG-01-FOLLOWUP | P1 | BLOCKED | Re-review after real auth/session, provisioning, MQTT transport and signed OTA integrations | SEC-01 and transport implementation | Resolve source-review gaps and rerun security tests; current review is not a penetration test or production approval |
+
+## Requirements coverage audit
+
+| Requirement group | Current implementation state | Remaining gate |
+| --- | --- | --- |
+| Simulator, local PWA, presets/sequences, CSV, telemetry views | Implemented as simulator-only behavior with host/browser tests | Must not be described as device control or real telemetry |
+| Safety Core, DeviceRuntime, WDT, versioned NVS config, hardware profile, telemetry/fault history | Firmware safe-start scaffold and host-testable policies implemented; no peripheral is registered | Exact-board and physical qualification before any output path |
+| DPS5005 UART/Modbus | Generic/provisional parser and injected read-only client tested on host | Exact V1.4 pinout/map/isolation and read-only physical qualification (HW-02/HW-03) |
+| Local controls, emergency cutoff, ATX/PS_ON, standby, fan/thermal | HAL abstractions and capability gates only; no concrete drivers | Board/power schematic and independent protection evidence (HW-01/HW-04..HW-06) |
+| BLE, Setup AP, REST/SSE, mDNS, MQTT broker, SCPI transport | Host policies/parser only; no live network service | SEC-01 per-device identity, key recovery, encrypted NVS and authenticated transport |
+| OTA, rollback and backup/recovery | Host state policy, app-only dev artifact and documentation; no verifier/partition writer | Exact flash/partition/security state and tested recovery path (HW-07) |
+| Adaptive boost, factory firmware replacement, battery charging, electronic load | Deferred or excluded | Outside software release; requires separate hardware design/qualification |
 
 ## Hardware-blocked items
 
