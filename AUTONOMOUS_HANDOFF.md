@@ -2,23 +2,23 @@
 
 Updated: 2026-11-30 (Asia/Baghdad)
 
-## Current campaign status — host stress and parser fuzz checks
+## Current campaign status — host and firmware validation complete
 
-- Repository `ali96adil/SmartBenchPSU`; branch `codex/smartbenchpsu-autonomous-campaign`; Draft PR #1 open and unmerged; `main` base remains `463029f0f547efe6287c51946de8b4212de8d960`.
-- Current code head `b7c925265df0bf516d14635bd5d3ddec50338ce5`: adds deterministic arbitrary-byte corpora for bounded SCPI/Modbus parsers under ASan/UBSan, and extends GCC analyzer to the DPS protocol component. It also adds a host stress test for externally serialized concurrent DeviceRuntime callers.
-- Software CI #46465261044 PASS; Browser E2E #46465260897 PASS. Firmware CI #46465260630 is in progress. The code is host/test/workflow-only since the prior exact ESP32-S3 build; wait for the current CI build before recording completion.
-- The concurrency test serializes every DeviceRuntime call with a host mutex per the class's documented contract. It does not make DeviceRuntime itself thread-safe. Future ingress must use a single owner task/queue or equivalent complete serialization, including history access.
-- The parser corpus runs 4096 arbitrary-byte SCPI inputs and 4096 bounded Modbus frames; both pass ASan/UBSan. This is deterministic sanitizer coverage, not exhaustive fuzzing or protocol qualification.
-- Last completed development artifact #15398289094 is for code head `3817d53`, SHA256 `e72c27bc87194f8c9d860870c2ef73e8dcf0b97c33255cb56f961cf8368fed46`, expires 2026-12-07. It is app-only and not approved to flash/recover. A new artifact for `b7c9252` awaits current firmware CI.
-- ENG-01 source threat review and SHA-pinned GitHub Actions are complete. Live authentication/credential storage, BLE/AP, REST/SSE, broker MQTT, SCPI transport, cryptographic OTA and all physical controls remain inactive/blocked by SEC-01/HW-01..HW-08.
-- No local execution environment is attached, so the Mac-local ESP-IDF setup remains blocked. No hardware was connected, measured or flashed.
+- Repository `ali96adil/SmartBenchPSU`; branch `codex/smartbenchpsu-autonomous-campaign`; Draft PR #1 open and unmerged; base `main` remains `463029f0f547efe6287c51946de8b4212de8d960`.
+- Exact validated code HEAD: `b7c925265df0bf516d14635bd5d3ddec50338ce5`. PR tip is documentation-only commit `d4b2ee2`.
+- Software CI #46465261044 PASS; Browser E2E #46465260897 PASS; ESP-IDF v5.5.6/ESP32-S3 build, packaging and upload #46465260630 PASS.
+- Software CI now covers deterministic 4096-input SCPI and 4096-frame Modbus arbitrary-byte corpora under ASan/UBSan, MQTT parser/policy sanitizers, GCC analyzer including DPS protocol, immutable action pin check and serialized DeviceRuntime stress.
+- The DeviceRuntime stress test uses a host mutex around each operation because the production coordinator is explicitly single-threaded. It does not make the runtime thread-safe; future ingress needs a single owner task/queue or equivalent serializer.
+- Latest development artifact #15401565188, name `smartbenchpsu-development-only-b7c925265df0bf516d14635bd5d3ddec50338ce5`; artifact archive SHA256 `1c0da2d98d019c8def24def57475094713381a62767175f2fd9a3517ef9cbed9`; expires 2026-12-07. CI packages only the application binary, provenance manifest and development-only notice; `flash_approved: false`. It is not an approved flash or recovery image.
+- ENG-01 source threat review and SHA-pinned GitHub Actions are complete. Live auth, encrypted credentials, BLE/AP, REST/SSE, broker MQTT, SCPI transport, cryptographic OTA and physical controls remain inactive or blocked by SEC-01/HW-01..HW-08.
+- The requested Mac-local ESP-IDF install remains blocked because no Mac/local execution environment is attached; GitHub CI establishes the current firmware build. No hardware was connected, measured or flashed.
 
 ## Current continuation point
 
-- **Host-test batch:** Software/Browser pass; exact ESP-IDF build is pending.
-- **Next after build:** inspect firmware package artifact, verify manifest/hash/provenance from run `46465260630`, and refresh PR/backlog/handoff. If build fails, inspect step logs and fix on the same branch.
-- **Next implementation after verification:** extend package-provenance tests to reject mismatch between source/build refs and artifact metadata; keep package dev-only and hardware paths inactive.
-- **Rollback:** normal commits only, same branch, no force push or merge.
+- **Completed:** MQTT topic policy, ENG-01 source review, immutable CI action pins, host concurrency contract stress, SCPI/Modbus sanitizer corpus, exact-head firmware artifact.
+- **Next implementation:** FW-13-ARTIFACT — extend malformed source/build metadata and deterministic archive regression tests. Keep the artifact development-only and preserve no-flash constraints.
+- **Hardware/security blocks:** resolve only with the exact environment, credentials/key recovery process or physical evidence; do not infer pins, electrical ratings or isolation.
+- **Rollback:** normal follow-up commits on this branch; no force-push or merge.
 
 ## Completed batch — FW-03 Device Runtime coordinator
 
