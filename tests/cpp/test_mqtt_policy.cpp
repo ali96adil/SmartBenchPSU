@@ -36,16 +36,18 @@ int main() {
                           sizeof(topic)));
   CHECK(std::string_view(topic) == "smartbenchpsu/bench01/availability");
   CHECK(allows_publish(topic, "bench01"));
-  CHECK(build_discovery_topic(Entity::Voltage, "bench01", topic,
-                              sizeof(topic)));
-  CHECK(std::string_view(topic) ==
-        "homeassistant/sensor/smartbenchpsu_bench01_voltage/config");
-  CHECK(build_discovery_topic(Entity::OutputState, "bench01", topic,
-                              sizeof(topic)));
+  constexpr Entity discovery_entities[] = {Entity::Voltage, Entity::Current,
+                                               Entity::Power, Entity::OutputState};
+  for (const Entity entity : discovery_entities) {
+    CHECK(build_discovery_topic(entity, "bench01", topic, sizeof(topic)));
+    CHECK(allows_publish(topic, "bench01"));
+  }
   CHECK(std::string_view(topic) ==
         "homeassistant/binary_sensor/smartbenchpsu_bench01_output/config");
   CHECK(!build_discovery_topic(Entity::Availability, "bench01", topic,
                                sizeof(topic)));
+  CHECK(!allows_publish("homeassistant/sensor/smartbenchpsu_bench01_command/config",
+                        "bench01"));
   char short_buffer[8]{};
   CHECK(!build_state_topic(Entity::Voltage, "bench01", short_buffer,
                            sizeof(short_buffer)));
