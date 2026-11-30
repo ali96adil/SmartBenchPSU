@@ -33,17 +33,19 @@ jobs:
           path: firmware
       - name: Package development-only image and SHA256 manifest
         env:
-          SOURCE_COMMIT: ${{ github.sha }}
+          SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          BUILD_COMMIT: ${{ github.sha }}
         run: >-
           python3 firmware/scripts/package_dev_artifact.py
           --binary firmware/build/smartbenchpsu_firmware.bin
           --output-dir ci-artifacts/smartbenchpsu-development-only
           --idf-version "${{ steps.idf.outputs.version }}"
           --commit "$SOURCE_COMMIT"
+          --build-commit "$BUILD_COMMIT"
       - name: Upload development-only artifact
         uses: actions/upload-artifact@v4
         with:
-          name: smartbenchpsu-development-only-${{ github.sha }}
+          name: smartbenchpsu-development-only-${{ github.event.pull_request.head.sha || github.sha }}
           path: |
             ci-artifacts/smartbenchpsu-development-only/*.zip
             ci-artifacts/smartbenchpsu-development-only/*.sha256

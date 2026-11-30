@@ -27,10 +27,13 @@ def _zip_write(archive: zipfile.ZipFile, name: str, data: bytes) -> None:
 
 
 def package_dev_artifact(
-    binary_path: Path, output_dir: Path, idf_version: str, commit: str
+    binary_path: Path, output_dir: Path, idf_version: str, commit: str, build_commit: str | None = None
 ) -> tuple[Path, Path, dict[str, object]]:
     if not re.fullmatch(r"[0-9a-fA-F]{7,64}", commit):
         raise ValueError("commit must be a hexadecimal Git object ID")
+    build_revision = build_commit or commit
+    if not re.fullmatch(r"[0-9a-fA-F]{7,64}", build_revision):
+        raise ValueError("build commit must be a hexadecimal Git object ID")
     version = idf_version.strip()
     if not version or any(ord(ch) < 32 for ch in version):
         raise ValueError("ESP-IDF version is missing or invalid")
@@ -51,6 +54,7 @@ def package_dev_artifact(
         "target": "esp32s3",
         "esp_idf_version": version,
         "source_commit": commit.lower(),
+        "build_commit": build_revision.lower(),
         "application_binary": {
             "name": "smartbenchpsu_firmware.bin",
             "size_bytes": len(binary),
@@ -82,9 +86,10 @@ def main() -> None:
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--idf-version", required=True)
     parser.add_argument("--commit", required=True)
+    parser.add_argument("--build-commit")
     args = parser.parse_args()
     archive, checksum, manifest = package_dev_artifact(
-        args.binary, args.output_dir, args.idf_version, args.commit
+        args.binary, args.output_dir, args.idf_version, args.commit, args.build_commit
     )
     print(f"Development-only package: {archive}")
     print(f"Package SHA256 file: {checksum}")
