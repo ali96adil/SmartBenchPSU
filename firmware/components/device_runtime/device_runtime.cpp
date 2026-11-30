@@ -6,14 +6,15 @@ DeviceRuntime::DeviceRuntime(const config::DeviceConfig& configuration)
     : configuration_valid_(config::valid(configuration)),
       safety_(configuration_valid_ ? configuration.limits : SafetyLimits{}) {}
 
-bool DeviceRuntime::boot(StartupChecks checks) {
+BootResult DeviceRuntime::boot(StartupChecks checks) {
   if (booted_) {
-    return false;
+    return BootResult::AlreadyBooted;
   }
   booted_ = true;
   safety_.startup(checks.self_test_passed, checks.interlock_closed,
                   checks.communication_healthy);
-  return true;
+  return safety_.state() == SafetyState::Ready ? BootResult::StartedReady
+                                               : BootResult::StartedFaultLatched;
 }
 
 bool DeviceRuntime::setpoints(float voltage_v, float current_a) {

@@ -19,13 +19,19 @@ struct Snapshot {
   bool output_requested{false};
 };
 
+enum class BootResult : std::uint8_t {
+  StartedReady,
+  StartedFaultLatched,
+  AlreadyBooted,
+};
+
 // Serializes all software requests through SafetyCore. It owns no peripheral
 // driver and makes no claim about physical output disconnection.
 class DeviceRuntime final {
  public:
   explicit DeviceRuntime(const config::DeviceConfig& configuration);
 
-  bool boot(StartupChecks checks = {});
+  BootResult boot(StartupChecks checks = {});
   bool setpoints(float voltage_v, float current_a);
   bool observe(const Measurement& measurement, std::uint64_t now_ms);
   bool request_enable(std::uint64_t now_ms);

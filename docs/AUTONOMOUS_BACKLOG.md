@@ -9,13 +9,13 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 - Repository: `ali96adil/SmartBenchPSU`
 - Branch: `codex/smartbenchpsu-autonomous-campaign`
 - Draft PR: #1, open and unmerged
-- Current verified GitHub HEAD: `fa4aea8e4a81b32ed29c26a04995558ea8e52cf5`; FW-03 runtime coordinator is active locally
+- Current verified GitHub HEAD: `cdda0e5e654fdab7e7ec58b51c7d796f006db34d`; FW-03 boot-result clarity follow-up is active locally
 - Base: `main` at `463029f0f547efe6287c51946de8b4212de8d960`
 - Firmware: ESP-IDF v5.5.6, ESP32-S3 target
-- Last successful committed-code firmware build: FW-02 image size `0x34180`; 80% of default 1 MiB app partition free. The active FW-03 local build is `0x34260` (80% free), pending CI.
+- Last successful committed-code firmware build: FW-03 image `0x34260`; 80% of default 1 MiB app partition free. The typed boot-result follow-up locally builds to `0x34270` (80% free), pending CI.
 - Last successful Software CI: run [#46439067747](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46439067747) on code HEAD `03c1996`
 - Last successful Browser E2E: run [#46439067438](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46439067438) on code HEAD `03c1996`
-- FW-03 coordinator code and local tests are in progress. No device has been connected or flashed.
+- FW-03 coordinator is committed and CI has passed; a typed boot-result follow-up is local and pending CI. No device has been connected or flashed.
 
 ## Completed
 

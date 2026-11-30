@@ -6,11 +6,12 @@ Updated: 2026-11-30 (Asia/Baghdad)
 
 - Starting verified GitHub HEAD: `fa4aea8e4a81b32ed29c26a04995558ea8e52cf5`; same campaign branch and Draft PR #1. FW-02 CI passed on code commit `03c1996`.
 - Added portable `DeviceRuntime`, which gates all software state requests through the Safety Core: one-shot boot, validated setpoints, sequence/age-checked measurements, explicit enable/disable, interlock/communication fault handling, explicit fault acknowledgement and watchdog reset.
+- Follow-up review replaced an ambiguous boolean boot result with `BootResult::{StartedReady, StartedFaultLatched, AlreadyBooted}`, so callers cannot confuse “boot call accepted” with “runtime ready.”
 - Invalid config, calls before boot, duplicate boot, and enable before fresh telemetry are rejected. Link loss latches the fault and drops the output request; link recovery alone does not clear it. A watchdog reset clears the booted gate, so explicit boot checks are required again.
 - Replaced the app's direct Safety Core wiring with the coordinator; app boot still passes failing self-test/interlock/communication checks. No network/API, GPIO, UART or physical output driver exists.
 - Local strict C++17 transition test PASS; it covers unconfigured and unsupported-schema rejection, boot gates, setpoint bounds, fresh telemetry, explicit enable, communication loss/acknowledgement, stale sample trip and watchdog reset. Python compile and all 56 tests pass; JS syntax, PWA manifest JSON and `git diff --check` pass.
 - ESP-IDF v5.5.6 local `idf.py build`: PASS; image size `0x34260` bytes, 80% of default 1 MiB app partition free. Local build output SHA256 `a8cc5c38188f6792f10a530ea1b4733bf59efb93822be6bc4f0419f150453a62`; compiled from the local dirty worktree, not packaged or approved for flashing.
-- CI for this FW-03 change is pending. No hardware was connected or flashed. The coordinator is single-threaded policy code and has no locking/concurrent command-source test yet.
+- Core FW-03 commit `cdda0e5` passed GitHub Software CI [#46441090424](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46441090424), Browser E2E [#46441090129](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46441090129), and ESP32-S3 firmware build [#46441090433](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46441090433). The typed boot-result follow-up is local and its CI is pending. No hardware was connected or flashed. The coordinator is single-threaded policy code and has no locking/concurrent command-source test yet.
 - Next after exact-head CI: continue with hardware-profile schema and bounded telemetry/fault record interfaces, while keeping hardware capabilities disabled.
 
 ## Completed batch — FW-02 versioned config/NVS

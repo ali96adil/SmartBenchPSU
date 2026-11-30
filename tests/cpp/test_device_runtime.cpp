@@ -38,22 +38,22 @@ int main() {
   CHECK(!unconfigured.snapshot().configuration_valid);
   CHECK(!unconfigured.setpoints(1.0F, 0.1F));
   CHECK(!unconfigured.request_enable(0U));
-  CHECK(unconfigured.boot(PassingChecks()));
+  CHECK(unconfigured.boot(PassingChecks()) == BootResult::StartedFaultLatched);
   CHECK(unconfigured.snapshot().fault == SafetyFault::InvalidConfiguration);
   CHECK(!unconfigured.setpoints(1.0F, 0.1F));
   CHECK(!unconfigured.request_enable(0U));
   CHECK(!unconfigured.snapshot().output_requested);
 
   DeviceRuntime incomplete_start{TestConfig()};
-  CHECK(incomplete_start.boot());
+  CHECK(incomplete_start.boot() == BootResult::StartedFaultLatched);
   CHECK(incomplete_start.snapshot().fault == SafetyFault::SelfTestFailed);
   CHECK(!incomplete_start.request_enable(0U));
-  CHECK(!incomplete_start.boot(PassingChecks()));
+  CHECK(incomplete_start.boot(PassingChecks()) == BootResult::AlreadyBooted);
 
   DeviceRuntime runtime{TestConfig()};
   CHECK(runtime.snapshot().state == SafetyState::BootSafe);
   CHECK(!runtime.request_enable(0U));
-  CHECK(runtime.boot(PassingChecks()));
+  CHECK(runtime.boot(PassingChecks()) == BootResult::StartedReady);
   CHECK(runtime.snapshot().state == SafetyState::Ready);
   CHECK(!runtime.request_enable(10U));
   CHECK(!runtime.setpoints(6.0F, 0.5F));
@@ -86,7 +86,7 @@ int main() {
   CHECK(!runtime.snapshot().booted);
   CHECK(runtime.snapshot().state == SafetyState::BootSafe);
   CHECK(!runtime.request_enable(40U));
-  CHECK(runtime.boot());
+  CHECK(runtime.boot() == BootResult::StartedFaultLatched);
   CHECK(!runtime.request_enable(40U));
   CHECK(!runtime.snapshot().output_requested);
 
@@ -94,7 +94,7 @@ int main() {
   future_schema.schema_version = config::kSchemaVersion + 1U;
   DeviceRuntime unsupported(future_schema);
   CHECK(!unsupported.snapshot().configuration_valid);
-  CHECK(unsupported.boot(PassingChecks()));
+  CHECK(unsupported.boot(PassingChecks()) == BootResult::StartedFaultLatched);
   CHECK(unsupported.snapshot().fault == SafetyFault::InvalidConfiguration);
 
   std::cout << "Device runtime transition checks PASS" << std::endl;
