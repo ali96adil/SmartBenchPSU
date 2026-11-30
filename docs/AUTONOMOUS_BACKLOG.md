@@ -9,13 +9,13 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 - Repository: `ali96adil/SmartBenchPSU`
 - Branch: `codex/smartbenchpsu-autonomous-campaign`
 - Draft PR: #1, open and unmerged
-- Current verified GitHub HEAD: `cdda0e5e654fdab7e7ec58b51c7d796f006db34d`; FW-03 boot-result clarity follow-up is active locally
+- Current verified GitHub HEAD: `d3197a1c6fd9a50430e66277bf62781374bbc50f`; FW-03 boot-result follow-up has passed CI
 - Base: `main` at `463029f0f547efe6287c51946de8b4212de8d960`
 - Firmware: ESP-IDF v5.5.6, ESP32-S3 target
-- Last successful committed-code firmware build: FW-03 image `0x34260`; 80% of default 1 MiB app partition free. The typed boot-result follow-up locally builds to `0x34270` (80% free), pending CI.
-- Last successful Software CI: run [#46439067747](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46439067747) on code HEAD `03c1996`
-- Last successful Browser E2E: run [#46439067438](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46439067438) on code HEAD `03c1996`
-- FW-03 coordinator is committed and CI has passed; a typed boot-result follow-up is local and pending CI. No device has been connected or flashed.
+- Last successful firmware build: FW-03 image `0x34270`; 80% of default 1 MiB app partition free. Firmware CI [#46441880646](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46441880646) PASS on `d3197a1`
+- Last successful Software CI: run [#46441880566](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46441880566) on `d3197a1`
+- Last successful Browser E2E: run [#46441880372](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46441880372) on `d3197a1`
+- FW-03 code tree is clean; this CI/backlog refresh is local. No device has been connected or flashed.
 
 ## Completed
 
@@ -34,18 +34,18 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 | --- | --- | --- | --- | --- |
 | FW-01 | P0 | DONE | Add boot diagnostics and register the safe firmware runtime task with ESP-IDF Task Watchdog | ESP32-S3 IDF build and 56 Python tests pass locally; diagnostics report unqualified profile/configuration and unavailable self-test/telemetry; 5-second panic-on-timeout WDT configured and app task feeds every second. No GPIO/UART/network/peripheral path. GitHub ESP32-S3 build, Software CI and Browser E2E PASS on `4756aa4`; no on-target watchdog injection or physical qualification. |
 | FW-02 | P0 | DONE | Versioned fail-closed configuration codec and NVS adapter | Strict host codec tests and local ESP32-S3 build PASS; NVS init/load is wired into boot, unknown/corrupt versions fail closed, NVS is never auto-erased, and output/credential fields are absent. GitHub Firmware CI #46439067816, Software CI #46439067747, Browser E2E #46439067438 PASS on `03c1996`. No device/NVS flash behavior tested; no legacy config schema exists to migrate. |
+| FW-03 | P0 | DONE | Device Runtime coordinator and typed boot result | Host transition matrix covers unconfigured/unsupported settings, boot gating, setpoint bounds, fresh/stale telemetry, explicit enable, communication fault latch and acknowledgement, reset, and ambiguous/repeated boot rejection. Local ESP32-S3 build PASS; GitHub Firmware CI #46441880646, Software CI #46441880566, Browser E2E #46441880372 PASS on `d3197a1`. No physical drivers, concurrent route integration, or device execution. |
 
 ## Active task
 
 | ID | Priority | State | Task | Dependencies | Acceptance checks |
 | --- | --- | --- | --- | --- | --- |
-| FW-03 | P0 | IN PROGRESS | Device state-machine/runtime coordinator integrating config, diagnostics, Safety Core, telemetry freshness, latched faults and explicit acknowledgement | FW-01, FW-02 | Host transition matrix; ESP-IDF integration build; invalid config/reset/link loss leave output request OFF; no route bypasses the coordinator; exact-head CI |
+| FW-04 | P1 | NEXT | Hardware-profile schema with all pin/peripheral assignments absent and all physical capabilities disabled until a reviewed profile exists | FW-02, exact board identity still required to enable any profile | Unknown profile fails closed; no GPIO/PS_ON/UART mapping in source defaults; build and host tests; no capability enables without revision evidence |
 
 ## Remaining software work
 
 | ID | Priority | State | Task | Dependencies | Acceptance checks |
 | --- | --- | --- | --- | --- | --- |
-| FW-04 | P1 | TODO | Hardware-profile schema with all pin/peripheral assignments absent and all physical capabilities disabled until a reviewed profile exists | FW-02, exact board identity still required to enable any profile | Unknown profile fails closed; no GPIO/PS_ON/UART mapping in source defaults; build and host tests |
 | FW-05 | P1 | TODO | Bounded telemetry model, timestamp/sequence validation, fault records and diagnostic export | FW-03 | Host tests for stale/replayed/invalid measurements, bounded log rotation and secret redaction |
 | FW-06 | P1 | TODO | HAL interfaces for local controls, fan/thermal sensors, ATX standby and PS_ON, without board mappings or active GPIO drivers | FW-04; board manuals and physical qualification block activation | Mock tests; all outputs inactive by default; build; no invented polarity or thresholds |
 | FW-07 | P1 | TODO | Authenticated local Wi-Fi provisioning, secured fallback Setup AP, network-only reset, BLE provisioning and mDNS | FW-02, FW-03, security/threat model | Host tests for auth, timeouts, credential secrecy, reset scope and offline behavior; no unauthenticated control route |
