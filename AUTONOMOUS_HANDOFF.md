@@ -2,7 +2,7 @@
 
 Updated: 2026-11-30 (Asia/Baghdad)
 
-## Current work — FW-02 versioned config/NVS (local, CI pending)
+## Completed batch — FW-02 versioned config/NVS
 
 - Base GitHub HEAD: `452c69507cc54d14a6b941e27d0b1f4feb2fca82`; same campaign branch and Draft PR #1. Software CI #46437199394, Browser E2E #46437199419, and ESP32-S3 build #46437199524 passed on that base.
 - Implemented portable schema-v1 encoding/decoding and ESP-IDF NVS storage. Record format has a fixed little-endian layout and CRC-32. Defaults remain all-zero/unconfigured; the store rejects non-finite or non-positive limits, malformed/corrupt data and unsupported versions.
@@ -10,8 +10,8 @@ Updated: 2026-11-30 (Asia/Baghdad)
 - First IDF build caught an undeclared `safety_core` component dependency; adding it fixed the ESP-IDF build. Current local ESP32-S3 build passes: image size `0x34180` bytes, 80% of the default 1 MiB app partition free.
 - Strict C++17 codec test passes for zero defaults, valid round-trip, CRC, bad length/magic, unknown schema version, NaN/Inf and zero sample age. Python compile and 56 tests pass; JavaScript syntax, PWA manifest JSON and diff check pass.
 - The build output SHA256 is `28aed291cf3b0647e48c02733142f51d764962db355e3b89804238cc39b27032`. It was built from a dirty worktree as a local development image only; it is not packaged, uploaded or approved for flashing.
-- GitHub CI for this FW-02 change has not started because its code is still local. No hardware was connected, run or flashed. Version 1 has no known predecessor; no guessed migration is included, and future/unknown versions fail closed.
-- Next task after exact-head CI passes: implement a portable state-machine/runtime coordinator to bind validated config, boot diagnostics and Safety Core transitions.
+- GitHub Firmware CI [#46439067816](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46439067816), Software CI [#46439067747](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46439067747), and Browser E2E [#46439067438](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46439067438) all PASS on `03c1996`. No hardware was connected, run or flashed. Version 1 has no known predecessor; no guessed migration is included, and future/unknown versions fail closed.
+- Next task: implement a portable state-machine/runtime coordinator to bind validated config, boot diagnostics and Safety Core transitions.
 
 ## Previous completed batch — boot diagnostics and Task Watchdog
 

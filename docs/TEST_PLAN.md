@@ -31,7 +31,7 @@ The DPS5005 protocol peer accepts a narrow synthetic FC03/06/16 subset, checks r
 
 ## Firmware tests and limits
 
-An ESP-IDF application scaffold and pinned target build are available. Local `idf.py build` for ESP32-S3 passes with boot diagnostics, Task Watchdog, and NVS config load integration. The portable config codec is strict-host tested. The application still initializes no GPIO, UART, network or power path. No runtime watchdog-fault injection, NVS flash fault injection, hardware simulator, or on-device test harness exists. No image is approved for flashing; a build does not qualify board pinout, electrical behavior, or physical cutoff.
+An ESP-IDF application scaffold and pinned target build are available. Local `idf.py build` for ESP32-S3 passes with boot diagnostics, Task Watchdog, and NVS config load integration. The portable config codec is strict-host tested. GitHub ESP32-S3 build CI #46439067816, Software CI #46439067747, and Browser E2E #46439067438 pass on code head `03c1996`. The application still initializes no GPIO, UART, network or power path. No runtime watchdog-fault injection, NVS flash fault injection, hardware simulator, or on-device test harness exists. No image is approved for flashing; a build does not qualify board pinout, electrical behavior, or physical cutoff.
 
 ## Physical qualification gates
 

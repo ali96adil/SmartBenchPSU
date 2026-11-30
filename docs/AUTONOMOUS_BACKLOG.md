@@ -9,14 +9,13 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 - Repository: `ali96adil/SmartBenchPSU`
 - Branch: `codex/smartbenchpsu-autonomous-campaign`
 - Draft PR: #1, open and unmerged
-- Current verified GitHub HEAD: `452c69507cc54d14a6b941e27d0b1f4feb2fca82`; FW-02 configuration/NVS implementation is active locally
+- Current verified code HEAD: `03c1996091ed580535e7be9702c08b87852954ef`; docs refresh records FW-02 CI evidence
 - Base: `main` at `463029f0f547efe6287c51946de8b4212de8d960`
 - Firmware: ESP-IDF v5.5.6, ESP32-S3 target
-- Last successful local firmware build on committed code: `4756aa4`, image size `0x2f0b0`; 82% of default 1 MiB app partition free. The active FW-02 local build is `0x34180`; 80% free, pending CI.
-- Last successful Software CI: run [#46437199394](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46437199394) on docs HEAD `452c695`
-- Last successful Browser E2E: run [#46437199419](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46437199419) on docs HEAD `452c695`
-- Last successful ESP32-S3 build CI: run [#46437199524](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46437199524) on docs HEAD `452c695`
-- Worktree contains FW-02 config/NVS work in progress. No device has been connected or flashed.
+- Last successful local firmware build: FW-02 image size `0x34180`; 80% of default 1 MiB app partition free. Firmware CI [#46439067816](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46439067816) PASS on code HEAD `03c1996`
+- Last successful Software CI: run [#46439067747](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46439067747) on code HEAD `03c1996`
+- Last successful Browser E2E: run [#46439067438](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46439067438) on code HEAD `03c1996`
+- FW-02 code commit is clean; this handoff/backlog refresh is local. No device has been connected or flashed.
 
 ## Completed
 
@@ -33,19 +32,19 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 
 | ID | Priority | State | Task | Evidence / boundary |
 | --- | --- | --- | --- | --- |
-| FW-01 | P0 | DONE | Add boot diagnostics and register the safe firmware runtime task with ESP-IDF Task Watchdog | ESP32-S3 IDF build and 56 Python tests pass locally; diagnostics report unqualified profile/configuration and unavailable self-test/telemetry; 5-second panic-on-timeout WDT configured and app task feeds every second. No GPIO/UART/network/peripheral path. GitHub ESP32-S3 build, Software CI and Browser E2E all PASS on `4756aa4`; no on-target watchdog injection or physical qualification. |
+| FW-01 | P0 | DONE | Add boot diagnostics and register the safe firmware runtime task with ESP-IDF Task Watchdog | ESP32-S3 IDF build and 56 Python tests pass locally; diagnostics report unqualified profile/configuration and unavailable self-test/telemetry; 5-second panic-on-timeout WDT configured and app task feeds every second. No GPIO/UART/network/peripheral path. GitHub ESP32-S3 build, Software CI and Browser E2E PASS on `4756aa4`; no on-target watchdog injection or physical qualification. |
+| FW-02 | P0 | DONE | Versioned fail-closed configuration codec and NVS adapter | Strict host codec tests and local ESP32-S3 build PASS; NVS init/load is wired into boot, unknown/corrupt versions fail closed, NVS is never auto-erased, and output/credential fields are absent. GitHub Firmware CI #46439067816, Software CI #46439067747, Browser E2E #46439067438 PASS on `03c1996`. No device/NVS flash behavior tested; no legacy config schema exists to migrate. |
 
 ## Active task
 
 | ID | Priority | State | Task | Dependencies | Acceptance checks |
 | --- | --- | --- | --- | --- | --- |
-| FW-02 | P0 | IN PROGRESS | Versioned configuration model and safe defaults with NVS persistence; never persist output-enabled state or invent electrical limits | FW-01, schema review | Strict host codec tests; ESP-IDF build; absent/corrupt/unsupported data stays invalid; no automatic NVS erase; no output or credential fields; CI on exact PR head |
+| FW-03 | P0 | NEXT | Device state-machine/runtime coordinator integrating config, diagnostics, Safety Core, telemetry freshness, latched faults and explicit acknowledgement | FW-01, FW-02 | Host transition matrix; property/regression tests; IDF integration; no network route can bypass the coordinator |
 
 ## Remaining software work
 
 | ID | Priority | State | Task | Dependencies | Acceptance checks |
 | --- | --- | --- | --- | --- | --- |
-| FW-03 | P0 | NEXT | Device state-machine/runtime coordinator integrating config, diagnostics, Safety Core, telemetry freshness, latched faults and explicit acknowledgement | FW-01, FW-02 | Host transition matrix; property/regression tests; IDF integration; no network route can bypass the coordinator |
 | FW-04 | P1 | TODO | Hardware-profile schema with all pin/peripheral assignments absent and all physical capabilities disabled until a reviewed profile exists | FW-02, exact board identity still required to enable any profile | Unknown profile fails closed; no GPIO/PS_ON/UART mapping in source defaults; build and host tests |
 | FW-05 | P1 | TODO | Bounded telemetry model, timestamp/sequence validation, fault records and diagnostic export | FW-03 | Host tests for stale/replayed/invalid measurements, bounded log rotation and secret redaction |
 | FW-06 | P1 | TODO | HAL interfaces for local controls, fan/thermal sensors, ATX standby and PS_ON, without board mappings or active GPIO drivers | FW-04; board manuals and physical qualification block activation | Mock tests; all outputs inactive by default; build; no invented polarity or thresholds |
