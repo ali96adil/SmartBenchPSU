@@ -46,7 +46,6 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 | FW-13-CI-HARDENING | P2 | DONE | SHA-pin GitHub Actions and enforce immutable pins in CI | CI workflows | Current workflows use verified commit refs; pin checker and full Software/Browser/Firmware CI pass on `3817d53`. Review upstream provenance before intentionally changing pins. |
 | ENG-01 | P1 | REVIEWED WITH GAPS | Source threat review for auth, provisioning, MQTT, SCPI/API, OTA, NVS/logging and CI artifacts | FW-07 through FW-11 policy sources | Findings recorded in `docs/THREAT_MODEL.md`; live network, credential storage and cryptographic OTA remain blocked. Repeat review after integration. |
 
-| ENG-01 | P1 | REVIEWED WITH GAPS | Source threat review for auth, provisioning, MQTT, SCPI/API, OTA, NVS/logging and CI artifacts | FW-07 through FW-11 policy sources | Findings recorded in `docs/THREAT_MODEL.md`; all network, cryptographic OTA and credential-storage implementations remain release blockers. Re-review required after integrations. |
 
 ## Active task
 
