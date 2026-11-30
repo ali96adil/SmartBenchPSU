@@ -139,6 +139,20 @@ int main() {
 
   CHECK(DecodeStatusResponse(nullptr, 0U, 1U).status ==
         DecodeStatus::kInvalidArgument);
+
+  // Deterministic arbitrary-frame corpus; pointers remain inside the fixed buffer.
+  std::uint32_t random_state = 0x51A7E5U;
+  for (std::size_t sample = 0U; sample < 4096U; ++sample) {
+    std::array<std::uint8_t, 64> bytes{};
+    for (auto& byte : bytes) {
+      random_state = random_state * 1664525U + 1013904223U;
+      byte = static_cast<std::uint8_t>((random_state >> 24U) & 0xFFU);
+    }
+    const std::size_t length = sample % (bytes.size() + 1U);
+    const auto fuzzed = DecodeStatusResponse(bytes.data(), length, 1U);
+    CHECK(static_cast<unsigned int>(fuzzed.status) <=
+          static_cast<unsigned int>(DecodeStatus::kInvalidArgument));
+  }
   std::cout << "DPS5005 host protocol checks PASS" << std::endl;
   return 0;
 }
