@@ -15,7 +15,7 @@ The plan separates host software verification from physical qualification. A pas
 | Local UI | JavaScript syntax check and Chromium E2E workflow | Browser E2E passes on the latest UI-bearing code head | Browser tests use the simulator and synthetic data |
 | API | Loopback-only API integration tests | Included in Python suite | No on-device REST server, authentication, or remote exposure |
 | CI configuration | GitHub Actions | Software CI and browser E2E run on bounded workflows | CI is not hardware qualification and does not produce a flashable image |
-| ESP32-S3 firmware scaffold | ESP-IDF v5.5.6 build for `esp32s3` | Local `idf.py build` passes on boot-diagnostics/watchdog batch; target CI is pending | Boot-only scaffold; Task WDT config and task subscription compile; no runtime watchdog injection test, board profile, peripheral access, DPS transport, or physical-control qualification |
+| ESP32-S3 firmware scaffold | ESP-IDF v5.5.6 build for `esp32s3` | Local `idf.py build` and GitHub ESP32-S3 build CI #46436537717 pass on `4756aa4`; Software CI #46436537682 and Browser E2E #46436537694 also pass | Boot-only scaffold; Task WDT config and task subscription compile; no runtime watchdog injection test, board profile, peripheral access, DPS transport, or physical-control qualification |
 
 The DPS5005 protocol peer accepts a narrow synthetic FC03/06/16 subset, checks request CRC/address, rejects unsupported ranges/functions, and can return timeout/disconnect/CRC/malformed fault behavior. The read-only host client tests injected transport, bounded retry, protocol failure, model rejection and output remaining OFF. Tests also cover stale data, latched protection and restart output-off. Conventions are deterministic test data, not verified DPS5005 V1.4 behavior.
 
@@ -30,7 +30,7 @@ The DPS5005 protocol peer accepts a narrow synthetic FC03/06/16 subset, checks r
 
 ## Firmware tests and limits
 
-An ESP-IDF application scaffold and pinned target build are available. Local `idf.py build` for ESP32-S3 passes with explicit boot diagnostics and a five-second panic-on-timeout Task Watchdog subscription/feed loop; CI verification for this batch is pending. The application still initializes no GPIO, UART, network or power path. No runtime watchdog-fault injection, hardware simulator, or on-device test harness exists. No image is approved for flashing; a build does not qualify board pinout, electrical behavior, or physical cutoff.
+An ESP-IDF application scaffold and pinned target build are available. Local `idf.py build` for ESP32-S3 passes with explicit boot diagnostics and a five-second panic-on-timeout Task Watchdog subscription/feed loop; GitHub firmware CI #46436537717 passes on `4756aa4`. The application still initializes no GPIO, UART, network or power path. No runtime watchdog-fault injection, hardware simulator, or on-device test harness exists. No image is approved for flashing; a build does not qualify board pinout, electrical behavior, or physical cutoff.
 
 ## Physical qualification gates
 

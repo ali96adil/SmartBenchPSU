@@ -9,13 +9,13 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 - Repository: `ali96adil/SmartBenchPSU`
 - Branch: `codex/smartbenchpsu-autonomous-campaign`
 - Draft PR: #1, open and unmerged
-- Verified source HEAD at last review: `2ab8dec8698eb7fe29c56b403d03d3ef6e4c6095`; watchdog/diagnostics batch is being validated before its commit
+- Current code HEAD: `4756aa4d3bbbc8cc9a47ea3294cc82a816943aa1`; docs/backlog refresh records its completed CI evidence
 - Base: `main` at `463029f0f547efe6287c51946de8b4212de8d960`
 - Firmware: ESP-IDF v5.5.6, ESP32-S3 target
-- Last successful firmware build before the active batch: commit `e73c27f5833f9b3b4fbdfa8b1f716d7e4d865081`, image size `0x2ef50`; active boot-diagnostics/watchdog build is local and pending CI
-- Last successful Software CI: run [#46431040907](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46431040907) on HEAD `2ab8dec`
-- Last successful ESP32-S3 build CI: run [#46430376911](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46430376911) on code commit `e73c27f`
-- Worktree has the active watchdog/diagnostics changes and handoff/backlog updates. No device has been connected or flashed.
+- Last successful local firmware build: `4756aa4`, image size `0x2f0b0`; 82% of default 1 MiB app partition free. Build CI [#46436537717](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46436537717) PASS
+- Last successful Software CI: run [#46436537682](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46436537682) on code HEAD `4756aa4`
+- Last successful Browser E2E: run [#46436537694](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46436537694) on code HEAD `4756aa4`
+- Worktree clean after code batch; backlog/handoff refresh is in progress. No device has been connected or flashed.
 
 ## Completed
 
@@ -26,13 +26,13 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 | DONE-03 | Provisional DPS5005 FC03 parser and bounded injected-exchange read client | Strict C++17 host tests. V1.4 register/pin/isolation facts remain unqualified. |
 | DONE-04 | ESP-IDF v5.5.6 ESP32-S3 safe-boot application and target CI | Local `idf.py build` and CI PASS. Starts with invalid limits, remains fault-latched/output-request-off, initializes no peripheral. |
 | DONE-05 | Project safety, research, protocol, installation, recovery, hardware inventory and qualification documents | Desk review only; physical measurements remain open. |
-| DONE-06 | Restore corrupted handoff content to readable UTF-8 | Local UTF-8 restoration from known-good parent `e73c27f`; publish/verify the repair with the next campaign commit. |
+| DONE-06 | Restore corrupted handoff content to readable UTF-8 | Published valid UTF-8 restoration from known-good parent `e73c27f`; verified via GitHub file fetch at current branch HEAD. |
 
 ## Completed in active batch
 
 | ID | Priority | State | Task | Evidence / boundary |
 | --- | --- | --- | --- | --- |
-| FW-01 | P0 | DONE (local, CI pending) | Add boot diagnostics and register the safe firmware runtime task with ESP-IDF Task Watchdog | ESP32-S3 IDF build and 56 Python tests pass locally; diagnostics report unqualified profile/configuration and unavailable self-test/telemetry; 5-second panic-on-timeout WDT configured and app task feeds every second. No GPIO/UART/network/peripheral path. Target runtime behavior awaits CI/device qualification. |
+| FW-01 | P0 | DONE | Add boot diagnostics and register the safe firmware runtime task with ESP-IDF Task Watchdog | ESP32-S3 IDF build and 56 Python tests pass locally; diagnostics report unqualified profile/configuration and unavailable self-test/telemetry; 5-second panic-on-timeout WDT configured and app task feeds every second. No GPIO/UART/network/peripheral path. GitHub ESP32-S3 build, Software CI and Browser E2E all PASS on `4756aa4`; no on-target watchdog injection or physical qualification. |
 
 ## Remaining software work
 

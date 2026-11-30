@@ -5,12 +5,12 @@ Updated: 2026-11-30 (Asia/Baghdad)
 
 ## Latest active batch — boot diagnostics and Task Watchdog
 
-- Starting live HEAD was `2ab8dec8698eb7fe29c56b403d03d3ef6e4c6095`; the same campaign branch and Draft PR #1 remain in use.
+- Starting live HEAD was `2ab8dec8698eb7fe29c56b403d03d3ef6e4c6095`; the change is committed on the same campaign branch as `4756aa4d3bbbc8cc9a47ea3294cc82a816943aa1`. Draft PR #1 remains open and unmerged.
 - `firmware/main/app_main.cpp` now emits a boot check naming the ESP32-S3 target, unqualified board profile, invalid/unqualified configuration, unimplemented self-test, unavailable telemetry and disabled peripheral I/O. It confirms the Safety Core remains fault-latched with output request OFF.
 - Enabled ESP-IDF Task Watchdog at 5 seconds with panic-on-timeout and idle-task monitoring; the safe app task subscribes and feeds every second. This verifies compile-time wiring only; no on-target watchdog injection or reset behavior was tested. A watchdog restart is not a physical cutoff.
 - `idf.py build` using ESP-IDF v5.5.6 for `esp32s3`: PASS locally after removing the deprecated `CONFIG_ESP_TASK_WDT` alias. Binary size `0x2f0b0`; 82% of the default 1 MiB app partition remains. The final incremental build completed without the prior Kconfig warning.
-- Python compile and all 56 host tests: PASS. Strict C++17 safety-core, protocol and read-client checks PASS; JS syntax, PWA manifest JSON and `git diff --check` PASS. No hardware was connected or flashed. GitHub CI on this batch is pending.
-- Restored this handoff from the readable `e73c27f` parent; the current GitHub version at starting HEAD contained corrupted non-UTF-8 bytes. This commit will publish the readable UTF-8 copy and the persistent backlog.
+- Python compile and all 56 host tests: PASS. Strict C++17 safety-core, protocol and read-client checks PASS; JS syntax, PWA manifest JSON and `git diff --check` PASS. No hardware was connected or flashed. GitHub Software CI [#46436537682](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46436537682), Browser E2E [#46436537694](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46436537694), and ESP32-S3 firmware build [#46436537717](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46436537717) all PASS on `4756aa4`.
+- Restored this handoff from readable `e73c27f` content after finding corrupted non-UTF-8 bytes at starting HEAD; published the valid UTF-8 repair together with the persistent backlog on the same branch.
 - Next task after CI: versioned configuration model/NVS defaults and migration tests. Hardware-specific values remain unset and output-enabled state will never be persisted.
 
 ## Latest verified update — ESP-IDF safe-boot build scaffold
