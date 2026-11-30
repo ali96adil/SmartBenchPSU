@@ -15,7 +15,7 @@ An offline-first, safety-focused controller and simulator for a bench supply bui
 - Bounded two-step UI and sequence engine in the simulator with explicit pause/resume/stop and output-off completion/fault behavior.
 - Portable, hardware-agnostic C++ safety state core with explicit validated limits, latched trips and host-compiled tests. It is not yet connected to ESP-IDF drivers or real output controls.
 - Portable C++ DPS5005 status-request/response parser as an ESP-IDF component candidate. It is read-only and host-tested; no UART transport, exact V1.4 validation, or device control exists.
-- ESP-IDF v5.5.6 ESP32-S3 build scaffold. It boots into a software fault-latched/output-request-off state and initializes no hardware peripherals; it is not an approved flash image.
+- ESP-IDF v5.5.6 ESP32-S3 build scaffold with boot diagnostics, Task Watchdog, and a versioned NVS configuration codec/store. Empty, invalid, corrupt or unsupported settings fail closed; NVS is never auto-erased. No hardware peripherals are initialized and no output state or credentials are stored.
 - Unit tests and a bounded GitHub Actions workflow.
 
 ## Run the simulator tests
@@ -26,6 +26,7 @@ python3 -m unittest discover -s tests -v
 g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/safety_core/include firmware/components/safety_core/safety_core.cpp tests/cpp/test_safety_core.cpp -o /tmp/smartbenchpsu-safety-test && /tmp/smartbenchpsu-safety-test
 g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/dps5005_protocol/include firmware/components/dps5005_protocol/dps5005_protocol.cpp tests/cpp/test_dps5005_protocol.cpp -o /tmp/smartbenchpsu-dps5005-protocol-test && /tmp/smartbenchpsu-dps5005-protocol-test
 g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/dps5005_protocol/include firmware/components/dps5005_protocol/dps5005_protocol.cpp firmware/components/dps5005_protocol/dps5005_read_client.cpp tests/cpp/test_dps5005_read_client.cpp -o /tmp/smartbenchpsu-dps5005-read-client-test && /tmp/smartbenchpsu-dps5005-read-client-test
+g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/safety_core/include -Ifirmware/components/device_config/include firmware/components/device_config/config_codec.cpp tests/cpp/test_device_config.cpp -o /tmp/smartbenchpsu-config-test && /tmp/smartbenchpsu-config-test
 python3 -m simulator.smartbenchpsu.server --port 8765
 ```
 

@@ -32,5 +32,7 @@ jobs:
         run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/dps5005_protocol/include firmware/components/dps5005_protocol/dps5005_protocol.cpp tests/cpp/test_dps5005_protocol.cpp -o /tmp/smartbenchpsu-dps5005-protocol-test && /tmp/smartbenchpsu-dps5005-protocol-test
       - name: Build and run host DPS5005 read-only client tests
         run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/dps5005_protocol/include firmware/components/dps5005_protocol/dps5005_protocol.cpp firmware/components/dps5005_protocol/dps5005_read_client.cpp tests/cpp/test_dps5005_read_client.cpp -o /tmp/smartbenchpsu-dps5005-read-client-test && /tmp/smartbenchpsu-dps5005-read-client-test
+      - name: Build and run host device config codec tests
+        run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/safety_core/include -Ifirmware/components/device_config/include firmware/components/device_config/config_codec.cpp tests/cpp/test_device_config.cpp -o /tmp/smartbenchpsu-config-test && /tmp/smartbenchpsu-config-test
       - name: Run deterministic tests
         run: python -m unittest discover -s tests -v

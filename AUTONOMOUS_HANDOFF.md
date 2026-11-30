@@ -2,8 +2,18 @@
 
 Updated: 2026-11-30 (Asia/Baghdad)
 
+## Current work — FW-02 versioned config/NVS (local, CI pending)
 
-## Latest active batch — boot diagnostics and Task Watchdog
+- Base GitHub HEAD: `452c69507cc54d14a6b941e27d0b1f4feb2fca82`; same campaign branch and Draft PR #1. Software CI #46437199394, Browser E2E #46437199419, and ESP32-S3 build #46437199524 passed on that base.
+- Implemented portable schema-v1 encoding/decoding and ESP-IDF NVS storage. Record format has a fixed little-endian layout and CRC-32. Defaults remain all-zero/unconfigured; the store rejects non-finite or non-positive limits, malformed/corrupt data and unsupported versions.
+- Boot now calls NVS init/load and passes limits to Safety Core only when the config record is valid. Missing storage, corrupt data, unsupported versions, or NVS errors use empty invalid limits. NVS is not automatically erased; no credentials, hardware pin assignments or output state are persisted.
+- First IDF build caught an undeclared `safety_core` component dependency; adding it fixed the ESP-IDF build. Current local ESP32-S3 build passes: image size `0x34180` bytes, 80% of the default 1 MiB app partition free.
+- Strict C++17 codec test passes for zero defaults, valid round-trip, CRC, bad length/magic, unknown schema version, NaN/Inf and zero sample age. Python compile and 56 tests pass; JavaScript syntax, PWA manifest JSON and diff check pass.
+- The build output SHA256 is `28aed291cf3b0647e48c02733142f51d764962db355e3b89804238cc39b27032`. It was built from a dirty worktree as a local development image only; it is not packaged, uploaded or approved for flashing.
+- GitHub CI for this FW-02 change has not started because its code is still local. No hardware was connected, run or flashed. Version 1 has no known predecessor; no guessed migration is included, and future/unknown versions fail closed.
+- Next task after exact-head CI passes: implement a portable state-machine/runtime coordinator to bind validated config, boot diagnostics and Safety Core transitions.
+
+## Previous completed batch — boot diagnostics and Task Watchdog
 
 - Starting live HEAD was `2ab8dec8698eb7fe29c56b403d03d3ef6e4c6095`; the change is committed on the same campaign branch as `4756aa4d3bbbc8cc9a47ea3294cc82a816943aa1`. Draft PR #1 remains open and unmerged.
 - `firmware/main/app_main.cpp` now emits a boot check naming the ESP32-S3 target, unqualified board profile, invalid/unqualified configuration, unimplemented self-test, unavailable telemetry and disabled peripheral I/O. It confirms the Safety Core remains fault-latched with output request OFF.
@@ -11,7 +21,7 @@ Updated: 2026-11-30 (Asia/Baghdad)
 - `idf.py build` using ESP-IDF v5.5.6 for `esp32s3`: PASS locally after removing the deprecated `CONFIG_ESP_TASK_WDT` alias. Binary size `0x2f0b0`; 82% of the default 1 MiB app partition remains. The final incremental build completed without the prior Kconfig warning.
 - Python compile and all 56 host tests: PASS. Strict C++17 safety-core, protocol and read-client checks PASS; JS syntax, PWA manifest JSON and `git diff --check` PASS. No hardware was connected or flashed. GitHub Software CI [#46436537682](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46436537682), Browser E2E [#46436537694](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46436537694), and ESP32-S3 firmware build [#46436537717](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46436537717) all PASS on `4756aa4`.
 - Restored this handoff from readable `e73c27f` content after finding corrupted non-UTF-8 bytes at starting HEAD; published the valid UTF-8 repair together with the persistent backlog on the same branch.
-- Next task after CI: versioned configuration model/NVS defaults and migration tests. Hardware-specific values remain unset and output-enabled state will never be persisted.
+- FW-02 subsequently added versioned NVS configuration; its current local implementation and tests are recorded at the top of this handoff. Hardware-specific values remain unset and output-enabled state is never persisted.
 
 ## Latest verified update — ESP-IDF safe-boot build scaffold
 

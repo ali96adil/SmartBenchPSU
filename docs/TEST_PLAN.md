@@ -12,6 +12,7 @@ The plan separates host software verification from physical qualification. A pas
 | Safety policy core | Strict C++17 host compile and deterministic scenarios | 9 top-level scenarios pass locally | No GPIO, relay, UART, ADC, watchdog, or physical disconnect integration |
 | DPS5005 firmware-side protocol component | Strict C++17 host compile, CRC/frame/status fixtures | Host checks added for request bytes, model guard, scaling, enums, function/address/length and CRC | Portable IDF component candidate only; no UART transport or exact-unit qualification |
 | DPS5005 firmware-side read-only client | Strict C++17 host compile with injected exchange callback | Timeout/CRC retry bounds, disconnect stop, model rejection and request bytes are covered | Callback is a test seam; no serial implementation, clock, task or physical link |
+| Firmware config codec | Strict C++17 host compile; binary schema round-trip and invalid/corrupt/future-version fixtures | v1 round-trip, zero defaults, CRC, length, magic, non-finite values and unsupported schema covered | NVS adapter is ESP-IDF build-tested only; no flash fault injection or on-device NVS test |
 | Local UI | JavaScript syntax check and Chromium E2E workflow | Browser E2E passes on the latest UI-bearing code head | Browser tests use the simulator and synthetic data |
 | API | Loopback-only API integration tests | Included in Python suite | No on-device REST server, authentication, or remote exposure |
 | CI configuration | GitHub Actions | Software CI and browser E2E run on bounded workflows | CI is not hardware qualification and does not produce a flashable image |
@@ -30,7 +31,7 @@ The DPS5005 protocol peer accepts a narrow synthetic FC03/06/16 subset, checks r
 
 ## Firmware tests and limits
 
-An ESP-IDF application scaffold and pinned target build are available. Local `idf.py build` for ESP32-S3 passes with explicit boot diagnostics and a five-second panic-on-timeout Task Watchdog subscription/feed loop; GitHub firmware CI #46436537717 passes on `4756aa4`. The application still initializes no GPIO, UART, network or power path. No runtime watchdog-fault injection, hardware simulator, or on-device test harness exists. No image is approved for flashing; a build does not qualify board pinout, electrical behavior, or physical cutoff.
+An ESP-IDF application scaffold and pinned target build are available. Local `idf.py build` for ESP32-S3 passes with boot diagnostics, Task Watchdog, and NVS config load integration. The portable config codec is strict-host tested. The application still initializes no GPIO, UART, network or power path. No runtime watchdog-fault injection, NVS flash fault injection, hardware simulator, or on-device test harness exists. No image is approved for flashing; a build does not qualify board pinout, electrical behavior, or physical cutoff.
 
 ## Physical qualification gates
 

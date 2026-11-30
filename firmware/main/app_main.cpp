@@ -1,4 +1,5 @@
 #include "smartbenchpsu/safety_core.hpp"
+#include "smartbenchpsu/nvs_config_store.hpp"
 
 #include "esp_log.h"
 #include "esp_task_wdt.h"
@@ -10,20 +11,58 @@ namespace {
 constexpr char kTag[] = "smartbenchpsu";
 constexpr TickType_t kWatchdogFeedPeriod = pdMS_TO_TICKS(1000);
 
+const char* ConfigStatusName(smartbenchpsu::config::LoadStatus status) {
+  using smartbenchpsu::config::LoadStatus;
+  switch (status) {
+    case LoadStatus::Unconfigured:
+      return "UNCONFIGURED";
+    case LoadStatus::Valid:
+      return "VALID";
+    case LoadStatus::Corrupt:
+      return "CORRUPT";
+    case LoadStatus::UnsupportedVersion:
+      return "UNSUPPORTED_VERSION";
+    case LoadStatus::InvalidValues:
+      return "INVALID_VALUES";
+    case LoadStatus::StorageError:
+      return "STORAGE_ERROR";
+  }
+  return "UNKNOWN";
+}
+
 }  // namespace
 
 extern "C" void app_main() {
-  // No qualified board profile or physical limits exist yet. An empty policy
-  // configuration must remain latched and output-off; this scaffold deliberately
-  // initializes no GPIO, UART, network service, or power-control path.
-  smartbenchpsu::SafetyCore policy({});
+  // Persisted limits are only inputs to policy validation. There is no board
+  // profile, self-test, interlock, telemetry or physical control path here.
+  smartbenchpsu::config::NvsConfigStore config_store;
+  auto config_result = smartbenchpsu::config::LoadResult{};
+  const esp_err_t nvs_init_error = config_store.initialize();
+  if (nvs_init_error == ESP_OK) {
+    config_result = config_store.load();
+  } else {
+    config_result.status = smartbenchpsu::config::LoadStatus::StorageError;
+    config_result.storage_error = nvs_init_error;
+  }
+
+  const auto limits = config_result.status ==
+                              smartbenchpsu::config::LoadStatus::Valid
+                          ? config_result.config.limits
+                          : smartbenchpsu::SafetyLimits{};
+  smartbenchpsu::SafetyCore policy(limits);
   policy.startup(false, false, false);
 
   ESP_LOGW(kTag,
            "BOOT CHECK: target=ESP32-S3; board_profile=UNQUALIFIED; "
-           "configuration=%s; self_test=NOT_IMPLEMENTED; telemetry=UNAVAILABLE; "
-           "peripheral_io=DISABLED",
-           policy.valid_configuration() ? "VALID" : "INVALID");
+           "configuration=%s; config_store=%s; self_test=NOT_IMPLEMENTED; "
+           "telemetry=UNAVAILABLE; peripheral_io=DISABLED",
+           policy.valid_configuration() ? "VALID" : "INVALID",
+           ConfigStatusName(config_result.status));
+  if (config_result.status ==
+      smartbenchpsu::config::LoadStatus::StorageError) {
+    ESP_LOGE(kTag, "NVS configuration unavailable: %s",
+             esp_err_to_name(config_result.storage_error));
+  }
 
   if (policy.state() != smartbenchpsu::SafetyState::FaultLatched ||
       policy.output_requested()) {

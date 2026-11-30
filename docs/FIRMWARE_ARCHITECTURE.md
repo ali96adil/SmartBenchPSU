@@ -18,7 +18,7 @@ Official references:
 | DPS protocol driver | Framing, CRC, timeouts, read/write serialization | Start read-only; device-specific map remains disabled until qualified |
 | Safety state machine | Boot, ready, enabled, fault, explicit reset/enable | Reset and network loss never auto-enable output; hardware disconnect remains independent |
 | Sensor/telemetry | Temperature and voltage/current samples with age/quality | Mark stale/missing data; do not substitute simulator defaults |
-| Config manager | Limits, preferences, versioned migration | Validate before activation; preserve safe defaults and avoid credential logging |
+| Config manager | Versioned safety-limit schema and NVS persistence | Validate before activation; zero defaults are unconfigured; unknown/corrupt data fails closed; never erase NVS automatically |
 | Wi-Fi/BLE provisioning | Secure station setup and fallback setup AP | Authenticated provisioning, time-bounded AP and network reset policy |
 | Local API/Web | UI, diagnostics and REST | Authenticated on device, bounded inputs, local safety checks |
 | MQTT/SCPI | Optional telemetry/automation | Disabled by default for output commands; always apply local limits |
@@ -26,7 +26,7 @@ Official references:
 
 The portable C++ `safety_core` component is implemented and host-tested. It validates caller-supplied limits, gates enable on fresh measurements/interlock/communications, latches link/sensor/protection faults, and requires explicit acknowledgement plus fresh safe telemetry to clear. The test fixture values are not hardware ratings.
 
-An ESP-IDF application scaffold now links the safety core and DPS5005 protocol components. At boot it instantiates the safety policy with intentionally invalid limits, checks that it remains fault-latched/output-request-off, and logs that no hardware services are enabled. It does not initialize board peripherals, UART, Wi-Fi, BLE, or physical control. A pinned ESP-IDF CI workflow builds this scaffold for ESP32-S3; the resulting build is software evidence only and is not an approved image for flashing.
+The ESP-IDF application scaffold links the Safety Core, DPS5005 protocol and device-config components. The config codec stores an explicit little-endian schema-v1 record with CRC-32; NVS keeps it as one blob. The only stored fields are caller-supplied safety limits. Defaults are all zero/unconfigured, writes reject non-finite or non-positive values, and corrupt or unsupported versions never activate. There is no older firmware config to migrate; unknown versions are rejected rather than guessed. The store never erases NVS automatically. It does not persist an output-enabled flag, credentials or board pin assignments. At boot, NVS status is reported and only a valid schema can supply limits to the policy; self-test/interlock/communications still fail startup closed. GPIO, UART, Wi-Fi, BLE and physical-control paths remain disabled. A successful build is software evidence only and is not an approved image for flashing.
 
 The portable C++ `dps5005_protocol` component candidate builds and host-tests a provisional FC03 request/response parser plus a bounded read-only transaction over an injected exchange callback. It has no UART transport, GPIO, write functions, firmware application, or exact-unit protocol qualification. Python profile/simulator code and the C++ decoder intentionally share the same provisional evidence limits. The callback owns transport timeout enforcement; the client only validates a nonzero timeout argument and bounds retries.
 
