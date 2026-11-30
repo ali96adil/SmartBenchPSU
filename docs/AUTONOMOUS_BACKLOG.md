@@ -9,11 +9,11 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 - Repository: `ali96adil/SmartBenchPSU`
 - Branch: `codex/smartbenchpsu-autonomous-campaign`
 - Draft PR: #1, open and unmerged
-- Code HEAD under exact CI: `3817d5390044f65273a9f87263117189e0388be5`; this adds a repository guard that requires immutable GitHub Action commit pins. Software and Browser CI pass; ESP-IDF build is running.
+- Exact code HEAD: `3817d5390044f65273a9f87263117189e0388be5`; ESP-IDF build, package, and artifact upload all pass on this head.
 - Base: `main` at `463029f0f547efe6287c51946de8b4212de8d960`
 - Firmware: ESP-IDF v5.5.6, ESP32-S3 target
-- On code head `3817d53`: Software #46463051321 and #46463066878 PASS (tests, MQTT ASan/UBSan, GCC analyzer, immutable-action pin checker); Browser E2E #46463066684 PASS; ESP-IDF Firmware #46463066804 is running. ESP-IDF run #46462451455 passed on `7faaf44` after action SHA pinning, before the pin-checker addition.
-- Artifact #15399030573 (smartbenchpsu-development-only-d02998ea62471c87a43cc2a2ab58dc62c49cc90a) uploaded; SHA256 `6d4e42081b004ff96509045b35a25a5c434bd49f3be9e50ed4ee45c5d6363b05`; expires 2026-12-07. Development-only, not approved for flashing or recovery.
+- On code head `3817d53`: Software #46463066878 PASS (Python/C++ tests, MQTT ASan/UBSan, GCC analyzer, immutable-action pin checker); Browser E2E #46463066684 PASS; ESP-IDF Firmware #46463066804 PASS with packaging/upload.
+- Latest artifact #15398289094 (smartbenchpsu-development-only-3817d5390044f65273a9f87263117189e0388be5); archive SHA256 `e72c27bc87194f8c9d860870c2ef73e8dcf0b97c33255cb56f961cf8368fed46`; expires 2026-12-07. App-only, development-only, not approved for flashing or recovery. Previous artifact #15399030573 is superseded.
 - FW-10 telemetry/availability/discovery topic policy is implemented; publish is constrained to exact per-device telemetry, availability, and HA discovery topics, and all subscriptions are denied. ENG-01 source threat review is recorded with explicit blocking gaps. Live network, credentials, cryptographic update and physical paths remain blocked. No device was connected, measured or flashed. The execution environment is unavailable, so the requested Mac-local ESP-IDF setup remains unverified.
 
 ## Completed
@@ -41,7 +41,10 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 | FW-08-AUTH | P1 | DONE | Fail-closed API authorization and exact REST/SSE route policy | FW-03, FW-05 | CI on `9eb388a`: strict C++17 tests deny inactive/unauthenticated/insecure/unverified/oversized requests and unknown paths/methods; telemetry/events are read-only and every mutation only returns RouteThroughDeviceRuntime. No HTTP server, credentials or network I/O. |
 | FW-09-PARSER | P2 | DONE | Bounded SCPI parser plus authorization mapping to API policy | FW-08-AUTH | CI on `9e146b9`: exact allowlist, line/decimal bounds, unsupported/raw/compound denial; read-only commands map to telemetry authorization, mutations route to Device Runtime, anonymous output-enable denied. No UART or execution. |
 | FW-11-POLICY | P2 | DONE | Host-only OTA candidate and trial/rollback state policy | FW-02, FW-03 | CI on `d02998e` runs OTA state tests and builds the component. Rejects absent signature/digest/target/version/layout/recovery/output-off evidence; failed trial health or watchdog produces RollbackRequired. No cryptographic verifier, partition writer, reboot or output operation; HW-07 remains BLOCKED. |
-| FW-12 | P2 | DONE | Development-only ESP32-S3 app artifact packaging with separate source/build provenance and SHA256 | Stable pinned firmware build and explicit no-flash labeling | CI on `d02998e`: Software #46459918290, Browser E2E #46459918175, Firmware #46459918143 PASS. Artifact #15399030573 uploaded with 7-day retention; SHA256 `6d4e42081b004ff96509045b35a25a5c434bd49f3be9e50ed4ee45c5d6363b05`; app binary only, manifest `flash_approved: false`. No hardware/recovery qualification; newer artifact waits on latest firmware CI. |
+| FW-12 | P2 | DONE | Development-only ESP32-S3 app artifact packaging with separate source/build provenance and SHA256 | Stable pinned firmware build and explicit no-flash labeling | Firmware CI #46463066804 PASS on `3817d53`; artifact #15398289094 (7-day retention) has archive SHA256 `e72c27bc87194f8c9d860870c2ef73e8dcf0b97c33255cb56f961cf8368fed46`, is app-only, and carries `flash_approved: false`. No hardware/recovery qualification. |
+| FW-10-MQTT-POLICY | P2 | DONE | Exact telemetry, availability and Home Assistant discovery topic policy; deny all subscriptions | FW-05, FW-08-AUTH; SEC-01 blocks broker transport | Strict host tests, MQTT ASan/UBSan, GCC analyzer, Browser E2E and ESP-IDF build pass on `3817d53`: Software #46463066878, Browser #46463066684, Firmware #46463066804. No broker, credentials or payload transport. |
+| FW-13-CI-HARDENING | P2 | DONE | SHA-pin GitHub Actions and enforce immutable pins in CI | CI workflows | Current workflows use verified commit refs; pin checker and full Software/Browser/Firmware CI pass on `3817d53`. Review upstream provenance before intentionally changing pins. |
+| ENG-01 | P1 | REVIEWED WITH GAPS | Source threat review for auth, provisioning, MQTT, SCPI/API, OTA, NVS/logging and CI artifacts | FW-07 through FW-11 policy sources | Findings recorded in `docs/THREAT_MODEL.md`; live network, credential storage and cryptographic OTA remain blocked. Repeat review after integration. |
 
 | ENG-01 | P1 | REVIEWED WITH GAPS | Source threat review for auth, provisioning, MQTT, SCPI/API, OTA, NVS/logging and CI artifacts | FW-07 through FW-11 policy sources | Findings recorded in `docs/THREAT_MODEL.md`; all network, cryptographic OTA and credential-storage implementations remain release blockers. Re-review required after integrations. |
 
@@ -49,8 +52,7 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 
 | ID | Priority | State | Task | Dependencies | Acceptance checks |
 | --- | --- | --- | --- | --- | --- |
-| FW-10-MQTT-POLICY | P2 | VERIFYING | Exact telemetry/availability/discovery topic allowlist; deny all subscriptions | FW-05, FW-08-AUTH; SEC-01 blocks live broker | Software tests, MQTT sanitizer/analyzer and Browser E2E pass on `3817d53`; firmware build #46463066804 pending. No broker, payload transport or credentials. |
-| FW-13-CI-HARDENING | P2 | VERIFYING | Pin Actions by immutable commit and enforce pins in CI | CI workflows and ESP-IDF build | Pin checker and Software CI pass on `3817d53`; firmware build pending. Review action provenance before each future pin update. |
+| FW-13-DEVICE | P2 | NEXT | Add RTOS/device-runtime concurrency and event-order tests; expand artifact and dependency validation | FW-01 through FW-12 | Test reset/loss/command ordering, output-off invariants and artifact provenance. Hardware I/O remains disabled. |
 
 ## Remaining software work
 
