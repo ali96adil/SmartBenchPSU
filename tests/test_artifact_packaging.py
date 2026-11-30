@@ -17,4 +17,18 @@ class DevelopmentArtifactPackagingTests(unittest.TestCase):
    with self.assertRaises(ValueError): package_dev_artifact(binary,root/"out","v5.5.6","abcdef0")
    binary.write_bytes(b"payload")
    with self.assertRaises(ValueError): package_dev_artifact(binary,root/"out","v5.5.6","not-a-sha")
+ def test_rejects_malformed_build_commit_and_control_character_version(self):
+  with tempfile.TemporaryDirectory() as directory:
+   root=Path(directory); binary=root/"app.bin"; binary.write_bytes(b"payload")
+   with self.assertRaises(ValueError):
+    package_dev_artifact(binary,root/"out","v5.5.6","abcdef0123456789","not-a-sha")
+   with self.assertRaises(ValueError):
+    package_dev_artifact(binary,root/"out","v5.5.6\\ninvalid","abcdef0123456789")
+ def test_archive_and_checksum_are_deterministic(self):
+  with tempfile.TemporaryDirectory() as directory:
+   root=Path(directory); binary=root/"app.bin"; binary.write_bytes(b"same synthetic application")
+   first=package_dev_artifact(binary,root/"first","v5.5.6","abcdef0123456789","0123456789abcdef")
+   second=package_dev_artifact(binary,root/"second","v5.5.6","abcdef0123456789","0123456789abcdef")
+   self.assertEqual(first[0].read_bytes(),second[0].read_bytes())
+   self.assertEqual(first[1].read_text(encoding="ascii"),second[1].read_text(encoding="ascii"))
 if __name__=="__main__": unittest.main()
