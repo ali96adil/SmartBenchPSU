@@ -33,6 +33,8 @@ HardwareProfile Fixture() {
   profile.capabilities.physical_output_control = true;
   profile.capabilities.ps_on_control = true;
   profile.capabilities.fan_control = true;
+  profile.capabilities.local_controls = true;
+  profile.capabilities.thermal_monitoring = true;
   profile.isolation_verified = true;
   profile.independent_cutoff_verified = true;
   profile.independent_ovp_verified = true;
@@ -48,6 +50,8 @@ int main() {
   CHECK(!can_control_output(defaults));
   CHECK(!can_control_ps_on(defaults));
   CHECK(!can_control_fan(defaults));
+  CHECK(!can_read_local_controls(defaults));
+  CHECK(!can_monitor_thermal(defaults));
 
   auto profile = Fixture();
   CHECK(valid(profile));
@@ -55,6 +59,8 @@ int main() {
   CHECK(can_control_output(profile));
   CHECK(can_control_ps_on(profile));
   CHECK(can_control_fan(profile));
+  CHECK(can_read_local_controls(profile));
+  CHECK(can_monitor_thermal(profile));
 
   auto missing_cutoff = profile;
   missing_cutoff.independent_cutoff_verified = false;

@@ -42,5 +42,7 @@ bool can_read_dps_uart(const HardwareProfile& profile);
 bool can_control_output(const HardwareProfile& profile);
 bool can_control_ps_on(const HardwareProfile& profile);
 bool can_control_fan(const HardwareProfile& profile);
+bool can_read_local_controls(const HardwareProfile& profile);
+bool can_monitor_thermal(const HardwareProfile& profile);
 
 }  // namespace smartbenchpsu::config

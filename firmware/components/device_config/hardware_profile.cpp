@@ -84,4 +84,16 @@ bool can_control_fan(const HardwareProfile& profile) {
          profile.capabilities.fan_control && profile.isolation_verified;
 }
 
+bool can_read_local_controls(const HardwareProfile& profile) {
+  return valid(profile) &&
+         profile.qualification == ProfileQualification::PhysicallyQualified &&
+         profile.capabilities.local_controls;
+}
+
+bool can_monitor_thermal(const HardwareProfile& profile) {
+  return valid(profile) &&
+         profile.qualification == ProfileQualification::PhysicallyQualified &&
+         profile.capabilities.thermal_monitoring;
+}
+
 }  // namespace smartbenchpsu::config
