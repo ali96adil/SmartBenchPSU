@@ -2,17 +2,18 @@
 
 Updated: 2026-11-30 (Asia/Baghdad)
 
-## Current campaign status — FW-08 policy / FW-09 parser
+## Current campaign status — host policies through FW-13 hardening
 
-- Repository ali96adil/SmartBenchPSU; branch codex/smartbenchpsu-autonomous-campaign; last exact code-tested HEAD 9eb388ac60704edc10975c5091c8aeeb84f438eb; base main at 463029f0f547efe6287c51946de8b4212de8d960. Draft PR #1 remains open, unmerged and Draft.
-- FW-08 host foundation adds fail-closed authorization, exact route allowlisting for telemetry/events and Runtime commands, a 4 KiB body cap, secure-session/device-identity/scope requirements, and typed decisions. No HTTP server or SSE transport starts; SEC-01 blocks actual credential and TLS integration.
-- FW-09 adds a bounded SCPI allowlist (identity/readback/status, setpoints, output on/off) with exact line length and numeric syntax checks. No raw DPS commands, serial transport, output execution or route to hardware exists; mutations are still typed for future Runtime routing.
-- Exact-head workflows on 9eb388a: Software #46457247457, Browser E2E #46457247329, Firmware #46457229542 all PASS. New ESP32-S3 build includes the API and SCPI policy components. Development artifact #15395653300 uploaded; ZIP SHA256 7895d7f59e1929c21f786520f34c5ccbd82418456a99c73c56bcf5f579cea89c, 7-day retention; app-only and not approved for flashing.
-- Python compile and 58 Python tests PASS; strict C++17 suite now includes authorization, route policy and SCPI parser. Exact-head Software CI ran all C++ and Python checks. Browser E2E PASS; ESP-IDF v5.5.6 build and package/upload PASS.
-- Local ESP-IDF fullclean retry was interrupted when the isolated Linux environment disconnected. Earlier local fullclean build passed for the FW-12 scaffold; exact-head GitHub Firmware CI verified the latest code. Current execution host was Linux, not user's Mac. No hardware was connected, measured or flashed.
-- Blockers: live Wi-Fi/BLE/AP, REST/SSE, mDNS, credential persistence and NVS encryption are disabled until SEC-01 per-device identity/key provisioning and recovery are qualified. HW-01..HW-08 remain physical gates. No guessed GPIO/polarity/UART mapping.
-- Next: bind SCPI typed commands to API authorization and DeviceRuntime with tests; then continue MQTT telemetry policy, OTA state/verification policy, CI security/static analysis and ENG-01. Do not enable services or output paths before their security and hardware gates.
-- Rollback: normal revert commits only. Stay on this branch and Draft PR #1; no force push or merge. On resumption verify live HEAD/PR/CI and execution environment first.
+- Repository ali96adil/SmartBenchPSU; branch codex/smartbenchpsu-autonomous-campaign; last exact-head validated code d02998ea62471c87a43cc2a2ab58dc62c49cc90a; base main 463029f0f547efe6287c51946de8b4212de8d960. Draft PR #1 open, unmerged and Draft.
+- Exact-head CI: Software #46459918290, Browser E2E #46459918175, Firmware #46459918143 all PASS. Software run includes 58 Python tests, strict C++ policy tests, ASan/UBSan and GCC analyzer. Firmware build is ESP-IDF v5.5.6/ESP32-S3 and produces the development-only app package.
+- Artifact #15399030573 uploaded for 7 days, SHA256 6d4e42081b004ff96509045b35a25a5c434bd49f3be9e50ed4ee45c5d6363b05. App-only package with provenance and no-flash notice. It is not approved to flash or recover a device.
+- FW-08 host authorization and exact REST/events route allowlist require active authenticated session, secure transport, per-device identity, scope and body <= 4 KiB. Read routes are read-only; mutations return only RouteThroughDeviceRuntime. No HTTP/SSE server is active.
+- FW-09 SCPI parser has bounded exact allowlist, decimal/line checks, and maps parsed commands through the same auth policy. No serial transport, raw DPS commands, or direct execution.
+- FW-11 OTA candidate/trial policy requires signature/digest/target/version/layout/recovery/output-off evidence and transitions failed trial health/watchdog to RollbackRequired. These are injected facts; no cryptographic verifier, partition writer, reboot or hardware rollback exists. HW-07 remains blocked.
+- FW-13 adds sanitizer and GCC static-analyzer CI for safety/API/SCPI/OTA policies. Python suite is 58 tests; exact-head CI exercises all C++ and Python suites. No hardware connected, measured or flashed.
+- Host work session was isolated Linux rather than the user's Mac and is now unavailable. A local fullclean build was interrupted; the exact-head GitHub build passed. Mac-local setup remains to verify when an execution environment is available.
+- Blocked: actual Wi-Fi/BLE/AP/mDNS, REST/SSE, broker/MQTT, credential/NVS encryption, signed OTA integration, all GPIO/UART/PS_ON/fan/thermal controls and physical qualification. SEC-01/HW-01..HW-08 remain gates. No guessed pin or polarity.
+- Next: FW-10 telemetry-only MQTT/HA policy tests, followed by security review and documentation. Keep network transports and output controls inactive until auth and hardware gates qualify. Continue same Draft PR; normal revert commits only; no force push or merge.
 ## Completed batch — FW-03 Device Runtime coordinator
 
 - Starting verified GitHub HEAD: `fa4aea8e4a81b32ed29c26a04995558ea8e52cf5`; code is committed on the same campaign branch as `cdda0e5` plus boot-result follow-up `d3197a1`. Draft PR #1 remains open and Draft.
