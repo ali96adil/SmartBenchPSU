@@ -21,12 +21,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - id: idf
         name: Read pinned ESP-IDF release
         run: echo "version=$(tr -d '[:space:]' < firmware/IDF_VERSION)" >> "$GITHUB_OUTPUT"
       - name: Build ESP32-S3 firmware scaffold with pinned ESP-IDF
-        uses: espressif/esp-idf-ci-action@v1
+        uses: espressif/esp-idf-ci-action@e6f5c74232b1ccd4c97ed641f1e48553853f1fd5 # v1.2.0
         with:
           esp_idf_version: ${{ steps.idf.outputs.version }}
           target: esp32s3
@@ -43,7 +43,7 @@ jobs:
           --commit "$SOURCE_COMMIT"
           --build-commit "$BUILD_COMMIT"
       - name: Upload development-only artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: smartbenchpsu-development-only-${{ github.event.pull_request.head.sha || github.sha }}
           path: |
