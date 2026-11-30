@@ -9,12 +9,12 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 - Repository: `ali96adil/SmartBenchPSU`
 - Branch: `codex/smartbenchpsu-autonomous-campaign`
 - Draft PR: #1, open and unmerged
-- Current verified GitHub HEAD: `db4d82c4e18e071b49016768a537e598d51eb1b5`; FW-07 policy is committed and CI passed; FW-12 artifact packaging is in the local worktree
+- Last code-validated GitHub HEAD: `d87ddc73bb1db767e918466c5605473b36901f3f`; FW-12 artifact packaging is committed and all three CI workflows passed
 - Base: `main` at `463029f0f547efe6287c51946de8b4212de8d960`
 - Firmware: ESP-IDF v5.5.6, ESP32-S3 target
-- Latest local firmware build (FW-12 worktree): ESP-IDF v5.5.6, image `0x34700`, 80% of default 1 MiB app partition free. App SHA256 `a07942f2e42896aee165efdeb24f7ad159fe0b58954880c2a6ef6dbba36c9a68`; local development ZIP SHA256 `f006fe00be7f9bacbb2dfac4e37d38da941f78c4316517a5f08b26999d9d2f3c`. Neither is approved for flashing.
-- Last verified CI on `db4d82c`: Software #46450637029, Browser E2E #46450636802, Firmware #46450636977 all PASS.
-- FW-04 through FW-07 policy are implemented and CI-validated. Actual BLE/AP provisioning remains blocked by SEC-01. FW-12 packaging is locally validated; upload-artifact CI run is pending. No device has been connected or flashed.
+- Exact-head CI on `d87ddc7`: Software #46454513175, Browser E2E #46454513154, Firmware #46454513132 all PASS.
+- Firmware artifact #15395701854 (smartbenchpsu-development-only-d87ddc73bb1db767e918466c5605473b36901f3f) uploaded successfully; GitHub archive digest SHA256 `be59cd7f2d01a998182143a39caeb52edeacf945346e27aa6f5415cdfcacdebb`; expires 2026-12-07. Manifest records PR head and build revision separately. This is app-only, development-only, not approved for flashing or recovery.
+- FW-04 through FW-07 policy and FW-12 packaging are implemented and CI-validated. BLE/AP transports remain blocked by SEC-01. No device was connected or flashed. The latest local clean-build retry was interrupted when the isolated Linux environment became unavailable; exact-head CI compiled, packaged and uploaded successfully.
 
 ## Completed
 
@@ -38,12 +38,13 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 | FW-05 | P1 | DONE | Bounded telemetry model, fault records and diagnostic snapshot | Runtime retains 16 accepted samples and 16 typed fault events; oldest-first snapshot, rotation, acknowledgement, reset and timestamp validity tested. Python 56, strict C++ set, local ESP32-S3 build PASS. CI on `232e17e`: Software #46446559020, Browser E2E #46446558805, Firmware #46446558863 all PASS. History remains volatile and single-threaded; no network export or persistence. |
 | FW-06 | P1 | DONE | HAL interfaces for local controls, fan/thermal sensors, ATX standby and PS_ON, without board mappings or active GPIO drivers | FW-04; board manuals and physical qualification block activation | Mock tests pass; default services return `Unsupported` without I/O; exact-head CI on `2495dd0`: Software #46449000410, Browser E2E #46449000243, Firmware #46449000660 PASS. No pin, threshold, polarity or concrete driver; every capability needs separate evidence. |
 | FW-07-POLICY | P1 | DONE | Fail-closed policy for secure BLE or fallback Setup AP provisioning | FW-02, FW-03 | CI on `db4d82c`: Software #46450637029, Browser E2E #46450636802, Firmware #46450636977 PASS. Requires local authorization, per-device secure material, encrypted credential-store readiness and output-off; Setup AP only when saved Wi-Fi is unusable; bounded session and authenticated completion. No credentials are stored by the policy. |
+| FW-12 | P2 | DONE | Development-only ESP32-S3 app artifact packaging with separate source/build provenance and SHA256 | Stable pinned firmware build and explicit no-flash labeling | Exact-head CI on `d87ddc7`: Software #46454513175, Browser E2E #46454513154, Firmware #46454513132 all PASS. Artifact #15395701854 uploaded with 7-day retention, manifest and checksum; app binary only, `flash_approved: false`; package tests included in the 58-test suite. No hardware/recovery qualification. |
 
 ## Active task
 
 | ID | Priority | State | Task | Dependencies | Acceptance checks |
 | --- | --- | --- | --- | --- | --- |
-| FW-12 | P2 | IN PROGRESS | Development-only ESP32-S3 app artifact packaging with source provenance and SHA256 | Stable pinned firmware build and explicit no-flash labeling | CI packages app binary only, manifest, notice and ZIP checksum; 7-day retention; host tests and local package verification; no production/recovery claim |
+| FW-08 | P1 | NEXT | Device REST API and SSE telemetry, plus embedded PWA assets behind a fail-closed authentication boundary | FW-03, FW-05, FW-07, SEC-01 design review | Host/API tests; bounded inputs; no unauthenticated command path; all commands route through Safety Core; transport remains disabled until secure identity/storage is qualified |
 
 ## Remaining software work
 
