@@ -93,10 +93,19 @@ bool build_discovery_topic(Entity entity, std::string_view device_id,
 bool allows_publish(std::string_view topic, std::string_view device_id) {
   if (!valid_device_id(device_id)) return false;
   char expected[kMaxTopicBytes]{};
-  constexpr Entity entities[] = {Entity::Voltage, Entity::Current, Entity::Power,
-                                 Entity::OutputState, Entity::Availability};
-  for (const Entity entity : entities) {
+  constexpr Entity state_entities[] = {Entity::Voltage, Entity::Current,
+                                       Entity::Power, Entity::OutputState,
+                                       Entity::Availability};
+  for (const Entity entity : state_entities) {
     if (build_state_topic(entity, device_id, expected, sizeof(expected)) &&
+        topic == expected) {
+      return true;
+    }
+  }
+  constexpr Entity discovery_entities[] = {Entity::Voltage, Entity::Current,
+                                           Entity::Power, Entity::OutputState};
+  for (const Entity entity : discovery_entities) {
+    if (build_discovery_topic(entity, device_id, expected, sizeof(expected)) &&
         topic == expected) {
       return true;
     }
