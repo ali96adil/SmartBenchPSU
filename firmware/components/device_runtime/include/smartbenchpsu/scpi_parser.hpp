@@ -1,5 +1,7 @@
 #pragma once
 
+#include "smartbenchpsu/authorization_policy.hpp"
+
 #include <cstddef>
 #include <string_view>
 
@@ -28,5 +30,7 @@ struct ParseResult {
 };
 
 ParseResult parse_line(std::string_view line);
+api::Decision authorize_command(const ParseResult& parsed,
+                                const api::RequestContext& context);
 
 }  // namespace smartbenchpsu::scpi

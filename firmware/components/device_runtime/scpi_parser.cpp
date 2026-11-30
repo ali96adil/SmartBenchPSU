@@ -87,4 +87,33 @@ ParseResult parse_line(std::string_view line) {
   return {ParseError::Unsupported};
 }
 
+
+api::Decision authorize_command(const ParseResult& parsed,
+                                const api::RequestContext& context) {
+  if (parsed.error != ParseError::None) {
+    return api::Decision::DenyUnknownCommand;
+  }
+  api::Command command = api::Command::ReadTelemetry;
+  switch (parsed.command) {
+    case Command::Identify:
+    case Command::QueryVoltage:
+    case Command::QueryCurrent:
+    case Command::QueryOutput:
+    case Command::QueryStatus:
+      command = api::Command::ReadTelemetry;
+      break;
+    case Command::SetVoltage:
+    case Command::SetCurrent:
+      command = api::Command::ChangeSetpoints;
+      break;
+    case Command::OutputOn:
+      command = api::Command::EnableOutput;
+      break;
+    case Command::OutputOff:
+      command = api::Command::DisableOutput;
+      break;
+  }
+  return api::authorize(context, command);
+}
+
 }  // namespace smartbenchpsu::scpi

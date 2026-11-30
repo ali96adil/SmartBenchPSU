@@ -43,7 +43,7 @@ jobs:
       - name: Build and run API authorization policy tests
         run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/device_runtime/include firmware/components/device_runtime/authorization_policy.cpp tests/cpp/test_authorization_policy.cpp -o /tmp/smartbenchpsu-api-auth-test && /tmp/smartbenchpsu-api-auth-test
       - name: Build and run bounded SCPI parser tests
-        run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/device_runtime/include firmware/components/device_runtime/scpi_parser.cpp tests/cpp/test_scpi_parser.cpp -o /tmp/smartbenchpsu-scpi-parser-test && /tmp/smartbenchpsu-scpi-parser-test
+        run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/device_runtime/include firmware/components/device_runtime/authorization_policy.cpp firmware/components/device_runtime/scpi_parser.cpp tests/cpp/test_scpi_parser.cpp -o /tmp/smartbenchpsu-scpi-parser-test && /tmp/smartbenchpsu-scpi-parser-test
       - name: Build and run bounded API route policy tests
         run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/device_runtime/include firmware/components/device_runtime/authorization_policy.cpp firmware/components/device_runtime/api_route_policy.cpp tests/cpp/test_api_route_policy.cpp -o /tmp/smartbenchpsu-api-routes-test && /tmp/smartbenchpsu-api-routes-test
       - name: Build and run provisioning policy tests

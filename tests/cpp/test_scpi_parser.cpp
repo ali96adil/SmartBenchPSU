@@ -44,6 +44,19 @@ int main() {
   CHECK(parse_line(std::string(kMaxLineBytes + 1U, 'A')).error ==
         ParseError::TooLong);
 
+  const RequestContext authorized{true, true, true, true, true, 32U};
+  const RequestContext anonymous{};
+  CHECK(authorize_command(parse_line("MEAS:VOLT?"), authorized) ==
+        Decision::AllowReadOnly);
+  CHECK(authorize_command(parse_line("VOLT 12.0"), authorized) ==
+        Decision::RouteThroughDeviceRuntime);
+  CHECK(authorize_command(parse_line("OUTP ON"), anonymous) ==
+        Decision::DenyUnauthenticated);
+  CHECK(authorize_command(parse_line("OUTP OFF"), authorized) ==
+        Decision::RouteThroughDeviceRuntime);
+  CHECK(authorize_command(parse_line("OUTP:RAW ON"), authorized) ==
+        Decision::DenyUnknownCommand);
+
   std::cout << "SCPI parser checks PASS" << std::endl;
   return 0;
 }
