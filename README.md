@@ -2,7 +2,7 @@
 
 An offline-first, safety-focused controller and simulator for a bench supply built around a Ruideng DPS5005 V1.4 module.
 
-> **Status: software simulator only; hardware qualification is blocked.** No firmware in this repository is approved for connection to the power supply. Do not flash, wire, energize, or use it to charge batteries. The simulator package has no serial-port access.
+> **Status: simulator plus an unqualified ESP32-S3 firmware scaffold; hardware qualification is blocked.** A development-only app artifact can be produced, but no firmware in this repository is approved for flashing, connection to the power supply, or control of real hardware. Do not flash, wire, energize, or use it to charge batteries. The simulator package has no serial-port access.
 
 ## What is currently implemented
 
@@ -13,7 +13,7 @@ An offline-first, safety-focused controller and simulator for a bench supply bui
 - A bounded SCPI-like command subset over the simulator JSON API; this is not raw SCPI transport or a confirmed DPS5005 command set.
 - Home Assistant MQTT Discovery payload descriptions for simulator telemetry only; no broker connection or publish operation is implemented.
 - Bounded two-step UI and sequence engine in the simulator with explicit pause/resume/stop and output-off completion/fault behavior.
-- Portable, hardware-agnostic C++ safety state core with explicit validated limits, latched trips and host-compiled tests. It is not yet connected to ESP-IDF drivers or real output controls.
+- Portable, hardware-agnostic C++ safety state core with explicit validated limits, latched trips and host-compiled tests. It is not connected to ESP-IDF drivers or real output controls.
 - Portable C++ DPS5005 status-request/response parser as an ESP-IDF component candidate. It is read-only and host-tested; no UART transport, exact V1.4 validation, or device control exists.
 - ESP-IDF v5.5.6 ESP32-S3 build scaffold with boot diagnostics, Task Watchdog, and a versioned NVS configuration codec/store. Empty, invalid, corrupt or unsupported settings fail closed; NVS is never auto-erased. No hardware peripherals are initialized and no output state or credentials are stored.
 - Portable Device Runtime coordinator routes boot, setpoints, telemetry, explicit enable/disable, communication/interlock faults and acknowledgement through the Safety Core. It has no peripheral drivers or network command routes.
@@ -34,6 +34,12 @@ g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/device_conf
 g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/device_runtime/include firmware/components/device_runtime/provisioning_policy.cpp tests/cpp/test_provisioning_policy.cpp -o /tmp/smartbenchpsu-provisioning-test && /tmp/smartbenchpsu-provisioning-test
 g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/safety_core/include -Ifirmware/components/device_config/include -Ifirmware/components/device_runtime/include firmware/components/safety_core/safety_core.cpp firmware/components/device_config/config_codec.cpp firmware/components/device_config/hardware_profile.cpp firmware/components/device_runtime/runtime_history.cpp firmware/components/device_runtime/device_runtime.cpp tests/cpp/test_device_runtime.cpp -o /tmp/smartbenchpsu-runtime-test && /tmp/smartbenchpsu-runtime-test
 python3 -m simulator.smartbenchpsu.server --port 8765
+```
+
+The firmware CI packages a short-retention development-only archive with an app SHA256 manifest. It is explicitly not approved for flashing or hardware use. To create the same local package after `idf.py build`:
+
+```sh
+python3 firmware/scripts/package_dev_artifact.py --binary firmware/build/smartbenchpsu_firmware.bin --output-dir firmware/build/artifacts --idf-version "$(cat firmware/IDF_VERSION)" --commit "$(git rev-parse HEAD)"
 ```
 
 Open `http://127.0.0.1:8765`. The UI and all assets are served locally; the API refuses non-loopback binding and is simulation-only. See [API reference](docs/API.md).

@@ -47,6 +47,6 @@ The project builds only a safe-start firmware scaffold. It initializes the
 portable safety policy with invalid/unqualified limits, verifies that the
 policy remains fault-latched with its output request off, and logs this state.
 It has no board profile, GPIO/UART mapping, DPS5005 transport, network service,
-physical output control, or approved flash artifact. The FC03 parser and bounded
+physical output control, or approved flash artifact. CI app packages are development-only and incomplete for recovery. The FC03 parser and bounded
 read client are linked as ESP-IDF components but are not invoked against a
 device. Host fixtures remain provisional and do not qualify the V1.4 unit.

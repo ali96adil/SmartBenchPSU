@@ -1,6 +1,6 @@
 # Firmware flashing status
 
-**There is no SmartBenchPSU firmware image or approved flash procedure in this repository. Do not flash the ESP32-S3 or DPS5005.** The current code is a computer-hosted Python simulator and local web UI only.
+**A development-only ESP32-S3 app artifact exists, but it is incomplete for recovery and is not approved to flash. Do not flash the ESP32-S3 or DPS5005.** The repository also contains a computer-hosted simulator and local web UI.
 
 Before a future ESP32 image can be considered flashable, the project must:
 

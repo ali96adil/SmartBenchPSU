@@ -1,6 +1,6 @@
 # Software release-candidate status
 
-There is no flashable SmartBenchPSU release candidate yet. The current branch is a software-development draft containing a host-side simulator and local simulator dashboard.
+There is no flashable SmartBenchPSU release candidate. The current branch contains a host-side simulator, local dashboard and boot-only ESP32-S3 firmware scaffold. CI produces an explicitly development-only app package.
 
 ## Software checks available
 
@@ -12,8 +12,7 @@ There is no flashable SmartBenchPSU release candidate yet. The current branch is
 
 ## Release blockers
 
-- ESP32 firmware is not implemented or built.
-- CI does not produce a flashable firmware image or qualify hardware. Local Chromium is unavailable; browser verification runs in GitHub Actions.
+- Firmware remains a boot-only scaffold; CI does not qualify it or produce an approved flashable image. It uploads a short-retention development-only package. Local Chromium is unavailable; browser verification runs in GitHub Actions.
 - DPS5005 V1.4 pinout/register map and isolated communications are not qualified.
 - Independent disconnect, OVP, thermal protection, wiring, cooling and enclosure are not built/tested.
 - OTA authenticity/rollback and recovery path are not implemented.

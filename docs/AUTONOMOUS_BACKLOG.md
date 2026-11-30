@@ -9,12 +9,12 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 - Repository: `ali96adil/SmartBenchPSU`
 - Branch: `codex/smartbenchpsu-autonomous-campaign`
 - Draft PR: #1, open and unmerged
-- Current verified GitHub HEAD: `2495dd042f66eda3a219a771ce9db99269062a71`; FW-06 evidence-gate hardening is committed and all three workflows passed; FW-07 policy is in the local worktree
+- Current verified GitHub HEAD: `db4d82c4e18e071b49016768a537e598d51eb1b5`; FW-07 policy is committed and CI passed; FW-12 artifact packaging is in the local worktree
 - Base: `main` at `463029f0f547efe6287c51946de8b4212de8d960`
 - Firmware: ESP-IDF v5.5.6, ESP32-S3 target
-- Latest local firmware build (FW-07 policy worktree, not committed): ESP-IDF v5.5.6 build on this Linux execution host; image `0x34700`, 80% of default 1 MiB app partition free. SHA256 `56f30b1bd082a116ed23499cc230f8e0aca9a93cdaa3848e71866dbcc3053bed`. Development evidence only, not a flash approval.
-- Last verified CI on `2495dd0`: Software #46449000410, Browser E2E #46449000243, Firmware #46449000660 all PASS.
-- FW-04, FW-05 and FW-06 are implemented and CI-validated. FW-07 host-only provisioning policy is locally validated; exact-head commit/CI pending. No device has been connected or flashed.
+- Latest local firmware build (FW-12 worktree): ESP-IDF v5.5.6, image `0x34700`, 80% of default 1 MiB app partition free. App SHA256 `a07942f2e42896aee165efdeb24f7ad159fe0b58954880c2a6ef6dbba36c9a68`; local development ZIP SHA256 `f006fe00be7f9bacbb2dfac4e37d38da941f78c4316517a5f08b26999d9d2f3c`. Neither is approved for flashing.
+- Last verified CI on `db4d82c`: Software #46450637029, Browser E2E #46450636802, Firmware #46450636977 all PASS.
+- FW-04 through FW-07 policy are implemented and CI-validated. Actual BLE/AP provisioning remains blocked by SEC-01. FW-12 packaging is locally validated; upload-artifact CI run is pending. No device has been connected or flashed.
 
 ## Completed
 
@@ -37,12 +37,13 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 | FW-04 | P1 | DONE | Hardware-profile schema and evidence-gated capability policy | No pin, polarity, limits, or timing mappings exist. Default/unqualified profiles expose no physical capabilities; output request requires a physically qualified profile with isolation, independent cutoff and OVP evidence. Strict host tests, full Python suite, existing C++ tests, and local ESP32-S3 build PASS. CI on `98186f1`: Software #46444664069, Browser E2E #46444664094, Firmware #46444664099 all PASS. Synthetic fixture qualification is test-only; app still supplies the unconfigured profile. |
 | FW-05 | P1 | DONE | Bounded telemetry model, fault records and diagnostic snapshot | Runtime retains 16 accepted samples and 16 typed fault events; oldest-first snapshot, rotation, acknowledgement, reset and timestamp validity tested. Python 56, strict C++ set, local ESP32-S3 build PASS. CI on `232e17e`: Software #46446559020, Browser E2E #46446558805, Firmware #46446558863 all PASS. History remains volatile and single-threaded; no network export or persistence. |
 | FW-06 | P1 | DONE | HAL interfaces for local controls, fan/thermal sensors, ATX standby and PS_ON, without board mappings or active GPIO drivers | FW-04; board manuals and physical qualification block activation | Mock tests pass; default services return `Unsupported` without I/O; exact-head CI on `2495dd0`: Software #46449000410, Browser E2E #46449000243, Firmware #46449000660 PASS. No pin, threshold, polarity or concrete driver; every capability needs separate evidence. |
+| FW-07-POLICY | P1 | DONE | Fail-closed policy for secure BLE or fallback Setup AP provisioning | FW-02, FW-03 | CI on `db4d82c`: Software #46450637029, Browser E2E #46450636802, Firmware #46450636977 PASS. Requires local authorization, per-device secure material, encrypted credential-store readiness and output-off; Setup AP only when saved Wi-Fi is unusable; bounded session and authenticated completion. No credentials are stored by the policy. |
 
 ## Active task
 
 | ID | Priority | State | Task | Dependencies | Acceptance checks |
 | --- | --- | --- | --- | --- | --- |
-| FW-07 | P1 | IN PROGRESS | Fail-closed provisioning policy for authenticated BLE and fallback Setup AP | FW-02, FW-03, ENG-01; per-device proof material and encrypted storage block live transport | Host tests for local authorization, secure material/store readiness, output-off, AP fallback condition, bounded timeout and secure completion; no credential values in policy |
+| FW-12 | P2 | IN PROGRESS | Development-only ESP32-S3 app artifact packaging with source provenance and SHA256 | Stable pinned firmware build and explicit no-flash labeling | CI packages app binary only, manifest, notice and ZIP checksum; 7-day retention; host tests and local package verification; no production/recovery claim |
 
 ## Remaining software work
 
@@ -52,7 +53,6 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 | FW-09 | P2 | TODO | Device SCPI subset behind the same authenticated command service and state machine | FW-08 | Parser fuzz/bounds tests, command allowlist, safety authorization tests; no raw or unverified DPS commands |
 | FW-10 | P2 | TODO | MQTT/Home Assistant discovery, availability and telemetry only by default | FW-05, FW-07 | Host payload tests, TLS/auth config, last-will/offline behavior, no control topics by default |
 | FW-11 | P2 | TODO | Signed OTA update, rollback health gate and recovery metadata | FW-02, FW-03, exact flash/partition/recovery layout review | Host/update-state tests; invalid signatures rejected; reset/output-off invariants; CI build only until hardware identity/recovery is qualified |
-| FW-12 | P2 | TODO | Development artifact packaging, provenance and SHA256 manifest | Stable firmware build and release policy | CI artifact contains binary + metadata + SHA256; explicitly marked development-only; no production/recovery claim |
 | FW-13 | P2 | TODO | Automated device-runtime tests and CI matrix for host policy, pinned ESP-IDF build, static analysis, artifact checks and security scans | FW-01 through FW-12 as available | Reproducible CI on exact PR HEAD; no generated artifact silently treated as qualified |
 | ENG-01 | P1 | TODO | Complete software security review and threat model for credentials, setup AP, API auth, OTA keys, telemetry/log privacy and remote control | FW-07 through FW-11 design | Review checklist with tests and mitigations; no production-ready claim |
 

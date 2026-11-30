@@ -2,9 +2,9 @@
 
 Updated: 2026-11-30 (Asia/Baghdad)
 
-## Completed batches — FW-04/FW-05/FW-06; active batch — FW-07 provisioning policy
+## Completed batches — FW-04/FW-05/FW-06/FW-07 policy; active batch — FW-12 artifact packaging
 
-- Live branch `codex/smartbenchpsu-autonomous-campaign`; HEAD `2495dd042f66eda3a219a771ce9db99269062a71`; Draft PR #1 remains open, unmerged, based on `main` (`463029f0f547efe6287c51946de8b4212de8d960`). PR body still needs refresh for FW-06.
+- Live branch `codex/smartbenchpsu-autonomous-campaign`; HEAD `db4d82c4e18e071b49016768a537e598d51eb1b5`; Draft PR #1 remains open, unmerged, based on `main` (`463029f0f547efe6287c51946de8b4212de8d960`). PR body needs refresh after FW-12 packaging CI.
 - FW-04 hardware profile: commit `98186f1bf9a8efeab10c64483061d95280e7da8c`; Software #46444664069, Browser E2E #46444664094, Firmware #46444664099 PASS. Default profile is unconfigured; all capabilities false; no GPIO/polarity/rating/timing fields. Output requires physical qualification plus isolation, independent cutoff and independent OVP evidence.
 - FW-05 runtime history: commit `232e17e6a3074b9baad0e5fc89ed40a0fd7988c9`; Software #46446559020, Browser E2E #46446558805, Firmware #46446558863 PASS. Newest 16 accepted measurements and 16 numeric-only fault events are stored in volatile fixed-capacity rings; typed snapshot is in-memory only.
 - FW-06 hardware services: initial commit `7c9913fa9fa5c730651f58eb268bddd02e5cf466`, then evidence hardening `2495dd042f66eda3a219a771ce9db99269062a71`. Exact-head CI PASS: Software #46449000410, Browser E2E #46449000243, Firmware #46449000660. Every service needs its own evidence flags; PS_ON requires polarity and reset-inactive evidence. No concrete driver or guessed electrical mapping exists; default port returns `Unsupported` without I/O.

@@ -23,7 +23,7 @@ jobs:
         with:
           node-version: "22"
       - name: Compile simulator and tests
-        run: python -m compileall -q simulator tests
+        run: python -m compileall -q simulator tests firmware/scripts
       - name: Check local UI JavaScript syntax
         run: node --check web/app.js
       - name: Build and run portable C++ safety core tests

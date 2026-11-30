@@ -31,3 +31,21 @@ jobs:
           esp_idf_version: ${{ steps.idf.outputs.version }}
           target: esp32s3
           path: firmware
+      - name: Package development-only image and SHA256 manifest
+        env:
+          SOURCE_COMMIT: ${{ github.sha }}
+        run: >-
+          python3 firmware/scripts/package_dev_artifact.py
+          --binary firmware/build/smartbenchpsu_firmware.bin
+          --output-dir firmware/build/artifacts
+          --idf-version "${{ steps.idf.outputs.version }}"
+          --commit "$SOURCE_COMMIT"
+      - name: Upload development-only artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: smartbenchpsu-development-only-${{ github.sha }}
+          path: |
+            firmware/build/artifacts/*.zip
+            firmware/build/artifacts/*.sha256
+          if-no-files-found: error
+          retention-days: 7

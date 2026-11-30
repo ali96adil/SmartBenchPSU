@@ -2,7 +2,7 @@
 
 ## Current status
 
-This repository currently contains a computer-hosted simulator, a local simulator UI, generic Modbus RTU framing helpers, and a host-tested C++ safety policy core. It does not contain operational ESP32 firmware or a qualified power-supply design. No software artifact here is approved to control a real DPS5005, ATX PSU, boost converter, or load.
+This repository contains a computer-hosted simulator, a local simulator UI, generic Modbus RTU framing helpers, and an ESP32-S3 boot-only firmware scaffold with host-tested C++ safety policy. The development-only app artifact is not approved for flashing or hardware use. The repository does not contain operational power-control firmware or a qualified power-supply design. No software artifact here is approved to control a real DPS5005, ATX PSU, boost converter, or load.
 
 The current build is **NO-GO for physical connection, energizing, flashing, battery charging, or unattended use**. Passing CI verifies software behavior only.
 
@@ -10,7 +10,7 @@ The current build is **NO-GO for physical connection, energizing, flashing, batt
 
 - Run only the software simulator on a computer. Its API binds to IPv4 loopback and has no serial-port or hardware-control path.
 - Keep the simulator clearly identified as simulated data. Do not use its measurements as calibration or hardware evidence.
-- Do not flash this repository to an ESP32-S3 or update the DPS5005 factory firmware. No flashable SmartBenchPSU image or approved recovery procedure exists.
+- Do not flash this repository to an ESP32-S3 or update the DPS5005 factory firmware. The development-only app package is incomplete for recovery and is not approved to flash; no approved recovery procedure exists.
 - Do not connect an ESP32, USB cable, grounded computer, sensor, or external instrument to DPS5005 communication or power terminals based on assumptions about ground or isolation.
 - Keep the ATX PSU enclosure closed. This project does not authorize opening or probing mains circuitry.
 - Do not use the assembly as a battery charger. Battery charging is outside the qualified scope.
