@@ -49,9 +49,8 @@ bool parse_decimal(std::string_view text, float& value) {
 
 ParseResult parse_line(std::string_view line) {
   if (line.size() > kMaxLineBytes) return {ParseError::TooLong};
-  while (!line.empty() && (line.back() == '\r' || line.back() == '\n')) {
-    line.remove_suffix(1U);
-  }
+  if (!line.empty() && line.back() == '\n') line.remove_suffix(1U);
+  if (!line.empty() && line.back() == '\r') line.remove_suffix(1U);
   while (!line.empty() && line.front() == ' ') line.remove_prefix(1U);
   while (!line.empty() && line.back() == ' ') line.remove_suffix(1U);
   if (line.empty()) return {ParseError::Empty};

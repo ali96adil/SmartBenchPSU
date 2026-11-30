@@ -14,7 +14,7 @@ using namespace smartbenchpsu::scpi;
   } while (false)
 
 int main() {
-  auto parsed = parse_line("*idn?\\r\\n");
+  auto parsed = parse_line("*idn?\r\n");
   CHECK(parsed.error == ParseError::None && parsed.command == Command::Identify);
   parsed = parse_line("MEAS:VOLT?");
   CHECK(parsed.error == ParseError::None &&
@@ -33,6 +33,8 @@ int main() {
   CHECK(parsed.error == ParseError::None &&
         parsed.command == Command::OutputOff);
   CHECK(parse_line("OUTP:RAW ON").error == ParseError::Unsupported);
+  CHECK(parse_line("OUTP ON\r\n\r\n").error == ParseError::Invalid);
+
   CHECK(parse_line("VOLT 1e3").error == ParseError::Invalid);
   CHECK(parse_line("CURR .5").error == ParseError::Invalid);
   CHECK(parse_line("VOLT 1.1234567").error == ParseError::Invalid);
