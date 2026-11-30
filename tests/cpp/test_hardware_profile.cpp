@@ -1,0 +1,88 @@
+#include "smartbenchpsu/hardware_profile.hpp"
+
+#include <algorithm>
+#include <cstring>
+#include <iostream>
+
+using namespace smartbenchpsu::config;
+
+#define CHECK(condition)                                                       \
+  do {                                                                         \
+    if (!(condition)) {                                                        \
+      std::cerr << "CHECK failed at line " << __LINE__ << ": " #condition     \
+                << std::endl;                                                  \
+      return 1;                                                                \
+    }                                                                          \
+  } while (false)
+
+namespace {
+
+template <std::size_t N>
+void SetText(std::array<char, N>* field, const char* text) {
+  const std::size_t length = std::strlen(text);
+  std::copy_n(text, std::min(length, N - 1U), field->begin());
+}
+
+HardwareProfile Fixture() {
+  HardwareProfile profile{};
+  profile.qualification = ProfileQualification::PhysicallyQualified;
+  SetText(&profile.profile_id, "synthetic-test-profile");
+  SetText(&profile.board_revision, "fixture-r1");
+  SetText(&profile.qualification_record, "host-test-only");
+  profile.capabilities.dps_uart_read_only = true;
+  profile.capabilities.physical_output_control = true;
+  profile.capabilities.ps_on_control = true;
+  profile.capabilities.fan_control = true;
+  profile.isolation_verified = true;
+  profile.independent_cutoff_verified = true;
+  profile.independent_ovp_verified = true;
+  return profile;
+}
+
+}  // namespace
+
+int main() {
+  const HardwareProfile defaults{};
+  CHECK(valid(defaults));
+  CHECK(!can_read_dps_uart(defaults));
+  CHECK(!can_control_output(defaults));
+  CHECK(!can_control_ps_on(defaults));
+  CHECK(!can_control_fan(defaults));
+
+  auto profile = Fixture();
+  CHECK(valid(profile));
+  CHECK(can_read_dps_uart(profile));
+  CHECK(can_control_output(profile));
+  CHECK(can_control_ps_on(profile));
+  CHECK(can_control_fan(profile));
+
+  auto missing_cutoff = profile;
+  missing_cutoff.independent_cutoff_verified = false;
+  CHECK(valid(missing_cutoff));
+  CHECK(!can_control_output(missing_cutoff));
+  CHECK(can_read_dps_uart(missing_cutoff));
+
+  auto missing_ovp = profile;
+  missing_ovp.independent_ovp_verified = false;
+  CHECK(!can_control_output(missing_ovp));
+
+  auto unqualified = profile;
+  unqualified.qualification = ProfileQualification::Unqualified;
+  CHECK(!valid(unqualified));
+  CHECK(!can_control_output(unqualified));
+
+  auto missing_revision = profile;
+  missing_revision.board_revision = {};
+  CHECK(!valid(missing_revision));
+
+  auto wrong_schema = profile;
+  ++wrong_schema.schema_version;
+  CHECK(!valid(wrong_schema));
+
+  auto unterminated = profile;
+  unterminated.profile_id.fill('x');
+  CHECK(!valid(unterminated));
+
+  std::cout << "Hardware profile schema checks PASS" << std::endl;
+  return 0;
+}

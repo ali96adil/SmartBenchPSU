@@ -55,9 +55,13 @@ extern "C" void app_main() {
   const auto snapshot = runtime.snapshot();
 
   ESP_LOGW(kTag,
-           "BOOT CHECK: target=ESP32-S3; board_profile=UNQUALIFIED; "
+           "BOOT CHECK: target=ESP32-S3; board_profile=%s; "
+           "physical_output_control=%s; "
            "configuration=%s; config_store=%s; self_test=NOT_IMPLEMENTED; "
            "telemetry=UNAVAILABLE; peripheral_io=DISABLED",
+           snapshot.hardware_profile_qualified ? "PHYSICALLY_QUALIFIED"
+                                               : "UNCONFIGURED_UNQUALIFIED",
+           snapshot.output_control_capable ? "CAPABLE" : "DISABLED",
            snapshot.configuration_valid ? "VALID" : "INVALID",
            ConfigStatusName(config_result.status));
   if (config_result.status ==

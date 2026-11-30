@@ -25,6 +25,19 @@ config::DeviceConfig TestConfig() {
   return value;
 }
 
+config::HardwareProfile TestProfile() {
+  auto profile = config::HardwareProfile{};
+  profile.qualification = config::ProfileQualification::PhysicallyQualified;
+  profile.profile_id[0] = 'T';
+  profile.board_revision[0] = 'R';
+  profile.qualification_record[0] = 'D';
+  profile.capabilities.physical_output_control = true;
+  profile.isolation_verified = true;
+  profile.independent_cutoff_verified = true;
+  profile.independent_ovp_verified = true;
+  return profile;
+}
+
 StartupChecks PassingChecks() { return {true, true, true}; }
 
 Measurement SafeMeasurement(std::uint64_t sequence, std::uint64_t captured) {
@@ -50,8 +63,10 @@ int main() {
   CHECK(!incomplete_start.request_enable(0U));
   CHECK(incomplete_start.boot(PassingChecks()) == BootResult::AlreadyBooted);
 
-  DeviceRuntime runtime{TestConfig()};
+  DeviceRuntime runtime{TestConfig(), TestProfile()};
   CHECK(runtime.snapshot().state == SafetyState::BootSafe);
+  CHECK(runtime.snapshot().hardware_profile_qualified);
+  CHECK(runtime.snapshot().output_control_capable);
   CHECK(!runtime.request_enable(0U));
   CHECK(runtime.boot(PassingChecks()) == BootResult::StartedReady);
   CHECK(runtime.snapshot().state == SafetyState::Ready);
@@ -65,6 +80,15 @@ int main() {
   runtime.communication(false);
   CHECK(runtime.snapshot().state == SafetyState::FaultLatched);
   CHECK(!runtime.snapshot().output_requested);
+
+  DeviceRuntime no_profile{TestConfig()};
+  CHECK(no_profile.boot(PassingChecks()) == BootResult::StartedReady);
+  CHECK(no_profile.setpoints(2.0F, 0.5F));
+  CHECK(no_profile.observe(SafeMeasurement(1U, 1U), 1U));
+  CHECK(!no_profile.snapshot().hardware_profile_qualified);
+  CHECK(!no_profile.snapshot().output_control_capable);
+  CHECK(!no_profile.request_enable(1U));
+  CHECK(!no_profile.snapshot().output_requested);
   runtime.communication(true);
   CHECK(!runtime.acknowledge_fault(20U));
   CHECK(runtime.observe(SafeMeasurement(2U, 20U), 20U));

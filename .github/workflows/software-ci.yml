@@ -34,7 +34,9 @@ jobs:
         run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/dps5005_protocol/include firmware/components/dps5005_protocol/dps5005_protocol.cpp firmware/components/dps5005_protocol/dps5005_read_client.cpp tests/cpp/test_dps5005_read_client.cpp -o /tmp/smartbenchpsu-dps5005-read-client-test && /tmp/smartbenchpsu-dps5005-read-client-test
       - name: Build and run host device config codec tests
         run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/safety_core/include -Ifirmware/components/device_config/include firmware/components/device_config/config_codec.cpp tests/cpp/test_device_config.cpp -o /tmp/smartbenchpsu-config-test && /tmp/smartbenchpsu-config-test
+      - name: Build and run host hardware profile schema tests
+        run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/device_config/include firmware/components/device_config/hardware_profile.cpp tests/cpp/test_hardware_profile.cpp -o /tmp/smartbenchpsu-profile-test && /tmp/smartbenchpsu-profile-test
       - name: Build and run host device runtime transition tests
-        run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/safety_core/include -Ifirmware/components/device_config/include -Ifirmware/components/device_runtime/include firmware/components/safety_core/safety_core.cpp firmware/components/device_config/config_codec.cpp firmware/components/device_runtime/device_runtime.cpp tests/cpp/test_device_runtime.cpp -o /tmp/smartbenchpsu-runtime-test && /tmp/smartbenchpsu-runtime-test
+        run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/safety_core/include -Ifirmware/components/device_config/include -Ifirmware/components/device_runtime/include firmware/components/safety_core/safety_core.cpp firmware/components/device_config/config_codec.cpp firmware/components/device_config/hardware_profile.cpp firmware/components/device_runtime/device_runtime.cpp tests/cpp/test_device_runtime.cpp -o /tmp/smartbenchpsu-runtime-test && /tmp/smartbenchpsu-runtime-test
       - name: Run deterministic tests
         run: python -m unittest discover -s tests -v

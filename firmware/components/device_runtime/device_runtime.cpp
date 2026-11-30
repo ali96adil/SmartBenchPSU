@@ -2,8 +2,13 @@
 
 namespace smartbenchpsu::runtime {
 
-DeviceRuntime::DeviceRuntime(const config::DeviceConfig& configuration)
+DeviceRuntime::DeviceRuntime(const config::DeviceConfig& configuration,
+                             const config::HardwareProfile& profile)
     : configuration_valid_(config::valid(configuration)),
+      hardware_profile_qualified_(
+          config::valid(profile) && profile.qualification ==
+                                       config::ProfileQualification::PhysicallyQualified),
+      output_control_capable_(config::can_control_output(profile)),
       safety_(configuration_valid_ ? configuration.limits : SafetyLimits{}) {}
 
 BootResult DeviceRuntime::boot(StartupChecks checks) {
@@ -33,7 +38,8 @@ bool DeviceRuntime::observe(const Measurement& measurement,
 }
 
 bool DeviceRuntime::request_enable(std::uint64_t now_ms) {
-  return booted_ && configuration_valid_ && safety_.enable(now_ms);
+  return booted_ && configuration_valid_ && output_control_capable_ &&
+         safety_.enable(now_ms);
 }
 
 void DeviceRuntime::request_disable() {
@@ -63,7 +69,8 @@ void DeviceRuntime::watchdog_reset() {
 }
 
 Snapshot DeviceRuntime::snapshot() const {
-  return {safety_.state(), safety_.fault(), configuration_valid_, booted_,
+  return {safety_.state(), safety_.fault(), configuration_valid_,
+          hardware_profile_qualified_, output_control_capable_, booted_,
           safety_.output_requested()};
 }
 

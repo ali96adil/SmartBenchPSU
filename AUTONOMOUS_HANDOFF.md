@@ -2,6 +2,17 @@
 
 Updated: 2026-11-30 (Asia/Baghdad)
 
+## Active batch — FW-04 hardware profile gate (local worktree)
+
+- Verified live branch before this batch: `codex/smartbenchpsu-autonomous-campaign`; GitHub HEAD `f4709660d1950ea240f456fc2789f53abe1cecef`; Draft PR #1 open, unmerged, base `main` (`463029f0f547efe6287c51946de8b4212de8d960`). All three workflows passed on `f470966` (Software #46442715503, Browser E2E #46442715366, Firmware #46442715382).
+- Current worktree contains uncommitted FW-04 code and documentation. No local Mac host is attached to this execution environment; the pinned ESP-IDF v5.5.6 toolchain is available in the isolated Linux host. No device was connected or flashed.
+- Added a schema-v1 `HardwareProfile` with default-unconfigured state, all capabilities false, and no GPIO/polarity/ratings/timing fields. Output capability requires `PhysicallyQualified` identity/evidence plus explicit isolation, independent-cutoff and independent-OVP flags. Read-only DPS UART, PS_ON and fan capabilities have independent gates. The app still passes only the unconfigured default profile; profile persistence to NVS is not implemented.
+- Integrated the output capability gate into `DeviceRuntime::request_enable`; diagnostic boot log now reports unconfigured profile and physical output control disabled. Synthetic host fixture only tests policy and is not evidence that any board is qualified.
+- Changed files: `.github/workflows/software-ci.yml`, `README.md`, `docs/AUTONOMOUS_BACKLOG.md`, `docs/FIRMWARE_ARCHITECTURE.md`, `docs/TEST_PLAN.md`, `firmware/components/device_config/{CMakeLists.txt,hardware_profile.cpp,include/smartbenchpsu/hardware_profile.hpp}`, `firmware/components/device_runtime/{device_runtime.cpp,include/smartbenchpsu/device_runtime.hpp}`, `firmware/main/app_main.cpp`, `tests/cpp/{test_hardware_profile.cpp,test_device_runtime.cpp}`.
+- Local evidence: Python compile + 56 tests PASS; strict C++17 Safety Core, protocol, read-only client, config codec, hardware-profile and runtime checks PASS; JS syntax, PWA manifest JSON, Markdown local links and `git diff --check` PASS; ESP-IDF v5.5.6 ESP32-S3 `idf.py build` PASS. Image size `0x34550` bytes; 80% of the default 1 MiB application partition remains free. Build SHA256: `c98b86950a7363a5229174da60a6dfe22f473fb2b9e895fc16d51d747196ea0b` (local development build only; not packaged or approved to flash).
+- CI for FW-04 and documentation updates is not yet run. Next: finish review, commit normally, update the existing branch via non-force GitHub API ref update if local Git push remains unauthenticated, verify all three exact-HEAD workflows and refresh PR #1. Then continue FW-05 telemetry/fault records.
+- Rollback point: parent `f4709660d1950ea240f456fc2789f53abe1cecef`; use a normal revert commit if required. No hardware is needed for this task.
+
 ## Completed batch — FW-03 Device Runtime coordinator
 
 - Starting verified GitHub HEAD: `fa4aea8e4a81b32ed29c26a04995558ea8e52cf5`; code is committed on the same campaign branch as `cdda0e5` plus boot-result follow-up `d3197a1`. Draft PR #1 remains open and Draft.
