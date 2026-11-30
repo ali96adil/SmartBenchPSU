@@ -15,6 +15,7 @@ An offline-first, safety-focused controller and simulator for a bench supply bui
 - Bounded two-step UI and sequence engine in the simulator with explicit pause/resume/stop and output-off completion/fault behavior.
 - Portable, hardware-agnostic C++ safety state core with explicit validated limits, latched trips and host-compiled tests. It is not yet connected to ESP-IDF drivers or real output controls.
 - Portable C++ DPS5005 status-request/response parser as an ESP-IDF component candidate. It is read-only and host-tested; no UART transport, exact V1.4 validation, or device control exists.
+- ESP-IDF v5.5.6 ESP32-S3 build scaffold. It boots into a software fault-latched/output-request-off state and initializes no hardware peripherals; it is not an approved flash image.
 - Unit tests and a bounded GitHub Actions workflow.
 
 ## Run the simulator tests
@@ -33,6 +34,8 @@ Open `http://127.0.0.1:8765`. The UI and all assets are served locally; the API 
 Read the [safety manual](docs/SAFETY.md), [hardware inventory](docs/HARDWARE.md), [protocol evidence](docs/DPS_PROTOCOL.md), [engineering review](docs/ENGINEERING_REVIEW.md), [test plan](docs/TEST_PLAN.md), and [hardware qualification checklist](docs/HARDWARE_QUALIFICATION.md) before any physical work. [Firmware architecture](docs/FIRMWARE_ARCHITECTURE.md), [BOM](docs/BOM.md), [enclosure concept](docs/ENCLOSURE_CONCEPT.md), and [release status](docs/RELEASE_NOTES.md) clearly distinguish proposed work from implemented features. `AUTONOMOUS_HANDOFF.md` is the live work log and records the current gates.
 
 Read the [external reference review](docs/EXTERNAL_REFERENCE_REVIEW.md), [isolation options](docs/ISOLATION_OPTIONS.md), and [engineering decisions](docs/ENGINEERING_DECISIONS.md) alongside the [protocol evidence](docs/DPS_PROTOCOL.md) before any future wiring work.
+
+For the pinned SDK and macOS build setup, see [firmware development setup](docs/FIRMWARE_DEVELOPMENT.md).
 
 ## Evidence labels
 

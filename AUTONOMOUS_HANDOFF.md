@@ -2,6 +2,15 @@
 
 Updated: 2026-11-29 (Asia/Baghdad)
 
+## Latest verified update — ESP-IDF safe-boot build scaffold
+
+- Revalidated the live repository and Draft PR #1 on `codex/smartbenchpsu-autonomous-campaign`; starting HEAD was `fa4486ce8e950c9c888aa2d4ac067426a0deb02f`, PR open and unmerged.
+- Pinned ESP-IDF v5.5.6 in `firmware/IDF_VERSION`, added an ESP32-S3 application scaffold, and included the bounded read-only DPS5005 client in its portable component. The application deliberately loads invalid/unqualified limits, checks that policy remains fault-latched/output-request-off, and initializes no GPIO, UART, Wi-Fi, BLE, or output-control path.
+- Added a GitHub Actions firmware build using Espressif's official `espressif/esp-idf-ci-action` and documented matching macOS setup commands in `docs/FIRMWARE_DEVELOPMENT.md`.
+- Host verification on this batch: Python compile and 56 unit/integration tests PASS; strict C++17 safety-core, DPS parser, and read-only client checks PASS; JavaScript syntax, PWA manifest JSON, and `git diff --check` PASS.
+- ESP-IDF v5.5.6 and the ESP32-S3 compiler/debug tools were installed in an isolated Linux execution workspace. `idf.py build` for target `esp32s3` PASS; image size `0x2ef50` bytes and 82% of the default app partition remained free. This is a software build only; no image is approved for flashing and no hardware was connected or accessed.
+- The execution host is Linux x86_64 rather than the user's Mac. The documented macOS install has not been run on the user's machine. The first remote firmware CI run is pending push of this batch.
+
 ## Latest verified update — bounded C++ read-only client
 
 - Continued on the existing `codex/smartbenchpsu-autonomous-campaign` branch and Draft PR #1; no new branch/PR and no merge.

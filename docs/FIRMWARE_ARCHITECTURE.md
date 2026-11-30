@@ -2,7 +2,7 @@
 
 ## Foundation choice
 
-Use Espressif ESP-IDF as the primary ESP32-S3 SDK, with the vendor toolchain and component model. It provides a direct path to the SoC's Wi-Fi/BLE services, secure provisioning, watchdog, NVS, HTTPS OTA and rollback facilities. Pin an ESP-IDF minor release and record component licenses when firmware is started. PlatformIO may be used as an editor/build wrapper only if it keeps the same pinned ESP-IDF toolchain; Arduino compatibility is not the safety/runtime architecture.
+Use Espressif ESP-IDF as the primary ESP32-S3 SDK, with the vendor toolchain and component model. It provides a direct path to the SoC's Wi-Fi/BLE services, secure provisioning, watchdog, NVS, HTTPS OTA and rollback facilities. The firmware scaffold and CI are now pinned to ESP-IDF v5.5.6; see [firmware setup](FIRMWARE_DEVELOPMENT.md). PlatformIO may be used as an editor/build wrapper only if it keeps the same pinned ESP-IDF toolchain; Arduino compatibility is not the safety/runtime architecture.
 
 Official references:
 
@@ -25,6 +25,8 @@ Official references:
 | OTA/fault log/power | Signed update, rollback, durable bounded fault record, watchdog | Never alter output enable state during reset/update; test rollback before use |
 
 The portable C++ `safety_core` component is implemented and host-tested. It validates caller-supplied limits, gates enable on fresh measurements/interlock/communications, latches link/sensor/protection faults, and requires explicit acknowledgement plus fresh safe telemetry to clear. The test fixture values are not hardware ratings.
+
+An ESP-IDF application scaffold now links the safety core and DPS5005 protocol components. At boot it instantiates the safety policy with intentionally invalid limits, checks that it remains fault-latched/output-request-off, and logs that no hardware services are enabled. It does not initialize board peripherals, UART, Wi-Fi, BLE, or physical control. A pinned ESP-IDF CI workflow builds this scaffold for ESP32-S3; the resulting build is software evidence only and is not an approved image for flashing.
 
 The portable C++ `dps5005_protocol` component candidate builds and host-tests a provisional FC03 request/response parser plus a bounded read-only transaction over an injected exchange callback. It has no UART transport, GPIO, write functions, firmware application, or exact-unit protocol qualification. Python profile/simulator code and the C++ decoder intentionally share the same provisional evidence limits. The callback owns transport timeout enforcement; the client only validates a nonzero timeout argument and bounds retries.
 
