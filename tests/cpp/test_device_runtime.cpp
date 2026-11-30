@@ -80,6 +80,10 @@ int main() {
   runtime.communication(false);
   CHECK(runtime.snapshot().state == SafetyState::FaultLatched);
   CHECK(!runtime.snapshot().output_requested);
+  CHECK(runtime.history().fault_event_count() == 1U);
+  auto latched_event = runtime::FaultEvent{};
+  CHECK(runtime.history().fault_event_at(0U, &latched_event));
+  CHECK(!latched_event.timestamp_valid);
 
   DeviceRuntime no_profile{TestConfig()};
   CHECK(no_profile.boot(PassingChecks()) == BootResult::StartedReady);
@@ -93,12 +97,19 @@ int main() {
   CHECK(!runtime.acknowledge_fault(20U));
   CHECK(runtime.observe(SafeMeasurement(2U, 20U), 20U));
   CHECK(runtime.acknowledge_fault(20U));
+  CHECK(runtime.history().fault_event_count() == 2U);
+  auto acknowledged_event = runtime::FaultEvent{};
+  CHECK(runtime.history().fault_event_at(1U, &acknowledged_event));
+  CHECK(acknowledged_event.kind == runtime::FaultEventKind::Acknowledged);
+  CHECK(acknowledged_event.fault == SafetyFault::CommunicationLost);
+  CHECK(acknowledged_event.timestamp_valid);
   CHECK(runtime.snapshot().state == SafetyState::Ready);
   CHECK(!runtime.snapshot().output_requested);
   CHECK(!runtime.request_enable(121U));
 
   CHECK(runtime.setpoints(2.0F, 0.5F));
   CHECK(runtime.observe(SafeMeasurement(3U, 30U), 30U));
+  CHECK(runtime.history().measurement_count() == 3U);
   CHECK(runtime.request_enable(30U));
   CHECK(!runtime.observe(SafeMeasurement(4U, 1U), 200U));
   CHECK(runtime.snapshot().fault == SafetyFault::StaleTelemetry);
@@ -107,6 +118,7 @@ int main() {
   runtime.request_disable();
   CHECK(!runtime.snapshot().output_requested);
   runtime.watchdog_reset();
+  CHECK(runtime.history().fault_event_count() >= 4U);
   CHECK(!runtime.snapshot().booted);
   CHECK(runtime.snapshot().state == SafetyState::BootSafe);
   CHECK(!runtime.request_enable(40U));

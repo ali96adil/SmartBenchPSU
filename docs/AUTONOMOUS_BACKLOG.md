@@ -9,12 +9,12 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 - Repository: `ali96adil/SmartBenchPSU`
 - Branch: `codex/smartbenchpsu-autonomous-campaign`
 - Draft PR: #1, open and unmerged
-- Current verified GitHub HEAD before active batch: `f4709660d1950ea240f456fc2789f53abe1cecef`; all three workflows passed on this documentation refresh
+- Current verified GitHub HEAD: `98186f1bf9a8efeab10c64483061d95280e7da8c`; FW-04 is committed and all three workflows passed
 - Base: `main` at `463029f0f547efe6287c51946de8b4212de8d960`
 - Firmware: ESP-IDF v5.5.6, ESP32-S3 target
-- Last successful firmware build before FW-04: ESP-IDF v5.5.6 local build on this Linux execution host; image `0x34550`, 80% of default 1 MiB app partition free. This is not a flash approval.
+- Latest local firmware build (FW-05 worktree, not committed): ESP-IDF v5.5.6 build on this Linux execution host; image `0x346d0`, 80% of default 1 MiB app partition free. SHA256 `c84e2beb745da84bc0c767940d44369c50759e2dd36ee93a29a56ceeff1c13f8`. Development evidence only, not a flash approval.
 - Last verified CI on `f470966`: Software #46442715503, Browser E2E #46442715366, Firmware #46442715382 all PASS.
-- FW-04 is implemented and locally validated; changes are currently uncommitted. No device has been connected or flashed.
+- FW-04 is implemented and CI-validated. FW-05 runtime history is implemented and locally validated; commit/CI are pending. No device has been connected or flashed.
 
 ## Completed
 
@@ -34,19 +34,19 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 | FW-01 | P0 | DONE | Add boot diagnostics and register the safe firmware runtime task with ESP-IDF Task Watchdog | ESP32-S3 IDF build and 56 Python tests pass locally; diagnostics report unqualified profile/configuration and unavailable self-test/telemetry; 5-second panic-on-timeout WDT configured and app task feeds every second. No GPIO/UART/network/peripheral path. GitHub ESP32-S3 build, Software CI and Browser E2E PASS on `4756aa4`; no on-target watchdog injection or physical qualification. |
 | FW-02 | P0 | DONE | Versioned fail-closed configuration codec and NVS adapter | Strict host codec tests and local ESP32-S3 build PASS; NVS init/load is wired into boot, unknown/corrupt versions fail closed, NVS is never auto-erased, and output/credential fields are absent. GitHub Firmware CI #46439067816, Software CI #46439067747, Browser E2E #46439067438 PASS on `03c1996`. No device/NVS flash behavior tested; no legacy config schema exists to migrate. |
 | FW-03 | P0 | DONE | Device Runtime coordinator and typed boot result | Host transition matrix covers unconfigured/unsupported settings, boot gating, setpoint bounds, fresh/stale telemetry, explicit enable, communication fault latch and acknowledgement, reset, and ambiguous/repeated boot rejection. Local ESP32-S3 build PASS; GitHub Firmware CI #46441880646, Software CI #46441880566, Browser E2E #46441880372 PASS on `d3197a1`. No physical drivers, concurrent route integration, or device execution. |
-| FW-04 | P1 | DONE | Hardware-profile schema and evidence-gated capability policy | No pin, polarity, limits, or timing mappings exist. Default/unqualified profiles expose no physical capabilities; runtime output request requires a physically qualified profile with isolation, independent cutoff and OVP evidence. Strict host tests, full Python suite, existing C++ tests, and local ESP32-S3 build PASS. Fixture qualification is synthetic and only validates policy; app still supplies the unconfigured profile. Exact-head CI is pending commit/push. |
+| FW-04 | P1 | DONE | Hardware-profile schema and evidence-gated capability policy | No pin, polarity, limits, or timing mappings exist. Default/unqualified profiles expose no physical capabilities; output request requires a physically qualified profile with isolation, independent cutoff and OVP evidence. Strict host tests, full Python suite, existing C++ tests, and local ESP32-S3 build PASS. CI on `98186f1`: Software #46444664069, Browser E2E #46444664094, Firmware #46444664099 all PASS. Synthetic fixture qualification is test-only; app still supplies the unconfigured profile. |
 
 ## Active task
 
 | ID | Priority | State | Task | Dependencies | Acceptance checks |
 | --- | --- | --- | --- | --- | --- |
-| FW-05 | P1 | NEXT | Bounded telemetry model, timestamp/sequence validation, fault records and diagnostic export | FW-03, FW-04 | Host tests for stale/replayed/invalid measurements, bounded log rotation and secret redaction; no credentials in records |
+| FW-05 | P1 | IN PROGRESS | Bounded telemetry model, timestamp/sequence validation, fault records and diagnostic export | FW-03, FW-04 | Host tests for stale/replayed/invalid measurements, bounded log rotation and secret redaction; no credentials in records |
 
 ## Remaining software work
 
 | ID | Priority | State | Task | Dependencies | Acceptance checks |
 | --- | --- | --- | --- | --- | --- |
-| FW-06 | P1 | TODO | HAL interfaces for local controls, fan/thermal sensors, ATX standby and PS_ON, without board mappings or active GPIO drivers | FW-04; board manuals and physical qualification block activation | Mock tests; all outputs inactive by default; build; no invented polarity or thresholds |
+| FW-06 | P1 | NEXT | HAL interfaces for local controls, fan/thermal sensors, ATX standby and PS_ON, without board mappings or active GPIO drivers | FW-04; board manuals and physical qualification block activation | Mock tests; all outputs inactive by default; build; no invented polarity or thresholds |
 | FW-07 | P1 | TODO | Authenticated local Wi-Fi provisioning, secured fallback Setup AP, network-only reset, BLE provisioning and mDNS | FW-02, FW-03, security/threat model | Host tests for auth, timeouts, credential secrecy, reset scope and offline behavior; no unauthenticated control route |
 | FW-08 | P1 | TODO | Device REST API and WebSocket/SSE telemetry, plus embedded PWA assets | FW-03, FW-05, FW-07 | Host/API tests; authentication and input limits; all commands pass Safety Core; network-loss never enables output |
 | FW-09 | P2 | TODO | Device SCPI subset behind the same authenticated command service and state machine | FW-08 | Parser fuzz/bounds tests, command allowlist, safety authorization tests; no raw or unverified DPS commands |
