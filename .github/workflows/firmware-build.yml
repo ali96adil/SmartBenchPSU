@@ -37,7 +37,7 @@ jobs:
         run: >-
           python3 firmware/scripts/package_dev_artifact.py
           --binary firmware/build/smartbenchpsu_firmware.bin
-          --output-dir firmware/build/artifacts
+          --output-dir ci-artifacts/smartbenchpsu-development-only
           --idf-version "${{ steps.idf.outputs.version }}"
           --commit "$SOURCE_COMMIT"
       - name: Upload development-only artifact
@@ -45,7 +45,7 @@ jobs:
         with:
           name: smartbenchpsu-development-only-${{ github.sha }}
           path: |
-            firmware/build/artifacts/*.zip
-            firmware/build/artifacts/*.sha256
+            ci-artifacts/smartbenchpsu-development-only/*.zip
+            ci-artifacts/smartbenchpsu-development-only/*.sha256
           if-no-files-found: error
           retention-days: 7
