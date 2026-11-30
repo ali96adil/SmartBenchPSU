@@ -2,24 +2,23 @@
 
 Updated: 2026-11-30 (Asia/Baghdad)
 
-## Current campaign status — live firmware and security review
+## Current campaign status — firmware and security hardening
 
-- Repository: `ali96adil/SmartBenchPSU`; branch `codex/smartbenchpsu-autonomous-campaign`; Draft PR #1 is open and unmerged; base `main` remains `463029f0f547efe6287c51946de8b4212de8d960`.
-- Latest code HEAD: `135f42e2af159934bbd8c384663cfb386167a36f`; documentation-only backlog refresh: `4038206fbd942cf06cc0e84b45d945f96cba1cb3`.
-- FW-10 MQTT topic policy now allows only exact per-device telemetry, availability, and Home Assistant discovery config paths. MQTT subscriptions are all denied. The latest patch fixed discovery publication being excluded from the allowlist and added sanitizer coverage plus GCC analyzer coverage.
-- ENG-01 source threat review is recorded in `docs/THREAT_MODEL.md`. It identifies the authorization/provisioning/OTA facts as caller assertions rather than concrete authentication or cryptographic validation. It also records that MQTT policy does not implement payload validation, TLS, broker credentials, rate limits or Last Will. All transports remain inactive.
-- Latest exact-code CI on `135f42e`: Software #46461886993 PASS; Browser E2E #46461886586 PASS; ESP32-S3 firmware #46461886543 is in progress. Prior ESP-IDF build on `c796618` passed before the final MQTT allowlist and CI-hardening patch; do not treat it as exact-head validation.
-- Previous development-only artifact remains #15399030573 from `d02998e`, SHA256 `6d4e42081b004ff96509045b35a25a5c434bd49f3be9e50ed4ee45c5d6363b05`; it is app-only, has `flash_approved: false`, and expires 2026-12-07. It is not an artifact of the latest HEAD and is not approved to flash or recover hardware.
-- This Work Mode session has no usable execution environment. The prior host was isolated Linux, not the user's Mac; neither installing ESP-IDF on the Mac nor a local Mac build can be claimed. Firmware setup commands remain in `docs/FIRMWARE_DEVELOPMENT.md`. Continue the pinned ESP-IDF v5.5.6 build through GitHub CI while the local environment is unavailable.
-- No hardware was connected, measured or flashed. No GPIO, UART, PS_ON polarity, physical rating or isolation path was guessed. Live Wi-Fi/BLE/AP, REST/SSE, broker MQTT, credential persistence, SCPI dispatch, cryptographic OTA, and physical control remain inactive or blocked by SEC-01/HW-01..HW-08.
+- Repository `ali96adil/SmartBenchPSU`; branch `codex/smartbenchpsu-autonomous-campaign`; Draft PR #1 open and unmerged; base `main` at `463029f0f547efe6287c51946de8b4212de8d960`.
+- Code HEAD under CI: `3817d5390044f65273a9f87263117189e0388be5`. It includes telemetry-only MQTT exact-topic policy, discovery publish allowlisting, strict host tests, MQTT ASan/UBSan and GCC analyzer coverage, immutable SHA pins for GitHub Actions, and an automated pin checker.
+- Exact-code CI: Software #46463051321 and #46463066878 PASS; Browser E2E #46463066684 PASS; ESP-IDF firmware #46463066804 is running. The ESP-IDF build #46462451455 passed on `7faaf44` with the immutable action pins before the pin-checker commit. A fresh app artifact will be recorded only after current firmware build/package/upload success.
+- ENG-01 source threat review is in `docs/THREAT_MODEL.md`. Auth, provisioning and OTA policies consume caller-provided facts; no live authentication, encrypted credential store, MQTT/TLS client, verifier, API, BLE/AP, UART, or hardware-control path exists. These integrations remain blocked by SEC-01 and hardware evidence gates.
+- Previous artifact #15399030573 from `d02998e` has SHA256 `6d4e42081b004ff96509045b35a25a5c434bd49f3be9e50ed4ee45c5d6363b05`; app-only, `flash_approved: false`, expires 2026-12-07. It is not from the latest code and is not approved for flashing or recovery.
+- This Work Mode session has no usable execution environment. The prior host was isolated Linux, not the user's Mac. Local installation/build on the Mac remains blocked; see `docs/FIRMWARE_DEVELOPMENT.md`. Continue using pinned GitHub ESP-IDF CI until the Mac environment is attached.
+- No hardware was connected, measured or flashed. No GPIO, UART, PS_ON polarity, rating or isolation was guessed.
 
 ## Current continuation point
 
-- **Completed work:** MQTT exact-topic policy and tests; security review; added MQTT policy to ASan/UBSan and GCC analyzer CI.
-- **Awaiting evidence:** Firmware run #46461886543 on code HEAD `135f42e`; Software and Browser E2E on that exact code HEAD already pass.
-- **Next after CI:** If firmware passes, publish a fresh development-only app artifact with SHA256; record its provenance and no-flash status. Refresh this handoff/backlog and PR #1 while preserving Draft. If it fails, inspect the job log, fix the failure, and rerun all exact-head checks.
-- **Next independent software task:** continue with host-testable CI supply-chain hardening and concurrency review of command ingress; do not implement live transport until SEC-01 is resolved.
-- **Rollback:** revert only via normal follow-up commits on this branch; never force-push or merge. Keep physical qualification separate.
+- **Done:** MQTT policy and tests; threat review; SHA-pinned CI actions; workflow pin-checker.
+- **Awaiting:** exact-head Firmware build #46463066804 on `3817d53`. Software and Browser CI on that head pass.
+- **Next:** confirm build artifact packaging, retrieve its manifest/SHA256 and update PR #1/backlog/handoff. If the build fails, inspect the exact step/log, fix on the same branch and repeat exact-head CI.
+- **After that:** continue host-only concurrency/event-order test design and dependency/artifact checks. Keep live transports disabled until SEC-01 is satisfied.
+- **Rollback:** ordinary revert commits only, no force-push or merge.
 
 ## Completed batch — FW-03 Device Runtime coordinator
 
