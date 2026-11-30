@@ -1,0 +1,74 @@
+# SmartBenchPSU autonomous development backlog
+
+Updated: 2026-11-30 (Asia/Baghdad)
+
+This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restart sources for the autonomous campaign. Keep issue state and evidence current; a code build is not hardware qualification.
+
+## Live state
+
+- Repository: `ali96adil/SmartBenchPSU`
+- Branch: `codex/smartbenchpsu-autonomous-campaign`
+- Draft PR: #1, open and unmerged
+- Verified source HEAD at last review: `2ab8dec8698eb7fe29c56b403d03d3ef6e4c6095`; watchdog/diagnostics batch is being validated before its commit
+- Base: `main` at `463029f0f547efe6287c51946de8b4212de8d960`
+- Firmware: ESP-IDF v5.5.6, ESP32-S3 target
+- Last successful firmware build before the active batch: commit `e73c27f5833f9b3b4fbdfa8b1f716d7e4d865081`, image size `0x2ef50`; active boot-diagnostics/watchdog build is local and pending CI
+- Last successful Software CI: run [#46431040907](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46431040907) on HEAD `2ab8dec`
+- Last successful ESP32-S3 build CI: run [#46430376911](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46430376911) on code commit `e73c27f`
+- Worktree has the active watchdog/diagnostics changes and handoff/backlog updates. No device has been connected or flashed.
+
+## Completed
+
+| ID | Work | Evidence / boundary |
+| --- | --- | --- |
+| DONE-01 | Offline simulator, loopback-only API, synthetic protocol peer, bilingual PWA, bounded sequences, CSV and telemetry-only Home Assistant discovery descriptions | 56 Python tests; browser E2E. Simulator only. |
+| DONE-02 | Portable C++ Safety Core and deterministic host tests | Strict C++17 host compile/tests. No physical output path. |
+| DONE-03 | Provisional DPS5005 FC03 parser and bounded injected-exchange read client | Strict C++17 host tests. V1.4 register/pin/isolation facts remain unqualified. |
+| DONE-04 | ESP-IDF v5.5.6 ESP32-S3 safe-boot application and target CI | Local `idf.py build` and CI PASS. Starts with invalid limits, remains fault-latched/output-request-off, initializes no peripheral. |
+| DONE-05 | Project safety, research, protocol, installation, recovery, hardware inventory and qualification documents | Desk review only; physical measurements remain open. |
+| DONE-06 | Restore corrupted handoff content to readable UTF-8 | Local UTF-8 restoration from known-good parent `e73c27f`; publish/verify the repair with the next campaign commit. |
+
+## Completed in active batch
+
+| ID | Priority | State | Task | Evidence / boundary |
+| --- | --- | --- | --- | --- |
+| FW-01 | P0 | DONE (local, CI pending) | Add boot diagnostics and register the safe firmware runtime task with ESP-IDF Task Watchdog | ESP32-S3 IDF build and 56 Python tests pass locally; diagnostics report unqualified profile/configuration and unavailable self-test/telemetry; 5-second panic-on-timeout WDT configured and app task feeds every second. No GPIO/UART/network/peripheral path. Target runtime behavior awaits CI/device qualification. |
+
+## Remaining software work
+
+| ID | Priority | State | Task | Dependencies | Acceptance checks |
+| --- | --- | --- | --- | --- | --- |
+| FW-02 | P0 | NEXT | Versioned configuration model and safe defaults, then NVS storage/migration; never persist output-enabled state or invent electrical limits | FW-01, schema review | Host tests for defaults, invalid/corrupt versions, migrations, bounds and credential redaction; IDF build; reboot always starts output-off |
+| FW-03 | P0 | TODO | Device state-machine/runtime coordinator integrating config, diagnostics, Safety Core, telemetry freshness, latched faults and explicit acknowledgement | FW-01, FW-02 | Host transition matrix; property/regression tests; IDF integration; no network route can bypass the coordinator |
+| FW-04 | P1 | TODO | Hardware-profile schema with all pin/peripheral assignments absent and all physical capabilities disabled until a reviewed profile exists | FW-02, exact board identity still required to enable any profile | Unknown profile fails closed; no GPIO/PS_ON/UART mapping in source defaults; build and host tests |
+| FW-05 | P1 | TODO | Bounded telemetry model, timestamp/sequence validation, fault records and diagnostic export | FW-03 | Host tests for stale/replayed/invalid measurements, bounded log rotation and secret redaction |
+| FW-06 | P1 | TODO | HAL interfaces for local controls, fan/thermal sensors, ATX standby and PS_ON, without board mappings or active GPIO drivers | FW-04; board manuals and physical qualification block activation | Mock tests; all outputs inactive by default; build; no invented polarity or thresholds |
+| FW-07 | P1 | TODO | Authenticated local Wi-Fi provisioning, secured fallback Setup AP, network-only reset, BLE provisioning and mDNS | FW-02, FW-03, security/threat model | Host tests for auth, timeouts, credential secrecy, reset scope and offline behavior; no unauthenticated control route |
+| FW-08 | P1 | TODO | Device REST API and WebSocket/SSE telemetry, plus embedded PWA assets | FW-03, FW-05, FW-07 | Host/API tests; authentication and input limits; all commands pass Safety Core; network-loss never enables output |
+| FW-09 | P2 | TODO | Device SCPI subset behind the same authenticated command service and state machine | FW-08 | Parser fuzz/bounds tests, command allowlist, safety authorization tests; no raw or unverified DPS commands |
+| FW-10 | P2 | TODO | MQTT/Home Assistant discovery, availability and telemetry only by default | FW-05, FW-07 | Host payload tests, TLS/auth config, last-will/offline behavior, no control topics by default |
+| FW-11 | P2 | TODO | Signed OTA update, rollback health gate and recovery metadata | FW-02, FW-03, exact flash/partition/recovery layout review | Host/update-state tests; invalid signatures rejected; reset/output-off invariants; CI build only until hardware identity/recovery is qualified |
+| FW-12 | P2 | TODO | Development artifact packaging, provenance and SHA256 manifest | Stable firmware build and release policy | CI artifact contains binary + metadata + SHA256; explicitly marked development-only; no production/recovery claim |
+| FW-13 | P2 | TODO | Automated device-runtime tests and CI matrix for host policy, pinned ESP-IDF build, static analysis, artifact checks and security scans | FW-01 through FW-12 as available | Reproducible CI on exact PR HEAD; no generated artifact silently treated as qualified |
+| ENG-01 | P1 | TODO | Complete software security review and threat model for credentials, setup AP, API auth, OTA keys, telemetry/log privacy and remote control | FW-07 through FW-11 design | Review checklist with tests and mitigations; no production-ready claim |
+
+## Hardware-blocked items
+
+| ID | Priority | State | Blocker | Required evidence before unblocking |
+| --- | --- | --- | --- | --- |
+| HW-01 | P0 | BLOCKED | Exact ESP32-S3 carrier identity, schematic, pinout, boot/reset and power behavior | Exact board/manual inspection and revision record |
+| HW-02 | P0 | BLOCKED | DPS5005 V1.4 UART pins, electrical levels, register scales and isolation | Revision-specific documentation plus safe, read-only measurements; no invented addresses/pins |
+| HW-03 | P0 | BLOCKED | Complete isolation and return-current topology across DPS, ESP32, USB, ATX, sensors and controls | Verified schematic/revision and measured isolation boundary |
+| HW-04 | P0 | BLOCKED | Independent DC disconnect, independent OVP/thermal protection, fuse and wiring ratings | Part ratings, coordination analysis and controlled qualification plan |
+| HW-05 | P1 | BLOCKED | ATX 5VSB/PS_ON identity, polarity, inactive/reset state and current budget | Exact PSU/harness identification and isolated low-risk validation before GPIO control |
+| HW-06 | P1 | BLOCKED | Fan tach/control, temperature sensing locations/thresholds, airflow and enclosure | Exact parts, board revisions, dimensions, thermal review and staged physical tests |
+| HW-07 | P2 | BLOCKED | OTA partition geometry, secure-boot/eFuse state and recoverability | Exact board/flash identity and documented backup/recovery path; no flash in this campaign |
+| HW-08 | P3 | DEFERRED | Adaptive boost and any DPS factory-firmware replacement | Independent protections, exact backup/recovery, calibration and stability qualification; outside current release |
+
+## Campaign rules
+
+- Work top-down by dependency, but continue with independent software tasks when a hardware item is blocked.
+- Every task records its tests, commit, CI result, limitations and rollback point in the handoff.
+- Hardware interfaces may be represented by mocks or inactive abstractions; never add guessed GPIO, polarity, rating, UART address or pinout.
+- Keep output control disabled by default and absent from unauthenticated API/MQTT/SCPI paths.
+- Do not claim completion until software tests, pinned firmware build, security review and development artifact hashes pass; keep physical qualification explicitly separate.
