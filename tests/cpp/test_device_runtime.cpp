@@ -1,0 +1,102 @@
+#include "smartbenchpsu/device_runtime.hpp"
+
+#include <cmath>
+#include <cstdint>
+#include <iostream>
+
+using namespace smartbenchpsu;
+using namespace smartbenchpsu::runtime;
+
+#define CHECK(condition)                                                       \
+  do {                                                                         \
+    if (!(condition)) {                                                        \
+      std::cerr << "CHECK failed at line " << __LINE__ << ": " #condition     \
+                << std::endl;                                                  \
+      return 1;                                                                \
+    }                                                                          \
+  } while (false)
+
+namespace {
+
+config::DeviceConfig TestConfig() {
+  config::DeviceConfig value{};
+  // Synthetic policy fixture only; these are not hardware ratings.
+  value.limits = {5.0F, 2.0F, 10.0F, 65.0F, 100U};
+  return value;
+}
+
+StartupChecks PassingChecks() { return {true, true, true}; }
+
+Measurement SafeMeasurement(std::uint64_t sequence, std::uint64_t captured) {
+  return {2.0F, 0.5F, 30.0F, captured, sequence};
+}
+
+}  // namespace
+
+int main() {
+  DeviceRuntime unconfigured(config::DeviceConfig{});
+  CHECK(!unconfigured.snapshot().configuration_valid);
+  CHECK(!unconfigured.setpoints(1.0F, 0.1F));
+  CHECK(!unconfigured.request_enable(0U));
+  CHECK(unconfigured.boot(PassingChecks()));
+  CHECK(unconfigured.snapshot().fault == SafetyFault::InvalidConfiguration);
+  CHECK(!unconfigured.setpoints(1.0F, 0.1F));
+  CHECK(!unconfigured.request_enable(0U));
+  CHECK(!unconfigured.snapshot().output_requested);
+
+  DeviceRuntime incomplete_start{TestConfig()};
+  CHECK(incomplete_start.boot());
+  CHECK(incomplete_start.snapshot().fault == SafetyFault::SelfTestFailed);
+  CHECK(!incomplete_start.request_enable(0U));
+  CHECK(!incomplete_start.boot(PassingChecks()));
+
+  DeviceRuntime runtime{TestConfig()};
+  CHECK(runtime.snapshot().state == SafetyState::BootSafe);
+  CHECK(!runtime.request_enable(0U));
+  CHECK(runtime.boot(PassingChecks()));
+  CHECK(runtime.snapshot().state == SafetyState::Ready);
+  CHECK(!runtime.request_enable(10U));
+  CHECK(!runtime.setpoints(6.0F, 0.5F));
+  CHECK(runtime.setpoints(2.0F, 0.5F));
+  CHECK(runtime.observe(SafeMeasurement(1U, 10U), 10U));
+  CHECK(runtime.request_enable(10U));
+  CHECK(runtime.snapshot().output_requested);
+
+  runtime.communication(false);
+  CHECK(runtime.snapshot().state == SafetyState::FaultLatched);
+  CHECK(!runtime.snapshot().output_requested);
+  runtime.communication(true);
+  CHECK(!runtime.acknowledge_fault(20U));
+  CHECK(runtime.observe(SafeMeasurement(2U, 20U), 20U));
+  CHECK(runtime.acknowledge_fault(20U));
+  CHECK(runtime.snapshot().state == SafetyState::Ready);
+  CHECK(!runtime.snapshot().output_requested);
+  CHECK(!runtime.request_enable(121U));
+
+  CHECK(runtime.setpoints(2.0F, 0.5F));
+  CHECK(runtime.observe(SafeMeasurement(3U, 30U), 30U));
+  CHECK(runtime.request_enable(30U));
+  CHECK(!runtime.observe(SafeMeasurement(4U, 1U), 200U));
+  CHECK(runtime.snapshot().fault == SafetyFault::StaleTelemetry);
+  CHECK(!runtime.snapshot().output_requested);
+
+  runtime.request_disable();
+  CHECK(!runtime.snapshot().output_requested);
+  runtime.watchdog_reset();
+  CHECK(!runtime.snapshot().booted);
+  CHECK(runtime.snapshot().state == SafetyState::BootSafe);
+  CHECK(!runtime.request_enable(40U));
+  CHECK(runtime.boot());
+  CHECK(!runtime.request_enable(40U));
+  CHECK(!runtime.snapshot().output_requested);
+
+  auto future_schema = TestConfig();
+  future_schema.schema_version = config::kSchemaVersion + 1U;
+  DeviceRuntime unsupported(future_schema);
+  CHECK(!unsupported.snapshot().configuration_valid);
+  CHECK(unsupported.boot(PassingChecks()));
+  CHECK(unsupported.snapshot().fault == SafetyFault::InvalidConfiguration);
+
+  std::cout << "Device runtime transition checks PASS" << std::endl;
+  return 0;
+}

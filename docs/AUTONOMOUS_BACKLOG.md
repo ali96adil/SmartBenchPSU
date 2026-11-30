@@ -9,13 +9,13 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 - Repository: `ali96adil/SmartBenchPSU`
 - Branch: `codex/smartbenchpsu-autonomous-campaign`
 - Draft PR: #1, open and unmerged
-- Current verified code HEAD: `03c1996091ed580535e7be9702c08b87852954ef`; docs refresh records FW-02 CI evidence
+- Current verified GitHub HEAD: `fa4aea8e4a81b32ed29c26a04995558ea8e52cf5`; FW-03 runtime coordinator is active locally
 - Base: `main` at `463029f0f547efe6287c51946de8b4212de8d960`
 - Firmware: ESP-IDF v5.5.6, ESP32-S3 target
-- Last successful local firmware build: FW-02 image size `0x34180`; 80% of default 1 MiB app partition free. Firmware CI [#46439067816](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46439067816) PASS on code HEAD `03c1996`
+- Last successful committed-code firmware build: FW-02 image size `0x34180`; 80% of default 1 MiB app partition free. The active FW-03 local build is `0x34260` (80% free), pending CI.
 - Last successful Software CI: run [#46439067747](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46439067747) on code HEAD `03c1996`
 - Last successful Browser E2E: run [#46439067438](https://github.com/ali96adil/SmartBenchPSU/actions/runs/46439067438) on code HEAD `03c1996`
-- FW-02 code commit is clean; this handoff/backlog refresh is local. No device has been connected or flashed.
+- FW-03 coordinator code and local tests are in progress. No device has been connected or flashed.
 
 ## Completed
 
@@ -39,7 +39,7 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 
 | ID | Priority | State | Task | Dependencies | Acceptance checks |
 | --- | --- | --- | --- | --- | --- |
-| FW-03 | P0 | NEXT | Device state-machine/runtime coordinator integrating config, diagnostics, Safety Core, telemetry freshness, latched faults and explicit acknowledgement | FW-01, FW-02 | Host transition matrix; property/regression tests; IDF integration; no network route can bypass the coordinator |
+| FW-03 | P0 | IN PROGRESS | Device state-machine/runtime coordinator integrating config, diagnostics, Safety Core, telemetry freshness, latched faults and explicit acknowledgement | FW-01, FW-02 | Host transition matrix; ESP-IDF integration build; invalid config/reset/link loss leave output request OFF; no route bypasses the coordinator; exact-head CI |
 
 ## Remaining software work
 

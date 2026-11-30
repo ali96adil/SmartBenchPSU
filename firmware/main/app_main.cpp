@@ -1,5 +1,6 @@
 #include "smartbenchpsu/safety_core.hpp"
 #include "smartbenchpsu/nvs_config_store.hpp"
+#include "smartbenchpsu/device_runtime.hpp"
 
 #include "esp_log.h"
 #include "esp_task_wdt.h"
@@ -45,18 +46,19 @@ extern "C" void app_main() {
     config_result.storage_error = nvs_init_error;
   }
 
-  const auto limits = config_result.status ==
-                              smartbenchpsu::config::LoadStatus::Valid
-                          ? config_result.config.limits
-                          : smartbenchpsu::SafetyLimits{};
-  smartbenchpsu::SafetyCore policy(limits);
-  policy.startup(false, false, false);
+  const auto runtime_configuration =
+      config_result.status == smartbenchpsu::config::LoadStatus::Valid
+          ? config_result.config
+          : smartbenchpsu::config::DeviceConfig{};
+  smartbenchpsu::runtime::DeviceRuntime runtime(runtime_configuration);
+  runtime.boot({false, false, false});
+  const auto snapshot = runtime.snapshot();
 
   ESP_LOGW(kTag,
            "BOOT CHECK: target=ESP32-S3; board_profile=UNQUALIFIED; "
            "configuration=%s; config_store=%s; self_test=NOT_IMPLEMENTED; "
            "telemetry=UNAVAILABLE; peripheral_io=DISABLED",
-           policy.valid_configuration() ? "VALID" : "INVALID",
+           snapshot.configuration_valid ? "VALID" : "INVALID",
            ConfigStatusName(config_result.status));
   if (config_result.status ==
       smartbenchpsu::config::LoadStatus::StorageError) {
@@ -64,8 +66,8 @@ extern "C" void app_main() {
              esp_err_to_name(config_result.storage_error));
   }
 
-  if (policy.state() != smartbenchpsu::SafetyState::FaultLatched ||
-      policy.output_requested()) {
+  if (snapshot.state != smartbenchpsu::SafetyState::FaultLatched ||
+      snapshot.output_requested) {
     ESP_LOGE(kTag, "Safe boot invariant failed; aborting");
     ESP_ERROR_CHECK(ESP_FAIL);
   }
