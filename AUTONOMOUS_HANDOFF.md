@@ -2,17 +2,17 @@
 
 Updated: 2026-11-30 (Asia/Baghdad)
 
-## Current campaign status — FW-12 complete
+## Current campaign status — FW-08 policy / FW-09 parser
 
-- Repository ali96adil/SmartBenchPSU; branch codex/smartbenchpsu-autonomous-campaign; code-validated HEAD d87ddc73bb1db767e918466c5605473b36901f3f; base main at 463029f0f547efe6287c51946de8b4212de8d960. Draft PR #1 is open, unmerged and remains Draft.
-- FW-04 through FW-07 provisioning policy are committed and CI-validated. FW-12 packages the ESP32-S3 app binary only with a development notice, manifest and archive checksum. It omits bootloader/partition files and is not approved for flashing or recovery.
-- Exact-head workflows on d87ddc7: Software #46454513175, Browser E2E #46454513154, Firmware #46454513132 all PASS. Firmware job built with ESP-IDF v5.5.6, packaged and uploaded artifact #15395701854. Archive SHA256: be59cd7f2d01a998182143a39caeb52edeacf945346e27aa6f5415cdfcacdebb; 7-day retention through 2026-12-07. The manifest separates source PR head from the merge/build revision.
-- Local verification before environment loss: Python suite 58 tests PASS; strict C++17 suites for Safety Core, protocol/client, config, profile, runtime history, hardware services, provisioning and runtime PASS; Python compile, JS syntax, YAML parse and git diff --check PASS. GitHub Software CI and Browser E2E confirm these on the exact code head.
-- ESP-IDF v5.5.6 / ESP32-S3 fullclean build passed locally on the earlier FW-12 source state; the final local rebuild attempt was interrupted when the isolated Linux execution environment disconnected. Exact-head GitHub Firmware CI then completed the full build and artifact packaging successfully.
-- Current execution host was isolated Linux, not the user's Mac. The selected environment is now unavailable. No hardware was connected, measured or flashed.
-- Security blockers: actual Wi-Fi/BLE/AP, credential persistence, NVS encryption and mDNS remain disabled (SEC-01) because no per-device proof-key provisioning/recovery design is qualified. Hardware Control stays fail-closed; no guessed GPIO/polarity or UART transport.
-- Next task: FW-08 host-first REST/SSE authorization boundary design and tests. Keep network services inactive until SEC-01 is resolved; every future command must route through the Safety Core. Then proceed to FW-09 SCPI, FW-10 telemetry-only MQTT/HA, FW-11 signed OTA/recovery design, FW-13 test/security matrix, and ENG-01 review. Hardware-blocked qualification rows remain deferred.
-- Rollback: use normal revert commits only; continue on this branch and PR #1, do not force push or merge. At resumption, verify live branch head, PR and all exact-head CI again.
+- Repository ali96adil/SmartBenchPSU; branch codex/smartbenchpsu-autonomous-campaign; last exact code-tested HEAD 9eb388ac60704edc10975c5091c8aeeb84f438eb; base main at 463029f0f547efe6287c51946de8b4212de8d960. Draft PR #1 remains open, unmerged and Draft.
+- FW-08 host foundation adds fail-closed authorization, exact route allowlisting for telemetry/events and Runtime commands, a 4 KiB body cap, secure-session/device-identity/scope requirements, and typed decisions. No HTTP server or SSE transport starts; SEC-01 blocks actual credential and TLS integration.
+- FW-09 adds a bounded SCPI allowlist (identity/readback/status, setpoints, output on/off) with exact line length and numeric syntax checks. No raw DPS commands, serial transport, output execution or route to hardware exists; mutations are still typed for future Runtime routing.
+- Exact-head workflows on 9eb388a: Software #46457247457, Browser E2E #46457247329, Firmware #46457229542 all PASS. New ESP32-S3 build includes the API and SCPI policy components. Development artifact #15395653300 uploaded; ZIP SHA256 7895d7f59e1929c21f786520f34c5ccbd82418456a99c73c56bcf5f579cea89c, 7-day retention; app-only and not approved for flashing.
+- Python compile and 58 Python tests PASS; strict C++17 suite now includes authorization, route policy and SCPI parser. Exact-head Software CI ran all C++ and Python checks. Browser E2E PASS; ESP-IDF v5.5.6 build and package/upload PASS.
+- Local ESP-IDF fullclean retry was interrupted when the isolated Linux environment disconnected. Earlier local fullclean build passed for the FW-12 scaffold; exact-head GitHub Firmware CI verified the latest code. Current execution host was Linux, not user's Mac. No hardware was connected, measured or flashed.
+- Blockers: live Wi-Fi/BLE/AP, REST/SSE, mDNS, credential persistence and NVS encryption are disabled until SEC-01 per-device identity/key provisioning and recovery are qualified. HW-01..HW-08 remain physical gates. No guessed GPIO/polarity/UART mapping.
+- Next: bind SCPI typed commands to API authorization and DeviceRuntime with tests; then continue MQTT telemetry policy, OTA state/verification policy, CI security/static analysis and ENG-01. Do not enable services or output paths before their security and hardware gates.
+- Rollback: normal revert commits only. Stay on this branch and Draft PR #1; no force push or merge. On resumption verify live HEAD/PR/CI and execution environment first.
 ## Completed batch — FW-03 Device Runtime coordinator
 
 - Starting verified GitHub HEAD: `fa4aea8e4a81b32ed29c26a04995558ea8e52cf5`; code is committed on the same campaign branch as `cdda0e5` plus boot-result follow-up `d3197a1`. Draft PR #1 remains open and Draft.

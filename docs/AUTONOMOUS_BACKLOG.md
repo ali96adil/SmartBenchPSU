@@ -9,12 +9,12 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 - Repository: `ali96adil/SmartBenchPSU`
 - Branch: `codex/smartbenchpsu-autonomous-campaign`
 - Draft PR: #1, open and unmerged
-- Last code-validated GitHub HEAD: `d87ddc73bb1db767e918466c5605473b36901f3f`; FW-12 artifact packaging is committed and all three CI workflows passed
+- Last exact-head code validation: `9eb388ac60704edc10975c5091c8aeeb84f438eb`; FW-12 artifact packaging plus FW-08 policy and FW-09 parser are committed
 - Base: `main` at `463029f0f547efe6287c51946de8b4212de8d960`
 - Firmware: ESP-IDF v5.5.6, ESP32-S3 target
-- Exact-head CI on `d87ddc7`: Software #46454513175, Browser E2E #46454513154, Firmware #46454513132 all PASS.
-- Firmware artifact #15395701854 (smartbenchpsu-development-only-d87ddc73bb1db767e918466c5605473b36901f3f) uploaded successfully; GitHub archive digest SHA256 `be59cd7f2d01a998182143a39caeb52edeacf945346e27aa6f5415cdfcacdebb`; expires 2026-12-07. Manifest records PR head and build revision separately. This is app-only, development-only, not approved for flashing or recovery.
-- FW-04 through FW-07 policy and FW-12 packaging are implemented and CI-validated. BLE/AP transports remain blocked by SEC-01. No device was connected or flashed. The latest local clean-build retry was interrupted when the isolated Linux environment became unavailable; exact-head CI compiled, packaged and uploaded successfully.
+- Exact-head CI on `9eb388a`: Software #46457247457, Browser E2E #46457247329, Firmware #46457229542 all PASS.
+- Firmware artifact #15395653300 (smartbenchpsu-development-only-9eb388ac60704edc10975c5091c8aeeb84f438eb) uploaded successfully; archive SHA256 `7895d7f59e1929c21f786520f34c5ccbd82418456a99c73c56bcf5f579cea89c`; expires 2026-12-07. It contains the app binary only, is marked development-only, and is not approved for flashing or recovery. Manifest separates PR head from build revision.
+- FW-08 authorization/route policy and FW-09 SCPI parser pass host CI. Actual HTTP/SSE transport remains disabled pending SEC-01; parser has no serial or execution path. No device was connected or flashed. Local execution environment became unavailable; exact-head CI compiled, tested and packaged.
 
 ## Completed
 
@@ -38,20 +38,22 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 | FW-05 | P1 | DONE | Bounded telemetry model, fault records and diagnostic snapshot | Runtime retains 16 accepted samples and 16 typed fault events; oldest-first snapshot, rotation, acknowledgement, reset and timestamp validity tested. Python 56, strict C++ set, local ESP32-S3 build PASS. CI on `232e17e`: Software #46446559020, Browser E2E #46446558805, Firmware #46446558863 all PASS. History remains volatile and single-threaded; no network export or persistence. |
 | FW-06 | P1 | DONE | HAL interfaces for local controls, fan/thermal sensors, ATX standby and PS_ON, without board mappings or active GPIO drivers | FW-04; board manuals and physical qualification block activation | Mock tests pass; default services return `Unsupported` without I/O; exact-head CI on `2495dd0`: Software #46449000410, Browser E2E #46449000243, Firmware #46449000660 PASS. No pin, threshold, polarity or concrete driver; every capability needs separate evidence. |
 | FW-07-POLICY | P1 | DONE | Fail-closed policy for secure BLE or fallback Setup AP provisioning | FW-02, FW-03 | CI on `db4d82c`: Software #46450637029, Browser E2E #46450636802, Firmware #46450636977 PASS. Requires local authorization, per-device secure material, encrypted credential-store readiness and output-off; Setup AP only when saved Wi-Fi is unusable; bounded session and authenticated completion. No credentials are stored by the policy. |
+| FW-08-AUTH | P1 | DONE | Fail-closed API authorization and exact REST/SSE route policy | FW-03, FW-05 | CI on `9eb388a`: strict C++17 tests deny inactive/unauthenticated/insecure/unverified/oversized requests and unknown paths/methods; telemetry/events are read-only and every mutation only returns RouteThroughDeviceRuntime. No HTTP server, credentials or network I/O. |
+| FW-09-PARSER | P2 | DONE | Bounded SCPI command parser for a narrow documented subset | FW-08-AUTH | CI on `9eb388a`: strict C++17 tests cover exact allowlist, line length/terminators, decimal bounds, unsupported/raw/compound commands. Typed output is not executed and no UART is present. |
 | FW-12 | P2 | DONE | Development-only ESP32-S3 app artifact packaging with separate source/build provenance and SHA256 | Stable pinned firmware build and explicit no-flash labeling | Exact-head CI on `d87ddc7`: Software #46454513175, Browser E2E #46454513154, Firmware #46454513132 all PASS. Artifact #15395701854 uploaded with 7-day retention, manifest and checksum; app binary only, `flash_approved: false`; package tests included in the 58-test suite. No hardware/recovery qualification. |
 
 ## Active task
 
 | ID | Priority | State | Task | Dependencies | Acceptance checks |
 | --- | --- | --- | --- | --- | --- |
-| FW-08 | P1 | NEXT | Device REST API and SSE telemetry, plus embedded PWA assets behind a fail-closed authentication boundary | FW-03, FW-05, FW-07, SEC-01 design review | Host/API tests; bounded inputs; no unauthenticated command path; all commands route through Safety Core; transport remains disabled until secure identity/storage is qualified |
+| FW-09-ROUTE | P2 | IN PROGRESS | Bind allowlisted SCPI parser outputs to the same API authorization and Device Runtime route | FW-08 host policies | Typed command mapping tests; every mutation routes through Runtime; invalid input never produces a command; no UART or direct execution |
 
 ## Remaining software work
 
 | ID | Priority | State | Task | Dependencies | Acceptance checks |
 | --- | --- | --- | --- | --- | --- |
-| FW-08 | P1 | NEXT | Device REST API and WebSocket/SSE telemetry, plus embedded PWA assets | FW-03, FW-05, FW-07 | Host/API tests; authentication and input limits; all commands pass Safety Core; network-loss never enables output |
-| FW-09 | P2 | TODO | Device SCPI subset behind the same authenticated command service and state machine | FW-08 | Parser fuzz/bounds tests, command allowlist, safety authorization tests; no raw or unverified DPS commands |
+| FW-08-TRANSPORT | P1 | BLOCKED | ESP-IDF REST/SSE server and embedded PWA integration | Host authorization/route policies are implemented; SEC-01 blocks live credentials, secure transport and identity | Implement only after per-device auth and encrypted storage are qualified; test request bounds, auth, Safety Core routing and disconnect output-off. Until then, no network server is started. |
+| FW-09 | P2 | IN PROGRESS | Integrate host-only bounded SCPI parser with authenticated command policy and Device Runtime routing | FW-08 policy | Parser allowlist, line/number bounds and hostile-input tests pass; next test typed command-to-auth/runtime mapping. No serial transport, DPS raw commands or direct execution. |
 | FW-10 | P2 | TODO | MQTT/Home Assistant discovery, availability and telemetry only by default | FW-05, FW-07 | Host payload tests, TLS/auth config, last-will/offline behavior, no control topics by default |
 | FW-11 | P2 | TODO | Signed OTA update, rollback health gate and recovery metadata | FW-02, FW-03, exact flash/partition/recovery layout review | Host/update-state tests; invalid signatures rejected; reset/output-off invariants; CI build only until hardware identity/recovery is qualified |
 | FW-13 | P2 | TODO | Automated device-runtime tests and CI matrix for host policy, pinned ESP-IDF build, static analysis, artifact checks and security scans | FW-01 through FW-12 as available | Reproducible CI on exact PR HEAD; no generated artifact silently treated as qualified |
