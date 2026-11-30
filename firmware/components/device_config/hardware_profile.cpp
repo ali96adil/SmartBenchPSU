@@ -32,7 +32,13 @@ bool any_capability(const HardwareCapabilities& capabilities) {
 
 bool any_evidence(const HardwareProfile& profile) {
   return profile.isolation_verified || profile.independent_cutoff_verified ||
-         profile.independent_ovp_verified;
+         profile.independent_ovp_verified || profile.ps_on_polarity_verified ||
+         profile.ps_on_reset_inactive_verified ||
+         profile.dps_uart_electrical_verified ||
+         profile.dps_readonly_protocol_verified ||
+         profile.output_control_path_verified ||
+         profile.fan_control_path_verified || profile.local_controls_verified ||
+         profile.thermal_sensor_verified;
 }
 
 }  // namespace
@@ -61,7 +67,9 @@ bool valid(const HardwareProfile& profile) {
 bool can_read_dps_uart(const HardwareProfile& profile) {
   return valid(profile) &&
          profile.qualification == ProfileQualification::PhysicallyQualified &&
-         profile.capabilities.dps_uart_read_only && profile.isolation_verified;
+         profile.capabilities.dps_uart_read_only && profile.isolation_verified &&
+         profile.dps_uart_electrical_verified &&
+         profile.dps_readonly_protocol_verified;
 }
 
 bool can_control_output(const HardwareProfile& profile) {
@@ -69,31 +77,36 @@ bool can_control_output(const HardwareProfile& profile) {
          profile.qualification == ProfileQualification::PhysicallyQualified &&
          profile.capabilities.physical_output_control &&
          profile.isolation_verified && profile.independent_cutoff_verified &&
-         profile.independent_ovp_verified;
+         profile.independent_ovp_verified &&
+         profile.output_control_path_verified;
 }
 
 bool can_control_ps_on(const HardwareProfile& profile) {
   return valid(profile) &&
          profile.qualification == ProfileQualification::PhysicallyQualified &&
-         profile.capabilities.ps_on_control && profile.isolation_verified;
+         profile.capabilities.ps_on_control && profile.isolation_verified &&
+         profile.ps_on_polarity_verified &&
+         profile.ps_on_reset_inactive_verified;
 }
 
 bool can_control_fan(const HardwareProfile& profile) {
   return valid(profile) &&
          profile.qualification == ProfileQualification::PhysicallyQualified &&
-         profile.capabilities.fan_control && profile.isolation_verified;
+         profile.capabilities.fan_control && profile.isolation_verified &&
+         profile.fan_control_path_verified;
 }
 
 bool can_read_local_controls(const HardwareProfile& profile) {
   return valid(profile) &&
          profile.qualification == ProfileQualification::PhysicallyQualified &&
-         profile.capabilities.local_controls;
+         profile.capabilities.local_controls && profile.local_controls_verified;
 }
 
 bool can_monitor_thermal(const HardwareProfile& profile) {
   return valid(profile) &&
          profile.qualification == ProfileQualification::PhysicallyQualified &&
-         profile.capabilities.thermal_monitoring;
+         profile.capabilities.thermal_monitoring &&
+         profile.thermal_sensor_verified;
 }
 
 }  // namespace smartbenchpsu::config

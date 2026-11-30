@@ -60,6 +60,11 @@ config::HardwareProfile QualifiedFixture() {
   profile.capabilities.fan_control = true;
   profile.capabilities.ps_on_control = true;
   profile.isolation_verified = true;
+  profile.ps_on_polarity_verified = true;
+  profile.ps_on_reset_inactive_verified = true;
+  profile.fan_control_path_verified = true;
+  profile.local_controls_verified = true;
+  profile.thermal_sensor_verified = true;
   return profile;
 }
 
@@ -115,6 +120,18 @@ int main() {
   unqualified.qualification = config::ProfileQualification::Unqualified;
   GuardedBoardServices invalid_profile(unqualified, mock);
   CHECK(invalid_profile.request_atx_power(AtxPowerRequest::Run) ==
+        ServiceResult::Unsupported);
+  CHECK(mock.calls == 5);
+
+  auto missing_reset_proof = profile;
+  missing_reset_proof.ps_on_reset_inactive_verified = false;
+  GuardedBoardServices unproven_ps_on(missing_reset_proof, mock);
+  CHECK(unproven_ps_on.request_atx_power(AtxPowerRequest::Run) ==
+        ServiceResult::Unsupported);
+  auto missing_fan_proof = profile;
+  missing_fan_proof.fan_control_path_verified = false;
+  GuardedBoardServices unproven_fan(missing_fan_proof, mock);
+  CHECK(unproven_fan.request_fan(FanRequest::Run) ==
         ServiceResult::Unsupported);
   CHECK(mock.calls == 5);
 

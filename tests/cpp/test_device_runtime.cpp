@@ -35,6 +35,7 @@ config::HardwareProfile TestProfile() {
   profile.isolation_verified = true;
   profile.independent_cutoff_verified = true;
   profile.independent_ovp_verified = true;
+  profile.output_control_path_verified = true;
   return profile;
 }
 

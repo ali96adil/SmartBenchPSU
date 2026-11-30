@@ -9,12 +9,12 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 - Repository: `ali96adil/SmartBenchPSU`
 - Branch: `codex/smartbenchpsu-autonomous-campaign`
 - Draft PR: #1, open and unmerged
-- Current verified GitHub HEAD: `232e17e6a3074b9baad0e5fc89ed40a0fd7988c9`; FW-05 is committed and all three workflows passed
+- Current verified GitHub HEAD: `7c9913fa9fa5c730651f58eb268bddd02e5cf466`; initial FW-06 interface batch is committed and all three workflows passed; evidence-gate hardening is in the local follow-up
 - Base: `main` at `463029f0f547efe6287c51946de8b4212de8d960`
 - Firmware: ESP-IDF v5.5.6, ESP32-S3 target
-- Latest local firmware build (FW-05 worktree, not committed): ESP-IDF v5.5.6 build on this Linux execution host; image `0x346d0`, 80% of default 1 MiB app partition free. SHA256 `c84e2beb745da84bc0c767940d44369c50759e2dd36ee93a29a56ceeff1c13f8`. Development evidence only, not a flash approval.
-- Last verified CI on `f470966`: Software #46442715503, Browser E2E #46442715366, Firmware #46442715382 all PASS.
-- FW-04 and FW-05 are implemented and CI-validated. FW-06 hardware-service abstractions are in progress locally. No device has been connected or flashed.
+- Latest local firmware build (FW-06 worktree, not committed): ESP-IDF v5.5.6 build on this Linux execution host; image `0x34700`, 80% of default 1 MiB app partition free. SHA256 `fb433fc4a8833eaf60813e54b63a1a22e554741cf75b08a9b7868fbc1e0e07cf`. Development evidence only, not a flash approval.
+- Last verified CI on `7c9913f`: Software #46447885415, Browser E2E #46447885240, Firmware #46447885363 all PASS. Evidence-gate follow-up remains local pending exact-head CI.
+- FW-04 and FW-05 are implemented and CI-validated. FW-06 hardware-service abstractions are implemented; profile-evidence hardening is in progress locally. No device has been connected or flashed.
 
 ## Completed
 
@@ -41,7 +41,7 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 
 | ID | Priority | State | Task | Dependencies | Acceptance checks |
 | --- | --- | --- | --- | --- | --- |
-| FW-06 | P1 | IN PROGRESS | HAL interfaces for local controls, fan/thermal sensors, ATX standby and PS_ON, without board mappings or active GPIO drivers | FW-04; board manuals and physical qualification block activation | Mock tests; all outputs inactive by default; build; no invented polarity or thresholds |
+| FW-06 | P1 | IN PROGRESS | HAL interfaces for local controls, fan/thermal sensors, ATX standby and PS_ON, without board mappings or active GPIO drivers | FW-04; board manuals and physical qualification block activation | Mock tests; all outputs inactive by default; build; no invented polarity or thresholds; each service requires dedicated profile evidence |
 
 ## Remaining software work
 

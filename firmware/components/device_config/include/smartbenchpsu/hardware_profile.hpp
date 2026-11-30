@@ -35,6 +35,14 @@ struct HardwareProfile {
   bool isolation_verified{false};
   bool independent_cutoff_verified{false};
   bool independent_ovp_verified{false};
+  bool ps_on_polarity_verified{false};
+  bool ps_on_reset_inactive_verified{false};
+  bool dps_uart_electrical_verified{false};
+  bool dps_readonly_protocol_verified{false};
+  bool output_control_path_verified{false};
+  bool fan_control_path_verified{false};
+  bool local_controls_verified{false};
+  bool thermal_sensor_verified{false};
 };
 
 bool valid(const HardwareProfile& profile);

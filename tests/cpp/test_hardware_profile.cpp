@@ -38,6 +38,14 @@ HardwareProfile Fixture() {
   profile.isolation_verified = true;
   profile.independent_cutoff_verified = true;
   profile.independent_ovp_verified = true;
+  profile.ps_on_polarity_verified = true;
+  profile.ps_on_reset_inactive_verified = true;
+  profile.dps_uart_electrical_verified = true;
+  profile.dps_readonly_protocol_verified = true;
+  profile.output_control_path_verified = true;
+  profile.fan_control_path_verified = true;
+  profile.local_controls_verified = true;
+  profile.thermal_sensor_verified = true;
   return profile;
 }
 
@@ -61,6 +69,28 @@ int main() {
   CHECK(can_control_fan(profile));
   CHECK(can_read_local_controls(profile));
   CHECK(can_monitor_thermal(profile));
+
+  auto missing_ps_on_polarity = profile;
+  missing_ps_on_polarity.ps_on_polarity_verified = false;
+  CHECK(!can_control_ps_on(missing_ps_on_polarity));
+  auto missing_reset_state = profile;
+  missing_reset_state.ps_on_reset_inactive_verified = false;
+  CHECK(!can_control_ps_on(missing_reset_state));
+  auto missing_fan_evidence = profile;
+  missing_fan_evidence.fan_control_path_verified = false;
+  CHECK(!can_control_fan(missing_fan_evidence));
+  auto missing_local_evidence = profile;
+  missing_local_evidence.local_controls_verified = false;
+  CHECK(!can_read_local_controls(missing_local_evidence));
+  auto missing_sensor_evidence = profile;
+  missing_sensor_evidence.thermal_sensor_verified = false;
+  CHECK(!can_monitor_thermal(missing_sensor_evidence));
+  auto missing_uart_evidence = profile;
+  missing_uart_evidence.dps_readonly_protocol_verified = false;
+  CHECK(!can_read_dps_uart(missing_uart_evidence));
+  auto missing_output_path = profile;
+  missing_output_path.output_control_path_verified = false;
+  CHECK(!can_control_output(missing_output_path));
 
   auto missing_cutoff = profile;
   missing_cutoff.independent_cutoff_verified = false;
