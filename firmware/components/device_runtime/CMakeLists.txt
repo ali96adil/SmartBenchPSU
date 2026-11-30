@@ -1,5 +1,5 @@
 idf_component_register(
-    SRCS "api_route_policy.cpp" "authorization_policy.cpp" "device_runtime.cpp" "hardware_services.cpp" "provisioning_policy.cpp" "runtime_history.cpp"
+    SRCS "api_route_policy.cpp" "scpi_parser.cpp" "authorization_policy.cpp" "device_runtime.cpp" "hardware_services.cpp" "provisioning_policy.cpp" "runtime_history.cpp"
     INCLUDE_DIRS "include"
     REQUIRES device_config safety_core
 )
