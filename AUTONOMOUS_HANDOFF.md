@@ -2,25 +2,32 @@
 
 Updated: 2026-11-30 (Asia/Baghdad)
 
-## Current campaign status — all unblocked host work validated
+## Current campaign status
 
-- Repository `ali96adil/SmartBenchPSU`; branch `codex/smartbenchpsu-autonomous-campaign`; Draft PR #1 remains open and unmerged; base `main` at `463029f0f547efe6287c51946de8b4212de8d960`.
-- Exact validated code HEAD `5a2108b3143e31a12ababea742eb56ea64c40f64`; PR tip is documentation-only follow-up.
-- Exact-head CI all pass: Software #46466105128, Browser E2E #46466105115, ESP-IDF v5.5.6 ESP32-S3 build/package/upload #46466105147.
-- Latest artifact #15400718794; archive SHA256 `76d78df85ead1fedc2bc7f8cadf3af43c869f19cc644b11c6df187708a0ad00d`; expires 2026-12-07. It is an app-only development artifact, `flash_approved: false`, and not approved to flash/recover.
-- Feature matrix and requirements coverage audit now separate simulator functionality, host-only policy code, firmware safe-start, absent network transports, and hardware-blocked functions.
-- Runtime is single-threaded; future inputs must pass through one owner task/queue. Current host stress test validates caller-side serialization only.
-- Remaining network services (BLE/Setup AP, REST/SSE, mDNS, MQTT broker and SCPI transport) are blocked by SEC-01. UART, local controls, emergency cutoff, ATX/PS_ON, fan/thermal and OTA integration remain blocked by hardware identity/recovery gates.
-- The requested ESP-IDF install/build on the user's Mac remains blocked because no local execution environment is attached. GitHub CI provides the current target build evidence.
-- No hardware was connected, measured or flashed.
+- Repository: `ali96adil/SmartBenchPSU`; branch: `codex/smartbenchpsu-autonomous-campaign`; Draft PR #1 remains open and unmerged; base `main` is `463029f0f547efe6287c51946de8b4212de8d960`.
+- Exact live PR head: `e0cbb6c1b416925606ca34a68ae04e8babb3ea88`. Its code-bearing parent `5a2108b3143e31a12ababea742eb56ea64c40f64` contains the latest firmware/software changes; `e0cbb6c` is documentation-only and closes the requirements coverage audit.
+- Exact PR-head CI: Software #46467310883 PASS; Browser E2E #46467310843 PASS; ESP-IDF v5.5.6 ESP32-S3 build/package/upload #46467310963 PASS.
+- Latest development artifact #15402765631, `smartbenchpsu-development-only-e0cbb6c1b416925606ca34a68ae04e8babb3ea88`; GitHub ZIP archive SHA256 `ac690e449fa13b6f52fcbe214837a7630f85f25f80543b6391087c1f93c9a15b`; expires 2026-12-07 16:57 UTC. App-only, `flash_approved: false`, not approved for flashing or recovery. This archive digest is not the inner app-image digest.
+- Software CI covers Python/C++ host tests, ASan/UBSan parser/policy corpora, GCC analyzer, immutable GitHub Action pin enforcement, externally serialized runtime stress and package provenance/determinism tests.
+- No hardware was connected, measured or flashed. The app still starts fail-closed with no physical peripheral drivers or network transports.
+- Mac-local ESP-IDF setup is still blocked. A fresh shell attempt returned “No usable execution environment is available”; no install or local build command ran in this session. GitHub Firmware CI is the current firmware build evidence, not proof of a local Mac build.
 
 ## Current continuation point
 
-- **Completed:** host-testable and CI-available tasks in the current backlog; exact development artifact generated.
-- **Next gated software task:** FW-14 mDNS only after authenticated network transport is implemented; no service is advertised now. FW-13 RTOS owner queue follows when real concurrent ingress exists.
-- **Environmental blocker:** attach the Mac execution environment to perform the documented local ESP-IDF v5.5.6 installation/build. No board or flash commands are part of that work.
-- **Hardware/security gates:** SEC-01 and HW-01..HW-08 remain explicit. Do not infer pinout, polarity, rating, isolation or recovery.
-- **Rollback:** normal follow-up commits only; no force push or merge.
+- Host-testable and CI-available work in the backlog is complete for the current safe, hardware-independent boundaries. All network integration remains blocked by SEC-01; physical interfaces and OTA integration remain blocked by HW-01..HW-07.
+- Next campaign action: attach a local Mac execution environment, then install/pin ESP-IDF v5.5.6 and the ESP32-S3 tools using `docs/FIRMWARE_DEVELOPMENT.md`; run `idf.py --version` and `idf.py build` only. Do not connect a board and do not run flash, monitor, or erase commands.
+- After local build verification, recheck live branch/PR/CI and select the next independently unblocked software task. Do not implement REST/SSE, BLE/AP, mDNS, MQTT transport, SCPI dispatch, or OTA writer until the security and hardware gates in `docs/AUTONOMOUS_BACKLOG.md` are resolved.
+- Keep PR #1 Draft and unmerged; use normal commits only. No force push.
+- Restart from the live branch tip, then read `AGENTS.md`, this file, and `docs/AUTONOMOUS_BACKLOG.md`; never trust a stale HEAD in a previous report.
+
+## Session refresh — exact PR head `e0cbb6c`
+
+- Revalidated PR #1 as open, Draft, unmerged, and mergeable. The branch remains `codex/smartbenchpsu-autonomous-campaign`.
+- Exact-head workflow runs: Software #46467310883, Browser E2E #46467310843, Firmware #46467310963; all completed successfully.
+- Confirmed artifact #15402765631 is available and matches workflow head `e0cbb6c1b416925606ca34a68ae04e8babb3ea88`. Its GitHub archive digest is `sha256:ac690e449fa13b6f52fcbe214837a7630f85f25f80543b6391087c1f93c9a15b`; it expires 2026-12-07 16:57 UTC. Package policy marks it app-only and not flash-approved.
+- Attempted to start a shell to inspect/install locally. The execution service rejected the request because no usable environment is attached. Thus the Mac itself was not accessed; ESP-IDF was neither installed nor locally built in this session.
+- Refreshed `docs/AUTONOMOUS_BACKLOG.md` with this live head, CI, artifact and local-environment blocker.
+- No source code changed in this refresh; no hardware was connected, measured, or flashed.
 
 ## Completed batch — FW-03 Device Runtime coordinator
 
