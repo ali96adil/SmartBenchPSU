@@ -9,12 +9,12 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 - Repository: `ali96adil/SmartBenchPSU`
 - Branch: `codex/smartbenchpsu-autonomous-campaign`
 - Draft PR: #1, open and unmerged
-- Last exact-head code validation: `d02998ea62471c87a43cc2a2ab58dc62c49cc90a`; FW-12 packaging, FW-08/09 host policies, FW-11 OTA policy and FW-13 sanitizer/analyzer checks are committed
+- Current branch HEAD: `135f42e2af159934bbd8c384663cfb386167a36f`; latest code change is MQTT topic allowlist plus sanitizer/analyzer coverage. Software and Browser CI passed on this exact head; Firmware CI is running.
 - Base: `main` at `463029f0f547efe6287c51946de8b4212de8d960`
 - Firmware: ESP-IDF v5.5.6, ESP32-S3 target
-- Exact-head CI on `d02998e`: Software #46459918290, Browser E2E #46459918175, Firmware #46459918143 all PASS. Software CI includes all host C++/Python tests, ASan/UBSan and GCC analyzer; Firmware CI builds ESP32-S3 with ESP-IDF v5.5.6, packages and uploads the app-only artifact.
+- CI on current head `135f42e`: Software #46461886993 PASS (includes Python/C++ tests, ASan/UBSan on MQTT and API/update policies, GCC analyzer); Browser E2E #46461886586 PASS; Firmware #46461886543 is in progress. The prior Firmware run on `c796618` passed, but preceded the MQTT allowlist follow-up.
 - Artifact #15399030573 (smartbenchpsu-development-only-d02998ea62471c87a43cc2a2ab58dc62c49cc90a) uploaded; SHA256 `6d4e42081b004ff96509045b35a25a5c434bd49f3be9e50ed4ee45c5d6363b05`; expires 2026-12-07. Development-only, not approved for flashing or recovery.
-- FW-08/09 host policy, FW-11 OTA trial/rollback policy and FW-13 sanitizer/static-analysis CI are validated. Live network, credential, cryptographic update and physical paths remain blocked. No device was connected, measured or flashed. The isolated Linux environment became unavailable; local Mac validation remains outstanding.
+- FW-10 telemetry/availability/discovery topic policy is implemented; publish is constrained to exact per-device telemetry, availability, and HA discovery topics, and all subscriptions are denied. ENG-01 source threat review is recorded with explicit blocking gaps. Live network, credentials, cryptographic update and physical paths remain blocked. No device was connected, measured or flashed. The execution environment is unavailable, so the requested Mac-local ESP-IDF setup remains unverified.
 
 ## Completed
 
@@ -41,13 +41,15 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 | FW-08-AUTH | P1 | DONE | Fail-closed API authorization and exact REST/SSE route policy | FW-03, FW-05 | CI on `9eb388a`: strict C++17 tests deny inactive/unauthenticated/insecure/unverified/oversized requests and unknown paths/methods; telemetry/events are read-only and every mutation only returns RouteThroughDeviceRuntime. No HTTP server, credentials or network I/O. |
 | FW-09-PARSER | P2 | DONE | Bounded SCPI parser plus authorization mapping to API policy | FW-08-AUTH | CI on `9e146b9`: exact allowlist, line/decimal bounds, unsupported/raw/compound denial; read-only commands map to telemetry authorization, mutations route to Device Runtime, anonymous output-enable denied. No UART or execution. |
 | FW-11-POLICY | P2 | DONE | Host-only OTA candidate and trial/rollback state policy | FW-02, FW-03 | CI on `d02998e` runs OTA state tests and builds the component. Rejects absent signature/digest/target/version/layout/recovery/output-off evidence; failed trial health or watchdog produces RollbackRequired. No cryptographic verifier, partition writer, reboot or output operation; HW-07 remains BLOCKED. |
-| FW-12 | P2 | DONE | Development-only ESP32-S3 app artifact packaging with separate source/build provenance and SHA256 | Stable pinned firmware build and explicit no-flash labeling | Exact-head CI on `d02998e`: Software #46459918290, Browser E2E #46459918175, Firmware #46459918143 PASS. Artifact #15399030573 uploaded with 7-day retention; SHA256 `6d4e42081b004ff96509045b35a25a5c434bd49f3be9e50ed4ee45c5d6363b05`; app binary only, manifest `flash_approved: false`. No hardware/recovery qualification. |
+| FW-12 | P2 | DONE | Development-only ESP32-S3 app artifact packaging with separate source/build provenance and SHA256 | Stable pinned firmware build and explicit no-flash labeling | CI on `d02998e`: Software #46459918290, Browser E2E #46459918175, Firmware #46459918143 PASS. Artifact #15399030573 uploaded with 7-day retention; SHA256 `6d4e42081b004ff96509045b35a25a5c434bd49f3be9e50ed4ee45c5d6363b05`; app binary only, manifest `flash_approved: false`. No hardware/recovery qualification; newer artifact waits on latest firmware CI. |
+| FW-10-MQTT-POLICY | P2 | VERIFYING | Exact telemetry, availability and Home Assistant discovery topic policy; every MQTT subscription is denied | FW-05, FW-08-AUTH; SEC-01 blocks broker transport | C++ host tests, ASan/UBSan, GCC analyzer and Browser CI pass on `135f42e`; exact-head ESP32-S3 build #46461886543 pending. No broker/payload/credential transport. |
+| ENG-01 | P1 | REVIEWED WITH GAPS | Source threat review for auth, provisioning, MQTT, SCPI/API, OTA, NVS/logging and CI artifacts | FW-07 through FW-11 policy sources | Findings recorded in `docs/THREAT_MODEL.md`; all network, cryptographic OTA and credential-storage implementations remain release blockers. Re-review required after integrations. |
 
 ## Active task
 
 | ID | Priority | State | Task | Dependencies | Acceptance checks |
 | --- | --- | --- | --- | --- | --- |
-| FW-10-MQTT-POLICY | P2 | NEXT | Extend telemetry-only Home Assistant discovery and offline availability policy for device-side integration | FW-05, FW-08-AUTH, SEC-01 | Host payload/topic allowlist tests; no control topics; no broker/credential transport until SEC-01 is qualified |
+| FW-10-MQTT-POLICY | P2 | VERIFYING | Exact telemetry/availability/discovery topic allowlist, deny all subscriptions, and harden CI checks | FW-05, FW-08-AUTH; SEC-01 blocks live broker | Host topic tests, sanitizer and analyzer; exact-head firmware build pending on `135f42e` |
 
 ## Remaining software work
 
@@ -55,10 +57,10 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 | --- | --- | --- | --- | --- | --- |
 | FW-08-TRANSPORT | P1 | BLOCKED | ESP-IDF REST/SSE server and embedded PWA integration | Host authorization/route policies are implemented; SEC-01 blocks live credentials, secure transport and identity | Implement only after per-device auth and encrypted storage are qualified; test request bounds, auth, Safety Core routing and disconnect output-off. Until then, no network server is started. |
 | FW-09-DISPATCH | P2 | BLOCKED | Wire SCPI command service into ESP-IDF transport | FW-08-TRANSPORT and SEC-01 | Parser and auth mapping are host-tested. Enable only after authenticated network service and hardware-safe command routing exist; no serial DPS raw path. |
-| FW-10 | P2 | TODO | MQTT/Home Assistant discovery, availability and telemetry only by default | FW-05, FW-07 | Host payload tests, TLS/auth config, last-will/offline behavior, no control topics by default |
+| FW-10-TRANSPORT | P2 | BLOCKED | MQTT broker connection, TLS identity, credentials, payload schema, rate/retain policy and offline Last Will integration | FW-10-MQTT-POLICY; SEC-01 | Implement only after per-device credentials/encrypted NVS are qualified; verify broker loss/recovery never enables output; no command subscriptions |
 | FW-11-INTEGRATION | P2 | BLOCKED | Cryptographic OTA verifier, partition staging and device rollback integration | FW-11-POLICY; HW-07 | Requires selected public-key/recovery process, qualified partition geometry and exact board/flash evidence. Do not write, reboot or flash in this campaign. |
 | FW-13 | P2 | TODO | Automated device-runtime tests and CI matrix for host policy, pinned ESP-IDF build, static analysis, artifact checks and security scans | FW-01 through FW-12 as available | Reproducible CI on exact PR HEAD; no generated artifact silently treated as qualified |
-| ENG-01 | P1 | TODO | Complete software security review and threat model for credentials, setup AP, API auth, OTA keys, telemetry/log privacy and remote control | FW-07 through FW-11 design | Review checklist with tests and mitigations; no production-ready claim |
+| ENG-01-FOLLOWUP | P1 | BLOCKED | Re-review after real auth/session, provisioning, MQTT transport and signed OTA integrations | SEC-01 and transport implementation | Resolve source-review gaps and rerun security tests; current review is not a penetration test or production approval |
 
 ## Hardware-blocked items
 
