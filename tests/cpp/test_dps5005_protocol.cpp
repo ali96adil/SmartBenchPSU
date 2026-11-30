@@ -151,7 +151,7 @@ int main() {
     const std::size_t length = sample % (bytes.size() + 1U);
     const auto fuzzed = DecodeStatusResponse(bytes.data(), length, 1U);
     CHECK(static_cast<unsigned int>(fuzzed.status) <=
-          static_cast<unsigned int>(DecodeStatus::kInvalidArgument));
+          static_cast<unsigned int>(DecodeStatus::kUnsupportedModel));
   }
   std::cout << "DPS5005 host protocol checks PASS" << std::endl;
   return 0;
