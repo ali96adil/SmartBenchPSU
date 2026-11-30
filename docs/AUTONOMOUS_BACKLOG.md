@@ -9,12 +9,12 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 - Repository: `ali96adil/SmartBenchPSU`
 - Branch: `codex/smartbenchpsu-autonomous-campaign`
 - Draft PR: #1, open and unmerged
-- Latest exact code HEAD: `5a2108b3143e31a12ababea742eb56ea64c40f64`; Software, Browser E2E and ESP-IDF build/package/upload all pass.
+- Latest exact PR HEAD: `e0cbb6c1b416925606ca34a68ae04e8babb3ea88` (documentation-only after code head `5a2108b3143e31a12ababea742eb56ea64c40f64`); Software CI, Browser E2E and ESP-IDF build/package/upload all pass on the exact PR HEAD.
 - Base: `main` at `463029f0f547efe6287c51946de8b4212de8d960`
 - Firmware: ESP-IDF v5.5.6, ESP32-S3 target
-- On code head `5a2108b`: Software #46466105128 PASS (Python/C++ tests, MQTT/SCPI/Modbus ASan/UBSan, GCC analyzer, immutable-action pin checker, serialized runtime stress and artifact tests); Browser E2E #46466105115 PASS; ESP-IDF Firmware #46466105147 PASS.
-- Latest artifact #15400718794 (`smartbenchpsu-development-only-5a2108b3143e31a12ababea742eb56ea64c40f64`); archive SHA256 `76d78df85ead1fedc2bc7f8cadf3af43c869f19cc644b11c6df187708a0ad00d`; expires 2026-12-07. App-only, development-only, not approved for flashing or recovery.
-- FW-10 telemetry/availability/discovery topic policy is implemented; publish is constrained to exact per-device telemetry, availability, and HA discovery topics, and all subscriptions are denied. ENG-01 source threat review is recorded with explicit blocking gaps. Live network, credentials, cryptographic update and physical paths remain blocked. No device was connected, measured or flashed. The execution environment is unavailable, so the requested Mac-local ESP-IDF setup remains unverified.
+- On exact PR head `e0cbb6c`: Software CI #46467310883 PASS; Browser E2E #46467310843 PASS; ESP-IDF Firmware #46467310963 PASS. The validated code-bearing head `5a2108b` is the parent; `e0cbb6c` closes the requirements coverage docs.
+- Latest artifact #15402765631 (`smartbenchpsu-development-only-e0cbb6c1b416925606ca34a68ae04e8babb3ea88`); GitHub archive SHA256 `ac690e449fa13b6f52fcbe214837a7630f85f25f80543b6391087c1f93c9a15b`; expires 2026-12-07 16:57 UTC. App-only, development-only, `flash_approved: false`, not approved for flashing or recovery. Archive digest is not the inner app image digest.
+- FW-10 telemetry/availability/discovery topic policy is implemented; publish is constrained to exact per-device telemetry, availability, and HA discovery topics, and all subscriptions are denied. ENG-01 source threat review is recorded with explicit blocking gaps. Live network, credentials, cryptographic update and physical paths remain blocked. No device was connected, measured or flashed. The execution environment is unavailable: a fresh shell attempt returned “No usable execution environment is available.” No Mac-local setup command ran; follow `docs/FIRMWARE_DEVELOPMENT.md` after a Mac executor is attached.
 
 ## Completed
 
