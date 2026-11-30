@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 WORKFLOW_DIR = Path(__file__).resolve().parents[2] / ".github" / "workflows"
-USES_LINE = re.compile(r"^\\s*uses:\\s*([^\\s#]+)")
+USES_LINE = re.compile(r"^\s*uses:\s*([^\s#]+)")
 COMMIT_SHA = re.compile(r"[0-9a-f]{40}")
 
 
@@ -44,7 +44,7 @@ def check_workflows() -> list[str]:
 def main() -> int:
     failures = check_workflows()
     if failures:
-        print("\\n".join(failures), file=sys.stderr)
+        print("\n".join(failures), file=sys.stderr)
         return 1
     print(f"Immutable action pins verified in {WORKFLOW_DIR}")
     return 0
