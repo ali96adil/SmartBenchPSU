@@ -48,6 +48,8 @@ jobs:
         run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/device_runtime/include firmware/components/device_runtime/authorization_policy.cpp firmware/components/device_runtime/api_route_policy.cpp tests/cpp/test_api_route_policy.cpp -o /tmp/smartbenchpsu-api-routes-test && /tmp/smartbenchpsu-api-routes-test
       - name: Build and run provisioning policy tests
         run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/device_runtime/include firmware/components/device_runtime/provisioning_policy.cpp tests/cpp/test_provisioning_policy.cpp -o /tmp/smartbenchpsu-provisioning-test && /tmp/smartbenchpsu-provisioning-test
+      - name: Build and run telemetry-only MQTT topic policy tests
+        run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/device_runtime/include firmware/components/device_runtime/mqtt_policy.cpp tests/cpp/test_mqtt_policy.cpp -o /tmp/smartbenchpsu-mqtt-policy-test && /tmp/smartbenchpsu-mqtt-policy-test
       - name: Build and run OTA policy state-machine tests
         run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/device_runtime/include firmware/components/device_runtime/ota_policy.cpp tests/cpp/test_ota_policy.cpp -o /tmp/smartbenchpsu-ota-policy-test && /tmp/smartbenchpsu-ota-policy-test
       - name: Build and run host device runtime transition tests
