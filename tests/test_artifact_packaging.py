@@ -23,7 +23,7 @@ class DevelopmentArtifactPackagingTests(unittest.TestCase):
    with self.assertRaises(ValueError):
     package_dev_artifact(binary,root/"out","v5.5.6","abcdef0123456789","not-a-sha")
    with self.assertRaises(ValueError):
-    package_dev_artifact(binary,root/"out","v5.5.6\\ninvalid","abcdef0123456789")
+    package_dev_artifact(binary,root/"out","v5.5.6\ninvalid","abcdef0123456789")
  def test_archive_and_checksum_are_deterministic(self):
   with tempfile.TemporaryDirectory() as directory:
    root=Path(directory); binary=root/"app.bin"; binary.write_bytes(b"same synthetic application")
