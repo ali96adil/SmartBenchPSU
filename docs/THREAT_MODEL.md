@@ -41,3 +41,26 @@ This review covers the ESP32-S3 software scaffold and planned local provisioning
 - OTA needs a signed-image trust root, key custody, anti-rollback policy, partition/recovery evidence, failed-update rollback tests and output-off reset behavior. No keys or recovery procedure may be invented.
 - Physical control needs exact board identities, reviewed pin/polarity maps, verified inactive/reset states, independent cutoff/OVP/thermal evidence and physical qualification. Current capabilities remain disabled.
 - Threats from physical access, compromised build hosts, malicious upstream dependencies, RF jamming and hardware faults are not mitigated by this software-only review.
+
+
+## Review update — 2026-11-30
+
+This is a source review of the current host-testable policies at campaign HEAD `c796618` and the telemetry-only MQTT policy follow-up. It is not a penetration test, cryptographic verification, or physical qualification. The MQTT follow-up permits only exact per-device telemetry, availability, and Home Assistant discovery paths; the corrected allowlist itself is being revalidated on the current branch head.
+
+| Area | Finding | State / required gate |
+| --- | --- | --- |
+| Authentication and identity | Authorization accepts caller-supplied boolean facts. It does not authenticate a principal, validate a certificate/token, bind scopes to a session, prevent CSRF, or establish device identity. | **Not an authentication implementation.** Keep every server inactive until a concrete secure session adapter proves those facts and negative tests cover replay, expiry, origin and privilege boundaries. |
+| Provisioning | Provisioning policy likewise consumes security/readiness facts supplied by its caller; no BLE/AP transport, PAKE/PoP exchange, rate limiter, or encrypted credential writer exists. | **Policy only.** Do not expose an AP or BLE pairing service until per-device secret enrollment, secure protocol choice, lockout and recovery are designed and tested. |
+| MQTT / Home Assistant | The topic policy creates exact telemetry and discovery names and rejects all subscriptions. It does not validate payloads, configure TLS/broker ACLs, authenticate the broker, bound publish rate, set retain semantics, or implement Last Will. | **Inactive.** Allow telemetry/discovery only after broker authentication, TLS certificate validation, payload bounds, stale/offline behavior and no-control-topic tests are implemented. |
+| SCPI / REST routing | Parser and route allowlists are bounded and mutations route to DeviceRuntime, but route authorization remains dependent on unimplemented caller-authentication facts. | **Inactive.** Require authenticated transport and per-command scope tests; malformed/unknown inputs must fail closed. |
+| OTA | Candidate policy consumes booleans representing signature, digest, target, layout, recovery and output state; no verifier, immutable trust root, anti-rollback storage, partition writer or recovery flow exists. | **Not an OTA verifier.** Do not accept or stage images until signature checking is performed over the exact bytes and target metadata, rollback protection and partition/recovery evidence are qualified. |
+| Storage and diagnostics | Current NVS record excludes credentials and output state, and logs report configuration status rather than secrets. NVS encryption is not enabled; there is no credential store to review yet. | **No secrets may be persisted.** Before credentials are added, define unique per-device keys, encryption enablement, provisioning/recovery, redaction tests and loss-of-key behavior. |
+| CI and artifacts | Firmware artifact packaging is app-only and labels `flash_approved: false`; no hardware image is declared recoverable. CI uses version-tagged GitHub Actions and a pinned ESP-IDF release. | Keep artifact permissions minimal and retention short. Review action pinning and dependency provenance before production release; never publish secrets or firmware dumps. |
+
+### Release-blocking security gates
+
+1. Implement a concrete per-device authenticated session and encrypted secret storage, then test expiry, replay resistance, revocation/reset, authorization scopes and secret redaction.
+2. Keep MQTT telemetry-only: validate strict bounded numeric payloads, broker TLS identity and credentials, Last Will/offline state, bounded rate and retained discovery semantics. No command subscription is allowed.
+3. Implement OTA only with a reviewed signature format, protected public trust anchor, anti-rollback policy, exact partition/recovery qualification, and tested failed-trial rollback.
+4. Add concurrency/race tests around every command ingress before any API or MQTT command can reach DeviceRuntime.
+5. Re-run the security review after transport/security integration. Until then, the software security status is **reviewed with blocking gaps**, not production-secure.
