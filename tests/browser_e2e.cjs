@@ -1,0 +1,88 @@
+const assert = require("node:assert/strict");
+const { chromium } = require("playwright");
+
+async function main() {
+  const browser = await chromium.launch({ headless: true });
+  const context = await browser.newContext({
+    viewport: { width: 1365, height: 900 },
+    acceptDownloads: true,
+  });
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(String(error)));
+
+  try {
+    await page.goto("http://127.0.0.1:8765/", { waitUntil: "networkidle" });
+    await page.getByText("Simulator online").waitFor({ timeout: 5000 });
+    assert.equal(await page.title(), "SmartBenchPSU Simulator");
+    await page.evaluate(async () => {
+      const response = await fetch("/api/v1/load", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ resistance_ohm: 10 }),
+      });
+      if (!response.ok) throw new Error("simulator load setup failed");
+    });
+
+    await page.locator("#voltageInput").fill("5");
+    await page.locator("#currentInput").fill("1");
+    await page.getByRole("button", { name: "Apply setpoints" }).click();
+    await page.getByRole("button", { name: "Enable output" }).click();
+    await page.locator("#outputState").getByText("ON").waitFor({ timeout: 3000 });
+    await page.waitForFunction(() => document.querySelector("#voltageValue").textContent === "5.00");
+    assert.equal(await page.locator("#currentValue").textContent(), "0.500");
+    assert.equal(await page.locator("#modeValue").textContent(), "CV");
+
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("button", { name: "Export CSV" }).click(),
+    ]);
+    assert.equal(download.suggestedFilename(), "smartbenchpsu-simulator.csv");
+    await page.getByRole("button", { name: "Output OFF" }).click();
+    await page.locator("#outputState").getByText("OFF").waitFor({ timeout: 3000 });
+
+    await page.locator("#step1S").fill("1");
+    await page.locator("#step2S").fill("1");
+    await page.getByRole("button", { name: "Start sequence" }).click();
+    await page.locator("#sequenceState").getByText("RUNNING").waitFor({ timeout: 3000 });
+    await page.locator("#sequenceState").getByText("COMPLETE").waitFor({ timeout: 5000 });
+    await page.locator("#outputState").getByText("OFF").waitFor({ timeout: 3000 });
+
+    await page.getByRole("button", { name: "عربي" }).click();
+    assert.equal(await page.locator("html").getAttribute("lang"), "ar");
+    assert.equal(await page.locator("html").getAttribute("dir"), "rtl");
+    assert.equal(await page.locator("h1").textContent(), "مزود المختبر");
+    await page.getByRole("button", { name: "English" }).click();
+    assert.equal(await page.locator("html").getAttribute("dir"), "ltr");
+
+    await page.getByRole("button", { name: "Toggle theme" }).click();
+    assert.equal(await page.locator("html").evaluate(el => el.classList.contains("light")), true);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const mobileWidth = await page.evaluate(() => ({
+      viewport: document.documentElement.clientWidth,
+      page: document.documentElement.scrollWidth,
+    }));
+    assert.ok(mobileWidth.page <= mobileWidth.viewport, `mobile horizontal overflow: ${JSON.stringify(mobileWidth)}`);
+    await page.setViewportSize({ width: 1365, height: 900 });
+    const desktopWidth = await page.evaluate(() => ({
+      viewport: document.documentElement.clientWidth,
+      page: document.documentElement.scrollWidth,
+    }));
+    assert.ok(desktopWidth.page <= desktopWidth.viewport, `desktop horizontal overflow: ${JSON.stringify(desktopWidth)}`);
+
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await context.setOffline(true);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.getByText("Simulator offline").waitFor({ timeout: 5000 });
+    assert.equal(await page.title(), "SmartBenchPSU Simulator");
+    assert.deepEqual(pageErrors, []);
+    console.log("Browser E2E PASS: desktop/mobile, CV controls, sequence auto-off, CSV, Arabic RTL, theme, and offline shell");
+  } finally {
+    await browser.close();
+  }
+}
+
+main().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
