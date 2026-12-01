@@ -1,6 +1,6 @@
 # SmartBenchPSU autonomous development backlog
 
-Updated: 2026-11-30 (Asia/Baghdad)
+Updated: 2026-12-01 (Asia/Baghdad)
 
 This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restart sources for the autonomous campaign. Keep issue state and evidence current; a code build is not hardware qualification.
 
@@ -9,12 +9,12 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 - Repository: `ali96adil/SmartBenchPSU`
 - Branch: `codex/smartbenchpsu-autonomous-campaign`
 - Draft PR: #1, open and unmerged
-- Latest exact PR HEAD: `e0cbb6c1b416925606ca34a68ae04e8babb3ea88` (documentation-only after code head `5a2108b3143e31a12ababea742eb56ea64c40f64`); Software CI, Browser E2E and ESP-IDF build/package/upload all pass on the exact PR HEAD.
+- Exact PR HEAD validated before this documentation refresh: `25acf1e060f3b74dec0b6754abbd7c2a575d2c79` (documentation-only after code head `5a2108b3143e31a12ababea742eb56ea64c40f64`); all three CI workflows passed on that exact head.
 - Base: `main` at `463029f0f547efe6287c51946de8b4212de8d960`
 - Firmware: ESP-IDF v5.5.6, ESP32-S3 target
-- On exact PR head `e0cbb6c`: Software CI #46467310883 PASS; Browser E2E #46467310843 PASS; ESP-IDF Firmware #46467310963 PASS. The validated code-bearing head `5a2108b` is the parent; `e0cbb6c` closes the requirements coverage docs.
-- Latest artifact #15402765631 (`smartbenchpsu-development-only-e0cbb6c1b416925606ca34a68ae04e8babb3ea88`); GitHub archive SHA256 `ac690e449fa13b6f52fcbe214837a7630f85f25f80543b6391087c1f93c9a15b`; expires 2026-12-07 16:57 UTC. App-only, development-only, `flash_approved: false`, not approved for flashing or recovery. Archive digest is not the inner app image digest.
-- FW-10 telemetry/availability/discovery topic policy is implemented; publish is constrained to exact per-device telemetry, availability, and HA discovery topics, and all subscriptions are denied. ENG-01 source threat review is recorded with explicit blocking gaps. Live network, credentials, cryptographic update and physical paths remain blocked. No device was connected, measured or flashed. The execution environment is unavailable: a fresh shell attempt returned “No usable execution environment is available.” No Mac-local setup command ran; follow `docs/FIRMWARE_DEVELOPMENT.md` after a Mac executor is attached.
+- On exact PR head `25acf1e`: Software CI #46468552436 PASS; Browser E2E #46468552256 PASS; ESP-IDF Firmware #46468552438 PASS. The code-bearing implementation parent is `5a2108b`.
+- Latest CI artifact #15403115089 (`smartbenchpsu-development-only-25acf1e060f3b74dec0b6754abbd7c2a575d2c79`); archive SHA256 `f26d540be70fd446039f05f080a31d1d7d906f2409ac817693b79f50d84d8109`; expires 2026-12-07 17:03 UTC. App-only, development-only, `flash_approved: false`, not approved for flashing or recovery.
+- ESP-IDF v5.5.6 is verified in the available Linux x86_64 executor (not the user Mac); local clean ESP32-S3 build passes with CMake 3.30.9 and Ninja 1.13.2. Local app SHA256 `eccc91defe3aeaba598d8971d282a74c4c541b8df595a564318ab6334407a75f`; local development ZIP SHA256 `9929be426cd39875c0a9d809e2e56847b5757310d97a3a09ba0c398102e980fb`. Local Software CI steps pass with LeakSanitizer disabled only because ptrace is unsupported; GitHub CI passed unmodified. Mac-local setup remains pending. No hardware was connected, measured or flashed.
 
 ## Completed
 
@@ -94,7 +94,7 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 
 | ID | Priority | State | Blocker | Required evidence before unblocking |
 | --- | --- | --- | --- | --- |
-| ENV-MAC | P1 | BLOCKED | No local execution environment attached to this Work Mode session; prior session host was isolated Linux | Attach the user's Mac execution environment; then install ESP-IDF v5.5.6 and tools following `docs/FIRMWARE_DEVELOPMENT.md`, verify `idf.py --version`, and build only. No board/flash commands. |
+| ENV-MAC | P1 | BLOCKED | Available executor is Linux x86_64, not the user's macOS; local Mac is not mounted | Attach the user's Mac execution environment and follow `docs/FIRMWARE_DEVELOPMENT.md`; verify `idf.py --version` and run `idf.py build` only. No board/flash commands. |
 
 ## Campaign rules
 

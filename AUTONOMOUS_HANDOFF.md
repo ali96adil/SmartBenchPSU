@@ -1,33 +1,27 @@
 # SmartBenchPSU autonomous handoff
 
-Updated: 2026-11-30 (Asia/Baghdad)
+Updated: 2026-12-01 (Asia/Baghdad)
 
-## Current campaign status
+## Session continuation — local build and tests at live PR head `25acf1e`
 
-- Repository: `ali96adil/SmartBenchPSU`; branch: `codex/smartbenchpsu-autonomous-campaign`; Draft PR #1 remains open and unmerged; base `main` is `463029f0f547efe6287c51946de8b4212de8d960`.
-- Exact live PR head: `e0cbb6c1b416925606ca34a68ae04e8babb3ea88`. Its code-bearing parent `5a2108b3143e31a12ababea742eb56ea64c40f64` contains the latest firmware/software changes; `e0cbb6c` is documentation-only and closes the requirements coverage audit.
-- Exact PR-head CI: Software #46467310883 PASS; Browser E2E #46467310843 PASS; ESP-IDF v5.5.6 ESP32-S3 build/package/upload #46467310963 PASS.
-- Latest development artifact #15402765631, `smartbenchpsu-development-only-e0cbb6c1b416925606ca34a68ae04e8babb3ea88`; GitHub ZIP archive SHA256 `ac690e449fa13b6f52fcbe214837a7630f85f25f80543b6391087c1f93c9a15b`; expires 2026-12-07 16:57 UTC. App-only, `flash_approved: false`, not approved for flashing or recovery. This archive digest is not the inner app-image digest.
-- Software CI covers Python/C++ host tests, ASan/UBSan parser/policy corpora, GCC analyzer, immutable GitHub Action pin enforcement, externally serialized runtime stress and package provenance/determinism tests.
-- No hardware was connected, measured or flashed. The app still starts fail-closed with no physical peripheral drivers or network transports.
-- Mac-local ESP-IDF setup is still blocked. A fresh shell attempt returned “No usable execution environment is available”; no install or local build command ran in this session. GitHub Firmware CI is the current firmware build evidence, not proof of a local Mac build.
+- Repository `ali96adil/SmartBenchPSU`; branch `codex/smartbenchpsu-autonomous-campaign`; Draft PR #1 open, unmerged, base `main` at `463029f0f547efe6287c51946de8b4212de8d960`.
+- Rechecked live GitHub PR before local work. Exact head at validation start: `25acf1e060f3b74dec0b6754abbd7c2a575d2c79`; code-bearing implementation parent: `5a2108b3143e31a12ababea742eb56ea64c40f64`. This session's repository commit contains documentation refresh only; always fetch the live branch before resuming.
+- Exact-head CI on `25acf1e`: Software #46468552436 PASS; Browser E2E #46468552256 PASS; ESP-IDF v5.5.6 ESP32-S3 build/package/upload #46468552438 PASS. PR remains Draft and unmerged.
+- Latest GitHub artifact #15403115089 (`smartbenchpsu-development-only-25acf1e060f3b74dec0b6754abbd7c2a575d2c79`), archive SHA256 `f26d540be70fd446039f05f080a31d1d7d906f2409ac817693b79f50d84d8109`; expires 2026-12-07 17:03 UTC. App-only, `flash_approved: false`, not suitable for flashing or recovery.
+- The available executor is Linux x86_64, not the user's macOS. ESP-IDF v5.5.6 and ESP32-S3 compiler tools were already present. Host build tools were missing; installed CMake 3.30.9 and Ninja 1.13.2 into the temporary workspace build-tools directory. `idf.py --version` reports ESP-IDF v5.5.6.
+- Clean local `idf.py fullclean` followed by `idf.py build` for `esp32s3`: PASS on this exact source tree. App binary size `0x34700` (80% free in the configured 1 MiB app partition); local app SHA256 `eccc91defe3aeaba598d8971d282a74c4c541b8df595a564318ab6334407a75f`.
+- Local development package from that binary: ZIP SHA256 `9929be426cd39875c0a9d809e2e56847b5757310d97a3a09ba0c398102e980fb`. It contains only the app, manifest, and development warning. It is not approved to flash; no bootloader/partition recovery package is included.
+- All Software CI run steps were executed locally: immutable Action pin check, Python compile and 58-test suite, JS syntax, strict C++ host tests, ASan/UBSan corpora, GCC analyzer: PASS when rerun with `ASAN_OPTIONS=detect_leaks=0`. The first sanitizer execution hit the environment's LeakSanitizer/ptrace limitation; disabling leak detection was only a local workaround. GitHub Software CI passed unmodified on the same head.
+- Current checkout was fast-forwarded from stale local `db4d82c` to live `25acf1e`. The older uncommitted FW-12 work was preserved in a local Git stash; do not apply it over the current branch because it predates and conflicts with later committed policy work. Current tracked worktree is clean.
+- No device was connected, measured, monitored or flashed. No Mac-local install/build occurred. The Mac-specific task remains blocked until the actual Mac executor is attached.
 
 ## Current continuation point
 
-- Host-testable and CI-available work in the backlog is complete for the current safe, hardware-independent boundaries. All network integration remains blocked by SEC-01; physical interfaces and OTA integration remain blocked by HW-01..HW-07.
-- Next campaign action: attach a local Mac execution environment, then install/pin ESP-IDF v5.5.6 and the ESP32-S3 tools using `docs/FIRMWARE_DEVELOPMENT.md`; run `idf.py --version` and `idf.py build` only. Do not connect a board and do not run flash, monitor, or erase commands.
-- After local build verification, recheck live branch/PR/CI and select the next independently unblocked software task. Do not implement REST/SSE, BLE/AP, mDNS, MQTT transport, SCPI dispatch, or OTA writer until the security and hardware gates in `docs/AUTONOMOUS_BACKLOG.md` are resolved.
-- Keep PR #1 Draft and unmerged; use normal commits only. No force push.
-- Restart from the live branch tip, then read `AGENTS.md`, this file, and `docs/AUTONOMOUS_BACKLOG.md`; never trust a stale HEAD in a previous report.
-
-## Session refresh — exact PR head `e0cbb6c`
-
-- Revalidated PR #1 as open, Draft, unmerged, and mergeable. The branch remains `codex/smartbenchpsu-autonomous-campaign`.
-- Exact-head workflow runs: Software #46467310883, Browser E2E #46467310843, Firmware #46467310963; all completed successfully.
-- Confirmed artifact #15402765631 is available and matches workflow head `e0cbb6c1b416925606ca34a68ae04e8babb3ea88`. Its GitHub archive digest is `sha256:ac690e449fa13b6f52fcbe214837a7630f85f25f80543b6391087c1f93c9a15b`; it expires 2026-12-07 16:57 UTC. Package policy marks it app-only and not flash-approved.
-- Attempted to start a shell to inspect/install locally. The execution service rejected the request because no usable environment is attached. Thus the Mac itself was not accessed; ESP-IDF was neither installed nor locally built in this session.
-- Refreshed `docs/AUTONOMOUS_BACKLOG.md` with this live head, CI, artifact and local-environment blocker.
-- No source code changed in this refresh; no hardware was connected, measured, or flashed.
+- Current secure software boundaries are implemented and exact-head CI validated. Remaining network transports and cryptographic credential storage are blocked by SEC-01; physical control paths and OTA writer/recovery remain blocked by HW-01..HW-07.
+- Do not activate REST/SSE, BLE/Setup AP, mDNS, MQTT transport, SCPI dispatch, DPS UART, PS_ON, fans, local output controls or OTA writing until their documented gates are met.
+- Next useful action: when the Mac executor is available, run the pinned v5.5.6 setup/build from `docs/FIRMWARE_DEVELOPMENT.md`; otherwise take only an independently unblocked software task. No flash, monitor, erase, hardware connection or paid service.
+- Keep PR #1 Draft and unmerged; normal commits only, no force push. Recheck branch/PR/CI from the live refs at every continuation.
+- Temporary build artifacts: app and local package are under the firmware build tree and `/tmp/smartbenchpsu-artifacts-25acf1e`. GitHub's #15403115089 is the shareable development artifact.
 
 ## Completed batch — FW-03 Device Runtime coordinator
 
