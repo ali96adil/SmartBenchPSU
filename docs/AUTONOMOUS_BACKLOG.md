@@ -52,6 +52,7 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 
 | ID | Priority | State | Task | Evidence / boundary |
 | --- | --- | --- | --- | --- |
+| FW-STALE-POLL | P0 | DONE (policy only) | Expose periodic DeviceRuntime stale telemetry evaluation, including while no samples arrive | Host deadline and fault history regression, 64 Python tests and ESP-IDF build PASS; CI pending. Scheduler and physical cutoff remain separate gates. |
 | CI-PIN-FIX | P1 | DONE | Fix Action pin checker to detect list-style uses and YAML extensions | 64 local Python tests pass; CI on the resulting commit must be checked. Existing local and docker reference exceptions remain. |
 
 ## Active task
@@ -68,7 +69,7 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 | FW-09-DISPATCH | P2 | BLOCKED | Wire SCPI command service into ESP-IDF transport | FW-08-TRANSPORT and SEC-01 | Parser and auth mapping are host-tested. Enable only after authenticated network service and hardware-safe command routing exist; no serial DPS raw path. |
 | FW-10-TRANSPORT | P2 | BLOCKED | MQTT broker connection, TLS identity, credentials, payload schema, rate/retain policy and offline Last Will integration | FW-10-MQTT-POLICY; SEC-01 | Implement only after per-device credentials/encrypted NVS are qualified; verify broker loss/recovery never enables output; no command subscriptions |
 | FW-11-INTEGRATION | P2 | BLOCKED | Cryptographic OTA verifier, partition staging and device rollback integration | FW-11-POLICY; HW-07 | Requires selected public-key/recovery process, qualified partition geometry and exact board/flash evidence. Do not write, reboot or flash in this campaign. |
-| FW-13-RTOS | P2 | BLOCKED | Integrate a single owner task/queue for future concurrent command ingress | Live transport/API work and ESP-IDF runtime architecture | Host stress validates external serialization only. After ingress exists, test queue overflow/order/reset/lost-link and history snapshots. |
+| FW-13-RTOS | P2 | BLOCKED | Integrate a single owner task/queue for future concurrent command ingress and schedule `DeviceRuntime::poll` within the telemetry age budget | Live transport/API work and ESP-IDF runtime architecture | Host stress validates external serialization only. After ingress exists, test queue overflow/order/reset/lost-link and history snapshots. |
 | ENG-01-FOLLOWUP | P1 | BLOCKED | Re-review after real auth/session, provisioning, MQTT transport and signed OTA integrations | SEC-01 and transport implementation | Resolve source-review gaps and rerun security tests; current review is not a penetration test or production approval |
 
 ## Requirements coverage audit

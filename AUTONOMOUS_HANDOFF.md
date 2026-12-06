@@ -2,6 +2,14 @@
 
 Updated: 2026-12-01 (Asia/Baghdad)
 
+## 2026-12-07 — runtime telemetry silence polling
+
+- Starting live PR head `f4471158393cf8446f7e50a63ff25fdd860f8b23`; Software #47663204645, Browser #47663204604 and ESP-IDF #47663204552 all passed. Draft PR #1 remains open and unmerged.
+- Added serialized `DeviceRuntime::poll(now_ms)` to check telemetry age even when no new samples arrive, recording the first stale telemetry fault. Host regression covers the exact deadline, expiry, fault history deduplication and no automatic re-enable.
+- Strict C++ runtime regression, 64 Python tests, ESP-IDF v5.5.6 ESP32-S3 Linux build and `git diff --check` PASS. No device was connected, monitored or flashed.
+- This is a callable policy mechanism, not an active scheduler or physical cutoff. The future owner task must invoke it at a bounded period derived from configured telemetry age using the same monotonic clock. Current safe-start app has no physical output driver, valid board profile or active telemetry.
+- Next: verify GitHub CI for this commit, then implement and verify a bounded owner-task scheduling contract when integrating ingress; do not activate hardware or network transports before documented gates. Normal revert only; no force push.
+
 ## 2026-12-06 — workflow action pin checker fix
 
 - Starting branch and PR head `7b476645a70a74f6ce046c859cd050302dfe1b17`; Draft PR #1 remains open and unmerged. Its Software #46643677601, Browser #46643677402 and Firmware #46643677475 runs passed.

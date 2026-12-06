@@ -41,6 +41,9 @@ class DeviceRuntime final {
   BootResult boot(StartupChecks checks = {}, std::uint64_t now_ms = 0U);
   bool setpoints(float voltage_v, float current_a);
   bool observe(const Measurement& measurement, std::uint64_t now_ms);
+  // The serialized owner must call periodically using the measurement clock,
+  // even when no telemetry arrives. This is not a physical disconnect.
+  void poll(std::uint64_t now_ms);
   bool request_enable(std::uint64_t now_ms);
   void request_disable();
   void interlock(bool closed, std::uint64_t now_ms = 0U);

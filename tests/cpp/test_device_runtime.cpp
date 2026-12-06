@@ -78,6 +78,23 @@ int main() {
   CHECK(runtime.request_enable(10U));
   CHECK(runtime.snapshot().output_requested);
 
+  DeviceRuntime silence{TestConfig(), TestProfile()};
+  silence.poll(500U);
+  CHECK(!silence.snapshot().booted);
+  CHECK(silence.boot(PassingChecks()) == BootResult::StartedReady);
+  CHECK(silence.setpoints(2.0F, 0.5F));
+  CHECK(silence.observe(SafeMeasurement(1U, 10U), 10U));
+  CHECK(silence.request_enable(10U));
+  silence.poll(110U);
+  CHECK(silence.snapshot().output_requested);
+  silence.poll(111U);
+  CHECK(silence.snapshot().fault == SafetyFault::StaleTelemetry);
+  CHECK(!silence.snapshot().output_requested);
+  CHECK(silence.history().fault_event_count() == 1U);
+  silence.poll(112U);
+  CHECK(silence.history().fault_event_count() == 1U);
+  CHECK(!silence.request_enable(112U));
+
   runtime.communication(false);
   CHECK(runtime.snapshot().state == SafetyState::FaultLatched);
   CHECK(!runtime.snapshot().output_requested);

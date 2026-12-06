@@ -47,6 +47,13 @@ bool DeviceRuntime::request_enable(std::uint64_t now_ms) {
          safety_.enable(now_ms);
 }
 
+void DeviceRuntime::poll(std::uint64_t now_ms) {
+  if (booted_) {
+    safety_.poll(now_ms);
+    record_fault_transition(now_ms);
+  }
+}
+
 void DeviceRuntime::request_disable() {
   safety_.disable();
 }
