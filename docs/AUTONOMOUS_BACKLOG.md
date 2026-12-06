@@ -48,6 +48,12 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 | ENG-01 | P1 | REVIEWED WITH GAPS | Source threat review for auth, provisioning, MQTT, SCPI/API, OTA, NVS/logging and CI artifacts | FW-07 through FW-11 policy sources | Findings recorded in `docs/THREAT_MODEL.md`; live network, credential storage and cryptographic OTA remain blocked. Repeat review after integration. |
 
 
+## Latest completed work
+
+| ID | Priority | State | Task | Evidence / boundary |
+| --- | --- | --- | --- | --- |
+| CI-PIN-FIX | P1 | DONE | Fix Action pin checker to detect list-style uses and YAML extensions | 64 local Python tests pass; CI on the resulting commit must be checked. Existing local and docker reference exceptions remain. |
+
 ## Active task
 
 | ID | Priority | State | Task | Dependencies | Acceptance checks |

@@ -2,6 +2,13 @@
 
 Updated: 2026-12-01 (Asia/Baghdad)
 
+## 2026-12-06 — workflow action pin checker fix
+
+- Starting branch and PR head `7b476645a70a74f6ce046c859cd050302dfe1b17`; Draft PR #1 remains open and unmerged. Its Software #46643677601, Browser #46643677402 and Firmware #46643677475 runs passed.
+- Found the CI action-pin checker skipped ordinary `- uses:` entries. It now checks list and mapping forms, `.yml` and `.yaml`, and quoted references. Existing local and docker action exceptions are unchanged. Tests cover mutable tags, missing refs, valid SHA pins and missing workflow directories.
+- Local validation: 64 Python tests PASS, checker PASS, `git diff --check` PASS. This is a host and CI configuration change; no firmware source, hardware connection or flash. Existing Mac setup and SEC-01/HW-01..HW-08 gates remain open.
+- Next: verify GitHub CI at the current live head and continue independent software tasks. Roll back via a normal revert commit if necessary; keep PR #1 Draft.
+
 ## Session continuation — local build and tests at live PR head `25acf1e`
 
 - Repository `ali96adil/SmartBenchPSU`; branch `codex/smartbenchpsu-autonomous-campaign`; Draft PR #1 open, unmerged, base `main` at `463029f0f547efe6287c51946de8b4212de8d960`.
