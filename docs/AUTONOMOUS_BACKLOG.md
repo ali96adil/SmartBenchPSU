@@ -9,11 +9,11 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 - Repository: `ali96adil/SmartBenchPSU`
 - Branch: `codex/smartbenchpsu-autonomous-campaign`
 - Draft PR: #1, open and unmerged
-- Current PR HEAD: `bf9a325f795e2490cf8209a4441209c6917b0876`; Draft PR #1 is open, mergeable, and unmerged. Software CI #48080547503, Browser E2E #48080547506, and Firmware CI #48080547662 all passed. A following handoff-only commit may trigger fresh CI.
+- Current PR HEAD: `fa02d21c236afce813008f4d94b215eec120478d`; Draft PR #1 is open, mergeable, and unmerged. Software CI #48081873503, Browser E2E #48081873549, and Firmware CI #48081873737 all passed. A following handoff-only commit may trigger fresh CI.
 - Base: `main` at `463029f0f547efe6287c51946de8b4212de8d960`
 - Firmware: ESP-IDF v5.5.6, ESP32-S3 target
 - Current code calls `DeviceRuntime::poll` once per FreeRTOS tick with monotonic time; local ESP-IDF v5.5.6 ESP32-S3 build, strict C++ runtime transitions, 64 Python tests, `git diff --check`, and exact-head CI on `72c3e5d` pass. This is safe-start scheduler integration only, not a hard real-time or physical cutoff guarantee.
-- Development artifact #16176044934 for head `bf9a325` expires 2026-12-15; archive SHA256 `c13d590aa04a1ae0c82813e409105f59b8c6bb98c0e5913c40a7d7a367a0758c`, app SHA256 `1321b61f3b01be1e2401814d511380275ae7d2f628bd0bed657d83eaa9453ce4`. App-only and `flash_approved: false`; it is not a recovery image.
+- Development artifact #16177472155 for head `fa02d21` expires 2026-12-15; archive SHA256 `8ce02a7d5be88e31c66ae954afcd26ffb731d22f0da10d56c9d646f79fc505ca`, app SHA256 `783ef0d157ca923c5795b07bddfa73593aa68500c612d26406a92a5f56686178`. App-only and `flash_approved: false`; it is not a recovery image.
 - ESP-IDF v5.5.6 is verified in the available Linux x86_64 executor (not the user Mac); local clean ESP32-S3 build passes with CMake 3.30.9 and Ninja 1.13.2. Local app SHA256 `eccc91defe3aeaba598d8971d282a74c4c541b8df595a564318ab6334407a75f`; local development ZIP SHA256 `9929be426cd39875c0a9d809e2e56847b5757310d97a3a09ba0c398102e980fb`. Local Software CI steps pass with LeakSanitizer disabled only because ptrace is unsupported; GitHub CI passed unmodified. Mac-local setup remains pending. No hardware was connected, measured or flashed.
 
 ## Completed
@@ -53,7 +53,7 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 | ID | Priority | State | Task | Evidence / boundary |
 | --- | --- | --- | --- | --- |
 | FW-STALE-POLL | P0 | DONE (software scheduling only) | Expose and schedule DeviceRuntime stale telemetry evaluation, including while no samples arrive | Host deadline/fault-history regression; app calls `poll()` each RTOS tick using `esp_timer` monotonic milliseconds; strict C++ runtime test, 64 Python tests and ESP-IDF v5.5.6 ESP32-S3 build PASS locally. Revalidated on exact PR head `f33f058` by Software #48079649569, Browser #48079649484 and Firmware #48079649304. Task scheduling latency and physical cutoff are not qualified. |
-| SAFETY-INVALID-CONFIG | P0 | DONE (local; CI pending) | Keep SafetyCore operations and fault acknowledgement disabled when safety limits are invalid | Strict C++ tests cover observe/setpoints/enable/clear-fault rejection and retained InvalidConfiguration latch; 64 Python tests and local ESP32-S3 build PASS. GitHub CI pending. No hardware behavior is claimed. |
+| SAFETY-INVALID-CONFIG | P0 | DONE | Keep SafetyCore operations and fault acknowledgement disabled when safety limits are invalid | Strict C++ tests cover observe/setpoints/enable/clear-fault rejection and retained InvalidConfiguration latch; 64 Python tests and local ESP32-S3 build PASS. Exact-head Software #48081873503, Browser #48081873549, Firmware #48081873737 all PASS. No hardware behavior is claimed. |
 | CI-PIN-FIX | P1 | DONE | Fix Action pin checker to detect list-style uses and YAML extensions | 64 local Python tests pass; exact-head CI on `b7b123e` passed. Existing local and docker reference exceptions remain. |
 | CI-NODE24 | P1 | DONE | Upgrade GitHub Actions to signed immutable Node 24 releases | Official signed commits pinned for checkout v7.0.1, setup-python v7.1.0, setup-node v7.1.0 and upload-artifact v7.0.2; pin checker and 64 Python tests pass locally. Exact-head Software #48079649569, Browser #48079649484 and Firmware #48079649304 all PASS. |
 
