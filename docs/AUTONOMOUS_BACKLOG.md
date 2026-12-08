@@ -9,11 +9,11 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 - Repository: `ali96adil/SmartBenchPSU`
 - Branch: `codex/smartbenchpsu-autonomous-campaign`
 - Draft PR: #1, open and unmerged
-- Current PR HEAD: `fa02d21c236afce813008f4d94b215eec120478d`; Draft PR #1 is open, mergeable, and unmerged. Software CI #48081873503, Browser E2E #48081873549, and Firmware CI #48081873737 all passed. A following handoff-only commit may trigger fresh CI.
+- Current PR HEAD: `2059712b17ee7502558a4f3eeaa6b2f77de4b71e`; Draft PR #1 is open, mergeable, and unmerged. Software CI #48082640414, Browser E2E #48082641194, and Firmware CI #48082640530 all passed. A following handoff-only commit may trigger fresh CI.
 - Base: `main` at `463029f0f547efe6287c51946de8b4212de8d960`
 - Firmware: ESP-IDF v5.5.6, ESP32-S3 target
 - Current code calls `DeviceRuntime::poll` once per FreeRTOS tick with monotonic time; local ESP-IDF v5.5.6 ESP32-S3 build, strict C++ runtime transitions, 64 Python tests, `git diff --check`, and exact-head CI on `72c3e5d` pass. This is safe-start scheduler integration only, not a hard real-time or physical cutoff guarantee.
-- Development artifact #16177472155 for head `fa02d21` expires 2026-12-15; archive SHA256 `8ce02a7d5be88e31c66ae954afcd26ffb731d22f0da10d56c9d646f79fc505ca`, app SHA256 `783ef0d157ca923c5795b07bddfa73593aa68500c612d26406a92a5f56686178`. App-only and `flash_approved: false`; it is not a recovery image.
+- Development artifact #16175739659 for head `2059712` expires 2026-12-15; archive SHA256 `fdcaf009dce7383ce08578da57e193fa5fa6fdc4ef33d7546183c3d568c274a0`, app SHA256 `04cd724bbe177587e8af583a0edb895f0681ef00e8d5b7d87e9101ae42dad9dc`. App-only and `flash_approved: false`; it is not a recovery image.
 - ESP-IDF v5.5.6 is verified in the available Linux x86_64 executor (not the user Mac); local clean ESP32-S3 build passes with CMake 3.30.9 and Ninja 1.13.2. Local app SHA256 `eccc91defe3aeaba598d8971d282a74c4c541b8df595a564318ab6334407a75f`; local development ZIP SHA256 `9929be426cd39875c0a9d809e2e56847b5757310d97a3a09ba0c398102e980fb`. Local Software CI steps pass with LeakSanitizer disabled only because ptrace is unsupported; GitHub CI passed unmodified. Mac-local setup remains pending. No hardware was connected, measured or flashed.
 
 ## Completed
