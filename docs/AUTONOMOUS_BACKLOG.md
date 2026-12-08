@@ -9,11 +9,11 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 - Repository: `ali96adil/SmartBenchPSU`
 - Branch: `codex/smartbenchpsu-autonomous-campaign`
 - Draft PR: #1, open and unmerged
-- Current PR HEAD: `bedd2eeeefd142f1278173228ddbf24c9d40b55c`; Draft PR #1 is open, mergeable, and unmerged. Software CI #48085988376, Browser E2E #48085988142, and Firmware CI #48085988299 all passed.
+- Last verified code-bearing head: `bedd2eeeefd142f1278173228ddbf24c9d40b55c`; Software CI #48085988376, Browser E2E #48085988142, and Firmware CI #48085988299 all passed. The latest docs-only head checked before this update was `2a9fe4197e7020aa8427c91b81441a093167c5a0`, with Software CI #48087006410, Browser E2E #48087006543, and Firmware CI #48087006232 all passed. Draft PR #1 remains open, mergeable, Draft and unmerged. On resume, verify the live branch ref before acting.
 - Base: `main` at `463029f0f547efe6287c51946de8b4212de8d960`
 - Firmware: ESP-IDF v5.5.6, ESP32-S3 target
 - Current code calls `DeviceRuntime::poll` once per FreeRTOS tick (100 Hz in the generated configuration) with monotonic time. Local ESP-IDF v5.5.6 ESP32-S3 build, strict C++ runtime transitions, 67 Python tests, workflow pin checker, firmware config checker, `git diff --check`, and exact-head CI pass. This is safe-start scheduler integration only, not a hard real-time or physical cutoff guarantee.
-- Development artifact #16179388000 for head `bedd2ee` expires 2026-12-15; archive SHA256 `0de5fb832f2612ee3cd5f6d53652ce9104456618820f81f43d4d5f9e1ef8393b`, app SHA256 `ea1d25d08c8a06af5f809e1f5fef50d470d1c8e19451b953a516b2ef1e9a1a65`. App-only and `flash_approved: false`; it is not a recovery image.
+- Development artifact #16180211605 for head `2a9fe41` expires 2026-12-15; archive SHA256 `2cf4fd913a623737f0b73c007b254f34d3a1b96d3a46e4cab00143a17e39724e`, app SHA256 `6400a3f32badbe4104d61b1ce37fd3d0c321cf4a0e3b3f5199c08ac4862ca937`. App-only and `flash_approved: false`; it is not a recovery image.
 - ESP-IDF v5.5.6 is verified in the available Linux x86_64 executor (not the user Mac); a clean generated configuration has watchdog panic enabled, 5-second timeout, idle task monitoring and 100 Hz FreeRTOS tick. Local ESP32-S3 image size `0x347b0`, SHA256 `351dce591e22dfeced77409b938dcbe216b1bf0dc2fae6792fca4424bce8fc33`. Mac-local setup remains pending. No hardware was connected, measured or flashed.
 
 ## Completed

@@ -2,6 +2,14 @@
 
 Updated: 2026-12-08 (Asia/Baghdad)
 
+## 2026-12-08 — publish watchdog configuration CI evidence
+
+- Live branch before this handoff refresh: `2a9fe4197e7020aa8427c91b81441a093167c5a0`, following code-bearing commit `bedd2eeeefd142f1278173228ddbf24c9d40b55c`. Repository `ali96adil/SmartBenchPSU`, branch `codex/smartbenchpsu-autonomous-campaign`; PR #1 remains open, Draft, mergeable and unmerged.
+- Exact-head CI on `2a9fe41`: Software #48087006410 PASS, Browser E2E #48087006543 PASS, ESP32-S3 Firmware #48087006232 PASS. The Firmware run executed the generated watchdog/FreeRTOS configuration checker successfully before packaging.
+- Artifact #16180211605 expires 2026-12-15; archive SHA256 `2cf4fd913a623737f0b73c007b254f34d3a1b96d3a46e4cab00143a17e39724e`; app SHA256 `6400a3f32badbe4104d61b1ce37fd3d0c321cf4a0e3b3f5199c08ac4862ca937`. Development-only app artifact; `flash_approved: false`; not a recovery image.
+- The latest code commit remains `bedd2ee`; the follow-up only refreshed backlog, handoff, build instructions and test-plan evidence. On that code commit, local ESP-IDF v5.5.6 clean-config build, 67 Python tests, config checker, Action pin checker and diff check passed. No hardware was connected or flashed; no physical watchdog behavior was tested.
+- Next session: fetch the live branch and PR before acting. Transport/authentication remains gated by SEC-01; physical integrations remain gated by HW-01..HW-08. Continue with an independently unblocked host-testable task; do not add live transports or hardware mappings by assumption. Preserve PR #1 as Draft and use normal commits only.
+
 ## 2026-12-08 — enforce generated watchdog configuration in CI
 
 - Starting live HEAD: `eed0aa4a91654768d2275da21c5252659f15f5e9`; branch `codex/smartbenchpsu-autonomous-campaign`; Draft PR #1 was open, mergeable and unmerged. Implementation commit: `bedd2eeeefd142f1278173228ddbf24c9d40b55c`.
