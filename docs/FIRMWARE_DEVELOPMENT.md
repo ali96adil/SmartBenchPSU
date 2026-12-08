@@ -36,10 +36,15 @@ scaffold:
 . ~/esp/esp-idf-v5.5.6/export.sh
 cd /path/to/SmartBenchPSU/firmware
 idf.py build
+python3 scripts/check_firmware_config.py sdkconfig
 ```
 
 The build does not require a connected board. Do not run `idf.py flash`,
 `idf.py monitor`, or `idf.py erase-flash` as part of software-only qualification.
+The config check verifies the generated watchdog and FreeRTOS values used by
+the build. If a local ignored `sdkconfig` is stale, move it aside and run
+`idf.py reconfigure` before checking; `sdkconfig.defaults` is applied when
+ESP-IDF generates a new configuration.
 
 ## Current firmware boundary
 

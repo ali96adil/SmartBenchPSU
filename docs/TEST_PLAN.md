@@ -8,7 +8,7 @@ The plan separates host software verification from physical qualification. A pas
 
 | Area | Verification | Current evidence | Limit |
 | --- | --- | --- | --- |
-| Simulator, protocol helpers, artifact packaging | Python compile and `unittest` suite | 58 tests pass locally on the artifact-packaging batch; GitHub CI status is tracked in AUTONOMOUS_HANDOFF.md | Idealized model plus an explicitly provisional DPS5005 synthetic profile/peer; package checks do not approve flashing |
+| Simulator, protocol helpers, artifact packaging, firmware-config guard | Python compile and `unittest` suite | 67 tests pass locally on the latest watchdog-configuration batch; GitHub CI status is tracked in AUTONOMOUS_HANDOFF.md | Idealized model plus an explicitly provisional DPS5005 synthetic profile/peer; package checks do not approve flashing |
 | Safety policy core | Strict C++17 host compile and deterministic scenarios | 9 top-level scenarios pass locally | No GPIO, relay, UART, ADC, watchdog, or physical disconnect integration |
 | DPS5005 firmware-side protocol component | Strict C++17 host compile, CRC/frame/status fixtures | Host checks added for request bytes, model guard, scaling, enums, function/address/length and CRC, plus a deterministic 4096-frame corpus under ASan/UBSan and GCC analyzer | Portable IDF component candidate only; no UART transport or exact-unit qualification |
 | DPS5005 firmware-side read-only client | Strict C++17 host compile with injected exchange callback | Timeout/CRC retry bounds, disconnect stop, model rejection and request bytes are covered | Callback is a test seam; no serial implementation, clock, task or physical link |

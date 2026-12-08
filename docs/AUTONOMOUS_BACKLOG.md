@@ -9,12 +9,12 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 - Repository: `ali96adil/SmartBenchPSU`
 - Branch: `codex/smartbenchpsu-autonomous-campaign`
 - Draft PR: #1, open and unmerged
-- Current PR HEAD: `e33de1e22b6e8e5989a24fc9f77b2663cc3ad02c`; Draft PR #1 is open, mergeable, and unmerged. Software CI #48083497229, Browser E2E #48083497298, and Firmware CI #48083497211 all passed. A following handoff-only commit may trigger fresh CI.
+- Current PR HEAD: `bedd2eeeefd142f1278173228ddbf24c9d40b55c`; Draft PR #1 is open, mergeable, and unmerged. Software CI #48085988376, Browser E2E #48085988142, and Firmware CI #48085988299 all passed.
 - Base: `main` at `463029f0f547efe6287c51946de8b4212de8d960`
 - Firmware: ESP-IDF v5.5.6, ESP32-S3 target
-- Current code calls `DeviceRuntime::poll` once per FreeRTOS tick with monotonic time; local ESP-IDF v5.5.6 ESP32-S3 build, strict C++ runtime transitions, 64 Python tests, `git diff --check`, and exact-head CI on `72c3e5d` pass. This is safe-start scheduler integration only, not a hard real-time or physical cutoff guarantee.
-- Development artifact #16178811064 for head `e33de1e` expires 2026-12-15; archive SHA256 `1fb2ce8a888cc165bfe4bbf60884ad2281b31296d9766a26a3099c7a626d2779`, app SHA256 `afafcc57e92e7c51ce1dd99a32e16b0295e6398718794f20601dd2abdca0f852`. App-only and `flash_approved: false`; it is not a recovery image.
-- ESP-IDF v5.5.6 is verified in the available Linux x86_64 executor (not the user Mac); local clean ESP32-S3 build passes with CMake 3.30.9 and Ninja 1.13.2. Local app SHA256 `eccc91defe3aeaba598d8971d282a74c4c541b8df595a564318ab6334407a75f`; local development ZIP SHA256 `9929be426cd39875c0a9d809e2e56847b5757310d97a3a09ba0c398102e980fb`. Local Software CI steps pass with LeakSanitizer disabled only because ptrace is unsupported; GitHub CI passed unmodified. Mac-local setup remains pending. No hardware was connected, measured or flashed.
+- Current code calls `DeviceRuntime::poll` once per FreeRTOS tick (100 Hz in the generated configuration) with monotonic time. Local ESP-IDF v5.5.6 ESP32-S3 build, strict C++ runtime transitions, 67 Python tests, workflow pin checker, firmware config checker, `git diff --check`, and exact-head CI pass. This is safe-start scheduler integration only, not a hard real-time or physical cutoff guarantee.
+- Development artifact #16179388000 for head `bedd2ee` expires 2026-12-15; archive SHA256 `0de5fb832f2612ee3cd5f6d53652ce9104456618820f81f43d4d5f9e1ef8393b`, app SHA256 `ea1d25d08c8a06af5f809e1f5fef50d470d1c8e19451b953a516b2ef1e9a1a65`. App-only and `flash_approved: false`; it is not a recovery image.
+- ESP-IDF v5.5.6 is verified in the available Linux x86_64 executor (not the user Mac); a clean generated configuration has watchdog panic enabled, 5-second timeout, idle task monitoring and 100 Hz FreeRTOS tick. Local ESP32-S3 image size `0x347b0`, SHA256 `351dce591e22dfeced77409b938dcbe216b1bf0dc2fae6792fca4424bce8fc33`. Mac-local setup remains pending. No hardware was connected, measured or flashed.
 
 ## Completed
 
@@ -31,7 +31,7 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 
 | ID | Priority | State | Task | Evidence / boundary |
 | --- | --- | --- | --- | --- |
-| FW-01 | P0 | DONE | Add boot diagnostics and register the safe firmware runtime task with ESP-IDF Task Watchdog | ESP32-S3 IDF build and 56 Python tests pass locally; diagnostics report unqualified profile/configuration and unavailable self-test/telemetry; 5-second panic-on-timeout WDT configured and app task feeds every second. No GPIO/UART/network/peripheral path. GitHub ESP32-S3 build, Software CI and Browser E2E PASS on `4756aa4`; no on-target watchdog injection or physical qualification. |
+| FW-01 | P0 | DONE | Add boot diagnostics and register the safe firmware runtime task with ESP-IDF Task Watchdog | ESP32-S3 IDF build and host tests pass; diagnostics report unqualified profile/configuration and unavailable self-test/telemetry; 5-second panic-on-timeout WDT configured and app task feeds every FreeRTOS tick. No GPIO/UART/network/peripheral path. No on-target watchdog injection or physical qualification. |
 | FW-02 | P0 | DONE | Versioned fail-closed configuration codec and NVS adapter | Strict host codec tests and local ESP32-S3 build PASS; NVS init/load is wired into boot, unknown/corrupt versions fail closed, NVS is never auto-erased, and output/credential fields are absent. GitHub Firmware CI #46439067816, Software CI #46439067747, Browser E2E #46439067438 PASS on `03c1996`. No device/NVS flash behavior tested; no legacy config schema exists to migrate. |
 | FW-03 | P0 | DONE | Device Runtime coordinator and typed boot result | Host transition matrix covers unconfigured/unsupported settings, boot gating, setpoint bounds, fresh/stale telemetry, explicit enable, communication fault latch and acknowledgement, reset, and ambiguous/repeated boot rejection. Local ESP32-S3 build PASS; GitHub Firmware CI #46441880646, Software CI #46441880566, Browser E2E #46441880372 PASS on `d3197a1`. No physical drivers, concurrent route integration, or device execution. |
 | FW-04 | P1 | DONE | Hardware-profile schema and evidence-gated capability policy | No pin, polarity, limits, or timing mappings exist. Default/unqualified profiles expose no physical capabilities; output request requires a physically qualified profile with isolation, independent cutoff and OVP evidence. Strict host tests, full Python suite, existing C++ tests, and local ESP32-S3 build PASS. CI on `98186f1`: Software #46444664069, Browser E2E #46444664094, Firmware #46444664099 all PASS. Synthetic fixture qualification is test-only; app still supplies the unconfigured profile. |
@@ -54,8 +54,9 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 | --- | --- | --- | --- | --- |
 | FW-STALE-POLL | P0 | DONE (software scheduling only) | Expose and schedule DeviceRuntime stale telemetry evaluation, including while no samples arrive | Host deadline/fault-history regression; app calls `poll()` each RTOS tick using `esp_timer` monotonic milliseconds; strict C++ runtime test, 64 Python tests and ESP-IDF v5.5.6 ESP32-S3 build PASS locally. Revalidated on exact PR head `f33f058` by Software #48079649569, Browser #48079649484 and Firmware #48079649304. Task scheduling latency and physical cutoff are not qualified. |
 | SAFETY-INVALID-CONFIG | P0 | DONE | Keep SafetyCore operations and fault acknowledgement disabled when safety limits are invalid | Strict C++ tests cover observe/setpoints/enable/clear-fault rejection and retained InvalidConfiguration latch; 64 Python tests and local ESP32-S3 build PASS. Exact-head Software #48081873503, Browser #48081873549, Firmware #48081873737 all PASS. No hardware behavior is claimed. |
+| FW-15-WDT-CONFIG | P0 | DONE | Assert generated ESP-IDF watchdog and FreeRTOS settings during firmware CI | A clean local configuration confirmed watchdog initialization, panic-on-timeout, 5-second timeout, both idle-task checks, and 100 Hz tick. Added a generated-sdkconfig checker and tests for valid, disabled, missing, and changed settings. 67 Python tests, action-pin checker, config checker, clean local ESP32-S3 build, and `git diff --check` PASS. Exact-head Software #48085988376, Browser #48085988142, Firmware #48085988299 all PASS; Firmware CI executed the new check before packaging. No device test or physical watchdog response claimed. |
 | CI-PIN-FIX | P1 | DONE | Fix Action pin checker to detect list-style uses and YAML extensions | 64 local Python tests pass; exact-head CI on `b7b123e` passed. Existing local and docker reference exceptions remain. |
-| CI-NODE24 | P1 | DONE | Upgrade GitHub Actions to signed immutable Node 24 releases | Official signed commits pinned for checkout v7.0.1, setup-python v7.1.0, setup-node v7.1.0 and upload-artifact v7.0.2; pin checker and 64 Python tests pass locally. Exact-head Software #48079649569, Browser #48079649484 and Firmware #48079649304 all PASS. |
+| CI-NODE24 | P1 | DONE | Upgrade GitHub Actions to signed immutable Node 24 releases | Official signed commits pinned for checkout v7.0.1, setup-python v7.1.0, setup-node v7.1.0 and upload-artifact v7.0.2; pin checker and Python tests pass locally. Exact-head CI was verified in the recorded campaign entries. |
 
 ## Active task
 
@@ -104,8 +105,6 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 | ID | Priority | State | Blocker | Required evidence before unblocking |
 | --- | --- | --- | --- | --- |
 | ENV-MAC | P1 | BLOCKED | Available executor is Linux x86_64, not the user's macOS; local Mac is not mounted | Attach the user's Mac execution environment and follow `docs/FIRMWARE_DEVELOPMENT.md`; verify `idf.py --version` and run `idf.py build` only. No board/flash commands. |
-
-## Campaign rules
 
 ## Security and platform blockers
 

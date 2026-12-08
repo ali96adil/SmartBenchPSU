@@ -2,6 +2,16 @@
 
 Updated: 2026-12-08 (Asia/Baghdad)
 
+## 2026-12-08 — enforce generated watchdog configuration in CI
+
+- Starting live HEAD: `eed0aa4a91654768d2275da21c5252659f15f5e9`; branch `codex/smartbenchpsu-autonomous-campaign`; Draft PR #1 was open, mergeable and unmerged. Implementation commit: `bedd2eeeefd142f1278173228ddbf24c9d40b55c`.
+- During clean-build review, an old ignored local `firmware/sdkconfig` was found to have `CONFIG_ESP_TASK_WDT_PANIC` disabled even though `sdkconfig.defaults` enables it. A fresh generated config applied the expected settings. This was local ignored build state, not a tracked source or CI checkout defect.
+- Added `firmware/scripts/check_firmware_config.py`, unit tests, and a Firmware CI step that validates the generated config before artifact packaging: WDT init enabled, panic enabled, 5-second timeout, CPU0/CPU1 idle checks enabled, and `CONFIG_FREERTOS_HZ=100`.
+- Validation: 67 Python tests PASS; Python compile PASS; immutable Action pin checker PASS; generated-config check PASS; clean-config local ESP-IDF v5.5.6 `idf.py build` PASS for ESP32-S3; `git diff --check` PASS. Binary size `0x347b0`, local SHA256 `351dce591e22dfeced77409b938dcbe216b1bf0dc2fae6792fca4424bce8fc33`.
+- Exact PR-head CI on `bedd2ee`: Software #48085988376 PASS, Browser E2E #48085988142 PASS, Firmware #48085988299 PASS; Firmware CI's new config-verification step passed before packaging. Artifact #16179388000 expires 2026-12-15; archive SHA256 `0de5fb832f2612ee3cd5f6d53652ce9104456618820f81f43d4d5f9e1ef8393b`, app SHA256 `ea1d25d08c8a06af5f809e1f5fef50d470d1c8e19451b953a516b2ef1e9a1a65`. App-only, development-only, `flash_approved: false`, not a recovery image.
+- No hardware connection, watchdog injection, DPS write, target-chip erase/program, factory firmware change, or board-setting change. The Task WDT remains software-build evidence only and does not establish physical cutoff.
+- PR description still needs refresh to this head. Next: publish the documentation refresh, verify all CI triggered on the resulting live HEAD, then continue only with independently unblocked host/firmware work; transport, credential, and physical control gates remain closed. Rollback is a normal revert of `bedd2ee`; no force push or merge.
+
 ## 2026-12-08 — preserve invalid-configuration fault latch
 
 - Starting source head: `641a49687f6122539c7bd93d3aa8acbdb8454b56`; the preceding exact-head CI on `bf9a325` passed all three workflows.
