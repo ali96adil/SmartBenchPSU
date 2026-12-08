@@ -4,11 +4,12 @@ Updated: 2026-12-08 (Asia/Baghdad)
 
 ## 2026-12-08 — GitHub Actions Node 24 migration
 
-- Source review: the Actions job log on `b7b123e` showed Node 20 deprecation warnings for the pinned checkout v4 and upload-artifact v4 actions. Official GitHub release commits were checked for signature verification and required runner support before updating refs.
+- Source review: the Actions job log on `b7b123e` showed Node 20 deprecation warnings for the pinned checkout v4 and upload-artifact v4 actions. Official release commits were checked for signature verification and required runner support before updating refs. Sources: [checkout v7.0.1](https://github.com/actions/checkout/releases/tag/v7.0.1), [setup-python v7.1.0](https://github.com/actions/setup-python/releases/tag/v7.1.0), [setup-node v7.1.0](https://github.com/actions/setup-node/releases/tag/v7.1.0), and [upload-artifact v7.0.2](https://github.com/actions/upload-artifact/releases/tag/v7.0.2).
 - Updated all three workflows to immutable signed releases: checkout `3d3c42e5aac5ba805825da76410c181273ba90b1` (v7.0.1), setup-python `6d4fd22b20465ccc0f7354476588e8df7c9ca0e0` (v7.1.0), setup-node `949feb2413d6458794dcd2491c4babbbce0c15c1` (v7.1.0), upload-artifact `cf430e030ddbb5b0abf93d22962f4752f3646cd9` (v7.0.2). These releases require Actions Runner 2.327.1+; observed GitHub runner was 2.338.2. Checkout v7's fork restriction applies to privileged `pull_request_target`/`workflow_run`; project workflows use ordinary `pull_request` and push triggers.
-- Local action-pin checker PASS, 64 Python tests PASS, `git diff --check` PASS. Exact-head CI pending.
+- Local action-pin checker PASS, 64 Python tests PASS, `git diff --check` PASS. On exact head `72c3e5d3bb180ed05a3cfde2e1760fe852d0bed0`, Software CI #48078792601, Browser E2E #48078792462 and ESP32-S3 Firmware CI #48078792642 all PASS.
+- Development artifact #16176027937 expires 2026-12-15; archive SHA256 `5b257c9ed438afc1752fc9a3bc9934e7705461a5ac817f5a07d0fe24cb82ae57`; app SHA256 `8826440501449ab52b152c74e80e16b2c6fc59612927a54bf278dadabcd2aef0`. Development-only, app-only, `flash_approved: false`; not suitable as recovery firmware.
 - Files: `.github/workflows/software-ci.yml`, `.github/workflows/browser-e2e.yml`, `.github/workflows/firmware-build.yml`, backlog and this handoff. No firmware change, hardware connection, flash, DPS write, or target chip command.
-- Next: publish on the existing branch with expected-head protection, verify all three workflows on that exact head, then update this record and continue with the next independent software task. Roll back with a normal revert if any workflow is incompatible.
+- Next: publish this evidence update on the existing branch with expected-head protection, verify any resulting Software CI run, then continue with the next independent software task. Roll back with a normal revert if any workflow becomes incompatible.
 
 ## 2026-12-08 — schedule runtime telemetry expiry in safe-start task
 

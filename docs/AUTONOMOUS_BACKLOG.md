@@ -9,11 +9,11 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 - Repository: `ali96adil/SmartBenchPSU`
 - Branch: `codex/smartbenchpsu-autonomous-campaign`
 - Draft PR: #1, open and unmerged
-- Current validated code head: `b7b123ee8aaf15f9fb74034d5baf7960822700bf`; Draft PR #1 is open, mergeable, and unmerged. Software CI #48077260807, Browser E2E #48077260749, and Firmware CI #48077260893 all passed. A following handoff-only commit may trigger fresh CI.
+- Current PR HEAD: `72c3e5d3bb180ed05a3cfde2e1760fe852d0bed0`; Draft PR #1 is open, mergeable, and unmerged. Software CI #48078792601, Browser E2E #48078792462, and Firmware CI #48078792642 all passed. A following handoff-only commit may trigger fresh Software CI.
 - Base: `main` at `463029f0f547efe6287c51946de8b4212de8d960`
 - Firmware: ESP-IDF v5.5.6, ESP32-S3 target
-- Current code adds a monotonic, once-per-FreeRTOS-tick call to `DeviceRuntime::poll`; local ESP-IDF v5.5.6 ESP32-S3 build, strict C++ runtime transitions, 64 Python tests, `git diff --check`, and all three exact-head GitHub workflows pass. This is scheduler integration in the safe-start app only, not a hard real-time or physical cutoff guarantee.
-- Development artifact #16176160032 for head `b7b123e` expires 2026-12-15; archive SHA256 `3c43baf610cdd5e6e6d892b97bb6100efad84483720c77e5cea65fe79d36d0f2`, app SHA256 `c83b43f1d86863226ceb1d85f958e408d91c39c3211b3a2639a76090ec2a6097`. App-only and `flash_approved: false`; it is not a recovery image.
+- Current code calls `DeviceRuntime::poll` once per FreeRTOS tick with monotonic time; local ESP-IDF v5.5.6 ESP32-S3 build, strict C++ runtime transitions, 64 Python tests, `git diff --check`, and exact-head CI on `72c3e5d` pass. This is safe-start scheduler integration only, not a hard real-time or physical cutoff guarantee.
+- Development artifact #16176027937 for head `72c3e5d` expires 2026-12-15; archive SHA256 `5b257c9ed438afc1752fc9a3bc9934e7705461a5ac817f5a07d0fe24cb82ae57`, app SHA256 `8826440501449ab52b152c74e80e16b2c6fc59612927a54bf278dadabcd2aef0`. App-only and `flash_approved: false`; it is not a recovery image.
 - ESP-IDF v5.5.6 is verified in the available Linux x86_64 executor (not the user Mac); local clean ESP32-S3 build passes with CMake 3.30.9 and Ninja 1.13.2. Local app SHA256 `eccc91defe3aeaba598d8971d282a74c4c541b8df595a564318ab6334407a75f`; local development ZIP SHA256 `9929be426cd39875c0a9d809e2e56847b5757310d97a3a09ba0c398102e980fb`. Local Software CI steps pass with LeakSanitizer disabled only because ptrace is unsupported; GitHub CI passed unmodified. Mac-local setup remains pending. No hardware was connected, measured or flashed.
 
 ## Completed
@@ -52,9 +52,9 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 
 | ID | Priority | State | Task | Evidence / boundary |
 | --- | --- | --- | --- | --- |
-| FW-STALE-POLL | P0 | DONE (software scheduling only) | Expose and schedule DeviceRuntime stale telemetry evaluation, including while no samples arrive | Host deadline/fault-history regression; app calls `poll()` each RTOS tick using `esp_timer` monotonic milliseconds; strict C++ runtime test, 64 Python tests and ESP-IDF v5.5.6 ESP32-S3 build PASS locally. Exact-head Software #48077260807, Browser #48077260749, Firmware #48077260893 PASS. Task scheduling latency and physical cutoff are not qualified. |
+| FW-STALE-POLL | P0 | DONE (software scheduling only) | Expose and schedule DeviceRuntime stale telemetry evaluation, including while no samples arrive | Host deadline/fault-history regression; app calls `poll()` each RTOS tick using `esp_timer` monotonic milliseconds; strict C++ runtime test, 64 Python tests and ESP-IDF v5.5.6 ESP32-S3 build PASS locally. Revalidated on exact PR head `72c3e5d` by Software #48078792601, Browser #48078792462 and Firmware #48078792642. Task scheduling latency and physical cutoff are not qualified. |
 | CI-PIN-FIX | P1 | DONE | Fix Action pin checker to detect list-style uses and YAML extensions | 64 local Python tests pass; exact-head CI on `b7b123e` passed. Existing local and docker reference exceptions remain. |
-| CI-NODE24 | P1 | DONE (local validation) | Upgrade GitHub Actions to signed immutable Node 24 releases | Official signed commits pinned for checkout v7.0.1, setup-python v7.1.0, setup-node v7.1.0 and upload-artifact v7.0.2; pin checker, 64 Python tests and diff check pass locally. Exact-head CI pending. |
+| CI-NODE24 | P1 | DONE | Upgrade GitHub Actions to signed immutable Node 24 releases | Official signed commits pinned for checkout v7.0.1, setup-python v7.1.0, setup-node v7.1.0 and upload-artifact v7.0.2; pin checker and 64 Python tests pass locally. Exact-head Software #48078792601, Browser #48078792462 and Firmware #48078792642 all PASS. |
 
 ## Active task
 
