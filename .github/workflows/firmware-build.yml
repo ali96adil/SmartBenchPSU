@@ -31,6 +31,8 @@ jobs:
           esp_idf_version: ${{ steps.idf.outputs.version }}
           target: esp32s3
           path: firmware
+      - name: Verify watchdog and FreeRTOS configuration
+        run: python3 firmware/scripts/check_firmware_config.py firmware/sdkconfig
       - name: Package development-only image and SHA256 manifest
         env:
           SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
