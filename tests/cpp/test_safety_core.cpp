@@ -140,6 +140,14 @@ void bad_configuration_and_self_test_fail_closed() {
   assert(!invalid.valid_configuration());
   invalid.startup(true, true, true);
   assert(invalid.fault() == SafetyFault::InvalidConfiguration);
+  assert(!invalid.observe({0.0F, 0.0F, 0.0F, 0, 1}, 0));
+  assert(!invalid.setpoints(0.0F, 0.0F));
+  assert(!invalid.enable(0));
+  assert(!invalid.clear_fault(true, 0));
+  assert(invalid.state() == SafetyState::FaultLatched);
+  assert(invalid.fault() == SafetyFault::InvalidConfiguration);
+  assert(!invalid.output_requested());
+
   SafetyCore core(test_limits());
   core.startup(false, true, true);
   assert(core.state() == SafetyState::FaultLatched);

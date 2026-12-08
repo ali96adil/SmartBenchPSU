@@ -56,7 +56,8 @@ void SafetyCore::watchdog_reset() {
 }
 
 bool SafetyCore::setpoints(float voltage_v, float current_a) {
-  if (state_ != SafetyState::Ready || !std::isfinite(voltage_v) ||
+  if (!configuration_valid_ || state_ != SafetyState::Ready ||
+      !std::isfinite(voltage_v) ||
       !std::isfinite(current_a) || voltage_v < 0.0F || current_a < 0.0F ||
       voltage_v > limits_.max_voltage_v || current_a > limits_.max_current_a ||
       voltage_v * current_a > limits_.max_power_w) {
@@ -67,6 +68,10 @@ bool SafetyCore::setpoints(float voltage_v, float current_a) {
 }
 
 bool SafetyCore::observe(const Measurement& measurement, std::uint64_t now_ms) {
+  if (!configuration_valid_) {
+    trip(SafetyFault::InvalidConfiguration);
+    return false;
+  }
   if (!std::isfinite(measurement.voltage_v) ||
       !std::isfinite(measurement.current_a) ||
       !std::isfinite(measurement.temperature_c) || measurement.voltage_v < 0.0F ||
@@ -103,7 +108,8 @@ bool SafetyCore::observe(const Measurement& measurement, std::uint64_t now_ms) {
 }
 
 bool SafetyCore::enable(std::uint64_t now_ms) {
-  if (state_ != SafetyState::Ready || !interlock_closed_ ||
+  if (!configuration_valid_ || state_ != SafetyState::Ready ||
+      !interlock_closed_ ||
       !communication_healthy_ || !measurement_fresh(now_ms) ||
       setpoints_.voltage_v <= 0.0F || setpoints_.current_a <= 0.0F) {
     return false;
@@ -142,7 +148,8 @@ void SafetyCore::communication(bool healthy) {
 
 bool SafetyCore::clear_fault(bool explicit_acknowledgement,
                              std::uint64_t now_ms) {
-  if (!explicit_acknowledgement || state_ != SafetyState::FaultLatched ||
+  if (!configuration_valid_ || !explicit_acknowledgement ||
+      state_ != SafetyState::FaultLatched ||
       output_requested_ || !self_test_passed_ || !interlock_closed_ ||
       !communication_healthy_ ||
       !measurement_fresh(now_ms) ||

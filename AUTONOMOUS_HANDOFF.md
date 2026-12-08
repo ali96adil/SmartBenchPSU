@@ -2,6 +2,14 @@
 
 Updated: 2026-12-08 (Asia/Baghdad)
 
+## 2026-12-08 — preserve invalid-configuration fault latch
+
+- Starting source head: `641a49687f6122539c7bd93d3aa8acbdb8454b56`; the preceding exact-head CI on `bf9a325` passed all three workflows.
+- Hardened `SafetyCore` itself: invalid limits now reject measurement acceptance, setpoint requests, output-enable requests, and fault acknowledgement. Regression checks confirm the `InvalidConfiguration` fault remains latched and the output request stays OFF even if callers bypass `DeviceRuntime`.
+- Validation on the modified worktree: strict C++ SafetyCore tests PASS; strict DeviceRuntime transition tests PASS; 64 Python tests PASS; immutable Action pin checker PASS; ESP-IDF v5.5.6 ESP32-S3 build PASS (image `0x347a0`, 80% partition free; local binary SHA256 `2ba9d451fd677e2bbfb12f623be0c8e5ebf77b3eb35e4ee271e611a75fd161b9`); `git diff --check` PASS. This is software-build/test evidence only.
+- Changed code/test files: `firmware/components/safety_core/safety_core.cpp`, `tests/cpp/test_safety_core.cpp`. No hardware connection, DPS write, target-chip erase/program, factory firmware or board setting change.
+- Next: publish these changes on the existing branch, verify all three workflows against the resulting exact HEAD, update PR #1 and this handoff with their results, then continue with the bounded owner-queue design only if it can be implemented without enabling live transports or hardware.
+
 ## 2026-12-08 — GitHub Actions Node 24 migration
 
 - Source review: the Actions job log on `b7b123e` showed Node 20 deprecation warnings for the pinned checkout v4 and upload-artifact v4 actions. Official release commits were checked for signature verification and required runner support before updating refs. Sources: [checkout v7.0.1](https://github.com/actions/checkout/releases/tag/v7.0.1), [setup-python v7.1.0](https://github.com/actions/setup-python/releases/tag/v7.1.0), [setup-node v7.1.0](https://github.com/actions/setup-node/releases/tag/v7.1.0), and [upload-artifact v7.0.2](https://github.com/actions/upload-artifact/releases/tag/v7.0.2).
