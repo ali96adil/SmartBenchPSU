@@ -53,7 +53,8 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 | ID | Priority | State | Task | Evidence / boundary |
 | --- | --- | --- | --- | --- |
 | FW-STALE-POLL | P0 | DONE (software scheduling only) | Expose and schedule DeviceRuntime stale telemetry evaluation, including while no samples arrive | Host deadline/fault-history regression; app calls `poll()` each RTOS tick using `esp_timer` monotonic milliseconds; strict C++ runtime test, 64 Python tests and ESP-IDF v5.5.6 ESP32-S3 build PASS locally. Exact-head Software #48077260807, Browser #48077260749, Firmware #48077260893 PASS. Task scheduling latency and physical cutoff are not qualified. |
-| CI-PIN-FIX | P1 | DONE | Fix Action pin checker to detect list-style uses and YAML extensions | 64 local Python tests pass; CI on the resulting commit must be checked. Existing local and docker reference exceptions remain. |
+| CI-PIN-FIX | P1 | DONE | Fix Action pin checker to detect list-style uses and YAML extensions | 64 local Python tests pass; exact-head CI on `b7b123e` passed. Existing local and docker reference exceptions remain. |
+| CI-NODE24 | P1 | DONE (local validation) | Upgrade GitHub Actions to signed immutable Node 24 releases | Official signed commits pinned for checkout v7.0.1, setup-python v7.1.0, setup-node v7.1.0 and upload-artifact v7.0.2; pin checker, 64 Python tests and diff check pass locally. Exact-head CI pending. |
 
 ## Active task
 

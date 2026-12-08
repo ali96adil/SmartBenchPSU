@@ -2,6 +2,14 @@
 
 Updated: 2026-12-08 (Asia/Baghdad)
 
+## 2026-12-08 — GitHub Actions Node 24 migration
+
+- Source review: the Actions job log on `b7b123e` showed Node 20 deprecation warnings for the pinned checkout v4 and upload-artifact v4 actions. Official GitHub release commits were checked for signature verification and required runner support before updating refs.
+- Updated all three workflows to immutable signed releases: checkout `3d3c42e5aac5ba805825da76410c181273ba90b1` (v7.0.1), setup-python `6d4fd22b20465ccc0f7354476588e8df7c9ca0e0` (v7.1.0), setup-node `949feb2413d6458794dcd2491c4babbbce0c15c1` (v7.1.0), upload-artifact `cf430e030ddbb5b0abf93d22962f4752f3646cd9` (v7.0.2). These releases require Actions Runner 2.327.1+; observed GitHub runner was 2.338.2. Checkout v7's fork restriction applies to privileged `pull_request_target`/`workflow_run`; project workflows use ordinary `pull_request` and push triggers.
+- Local action-pin checker PASS, 64 Python tests PASS, `git diff --check` PASS. Exact-head CI pending.
+- Files: `.github/workflows/software-ci.yml`, `.github/workflows/browser-e2e.yml`, `.github/workflows/firmware-build.yml`, backlog and this handoff. No firmware change, hardware connection, flash, DPS write, or target chip command.
+- Next: publish on the existing branch with expected-head protection, verify all three workflows on that exact head, then update this record and continue with the next independent software task. Roll back with a normal revert if any workflow is incompatible.
+
 ## 2026-12-08 — schedule runtime telemetry expiry in safe-start task
 
 - Starting live branch head: `868591507354a4699b80f7ca66654cc3cc2fe04e`; code commit `b7b123ee8aaf15f9fb74034d5baf7960822700bf` is now on `codex/smartbenchpsu-autonomous-campaign`; Draft PR #1 remains open, mergeable, and unmerged. Exact-head Software CI #48077260807, Browser E2E #48077260749, and ESP-IDF CI #48077260893 all passed.
