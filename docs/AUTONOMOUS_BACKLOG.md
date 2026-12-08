@@ -9,11 +9,11 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 - Repository: `ali96adil/SmartBenchPSU`
 - Branch: `codex/smartbenchpsu-autonomous-campaign`
 - Draft PR: #1, open and unmerged
-- Live PR HEAD at campaign resume: `868591507354a4699b80f7ca66654cc3cc2fe04e`; Draft PR #1 is open, mergeable, and unmerged. Software CI #48076117966, Browser E2E #48076117961, and Firmware CI #48076117943 all passed.
+- Current validated code head: `b7b123ee8aaf15f9fb74034d5baf7960822700bf`; Draft PR #1 is open, mergeable, and unmerged. Software CI #48077260807, Browser E2E #48077260749, and Firmware CI #48077260893 all passed. A following handoff-only commit may trigger fresh CI.
 - Base: `main` at `463029f0f547efe6287c51946de8b4212de8d960`
 - Firmware: ESP-IDF v5.5.6, ESP32-S3 target
-- Current continuation adds a monotonic, once-per-FreeRTOS-tick call to `DeviceRuntime::poll`; local ESP-IDF v5.5.6 ESP32-S3 build, strict C++ runtime transitions, 64 Python tests, and `git diff --check` pass. CI for the resulting commit is pending. This is scheduler integration in the safe-start app only, not a hard real-time or physical cutoff guarantee.
-- Historical CI artifact #15403115089 for head `25acf1e` expired 2026-12-07; it was app-only and development-only (`flash_approved: false`), not a recovery package. Build artifacts for the current continuation must be checked on its exact CI head.
+- Current code adds a monotonic, once-per-FreeRTOS-tick call to `DeviceRuntime::poll`; local ESP-IDF v5.5.6 ESP32-S3 build, strict C++ runtime transitions, 64 Python tests, `git diff --check`, and all three exact-head GitHub workflows pass. This is scheduler integration in the safe-start app only, not a hard real-time or physical cutoff guarantee.
+- Development artifact #16176160032 for head `b7b123e` expires 2026-12-15; archive SHA256 `3c43baf610cdd5e6e6d892b97bb6100efad84483720c77e5cea65fe79d36d0f2`, app SHA256 `c83b43f1d86863226ceb1d85f958e408d91c39c3211b3a2639a76090ec2a6097`. App-only and `flash_approved: false`; it is not a recovery image.
 - ESP-IDF v5.5.6 is verified in the available Linux x86_64 executor (not the user Mac); local clean ESP32-S3 build passes with CMake 3.30.9 and Ninja 1.13.2. Local app SHA256 `eccc91defe3aeaba598d8971d282a74c4c541b8df595a564318ab6334407a75f`; local development ZIP SHA256 `9929be426cd39875c0a9d809e2e56847b5757310d97a3a09ba0c398102e980fb`. Local Software CI steps pass with LeakSanitizer disabled only because ptrace is unsupported; GitHub CI passed unmodified. Mac-local setup remains pending. No hardware was connected, measured or flashed.
 
 ## Completed
@@ -52,7 +52,7 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 
 | ID | Priority | State | Task | Evidence / boundary |
 | --- | --- | --- | --- | --- |
-| FW-STALE-POLL | P0 | DONE (software scheduling only) | Expose and schedule DeviceRuntime stale telemetry evaluation, including while no samples arrive | Host deadline/fault-history regression; app calls `poll()` each RTOS tick using `esp_timer` monotonic milliseconds; strict C++ runtime test, 64 Python tests and ESP-IDF v5.5.6 ESP32-S3 build PASS locally. CI pending. Task scheduling latency and physical cutoff are not qualified. |
+| FW-STALE-POLL | P0 | DONE (software scheduling only) | Expose and schedule DeviceRuntime stale telemetry evaluation, including while no samples arrive | Host deadline/fault-history regression; app calls `poll()` each RTOS tick using `esp_timer` monotonic milliseconds; strict C++ runtime test, 64 Python tests and ESP-IDF v5.5.6 ESP32-S3 build PASS locally. Exact-head Software #48077260807, Browser #48077260749, Firmware #48077260893 PASS. Task scheduling latency and physical cutoff are not qualified. |
 | CI-PIN-FIX | P1 | DONE | Fix Action pin checker to detect list-style uses and YAML extensions | 64 local Python tests pass; CI on the resulting commit must be checked. Existing local and docker reference exceptions remain. |
 
 ## Active task
@@ -69,7 +69,7 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 | FW-09-DISPATCH | P2 | BLOCKED | Wire SCPI command service into ESP-IDF transport | FW-08-TRANSPORT and SEC-01 | Parser and auth mapping are host-tested. Enable only after authenticated network service and hardware-safe command routing exist; no serial DPS raw path. |
 | FW-10-TRANSPORT | P2 | BLOCKED | MQTT broker connection, TLS identity, credentials, payload schema, rate/retain policy and offline Last Will integration | FW-10-MQTT-POLICY; SEC-01 | Implement only after per-device credentials/encrypted NVS are qualified; verify broker loss/recovery never enables output; no command subscriptions |
 | FW-11-INTEGRATION | P2 | BLOCKED | Cryptographic OTA verifier, partition staging and device rollback integration | FW-11-POLICY; HW-07 | Requires selected public-key/recovery process, qualified partition geometry and exact board/flash evidence. Do not write, reboot or flash in this campaign. |
-| FW-13-RTOS | P2 | BLOCKED | Integrate a single owner task/queue for future concurrent command ingress and schedule `DeviceRuntime::poll` within the telemetry age budget | Live transport/API work and ESP-IDF runtime architecture | Host stress validates external serialization only. After ingress exists, test queue overflow/order/reset/lost-link and history snapshots. |
+| FW-13-RTOS | P2 | BLOCKED | Integrate a bounded owner queue for future concurrent command ingress; the safe-start app now invokes telemetry expiry polling from its owner task | Live transport/API ingress and ESP-IDF owner-queue architecture | Host stress validates external serialization only. After ingress exists, test queue overflow/order/reset/lost-link and history snapshots. Current polling schedule is not a hard real-time guarantee. |
 | ENG-01-FOLLOWUP | P1 | BLOCKED | Re-review after real auth/session, provisioning, MQTT transport and signed OTA integrations | SEC-01 and transport implementation | Resolve source-review gaps and rerun security tests; current review is not a penetration test or production approval |
 
 ## Requirements coverage audit
