@@ -1,6 +1,15 @@
 # SmartBenchPSU autonomous handoff
 
-Updated: 2026-12-01 (Asia/Baghdad)
+Updated: 2026-12-08 (Asia/Baghdad)
+
+## 2026-12-08 — schedule runtime telemetry expiry in safe-start task
+
+- Starting live branch head: `868591507354a4699b80f7ca66654cc3cc2fe04e`; branch `codex/smartbenchpsu-autonomous-campaign`; Draft PR #1 open, mergeable, unmerged. Software CI #48076117966, Browser E2E #48076117961 and ESP-IDF CI #48076117943 all passed (rechecked after initial inspection).
+- Closed the gap from the prior batch: `app_main.cpp` now calls `DeviceRuntime::poll()` with `esp_timer_get_time()` monotonic milliseconds on each FreeRTOS tick. Added the explicit `esp_timer` component dependency. First build correctly exposed the missing component dependency; after adding it, ESP-IDF v5.5.6 ESP32-S3 build passed. Image size `0x347a0` bytes (80% free in the configured 1 MiB app partition); local binary SHA256 `797477e0da026d76950de97b4ff8feb7cd2b1085f86c129048313b3b12e6bfb0`.
+- Strict C++ DeviceRuntime transitions PASS, all 64 Python tests PASS, `git diff --check` PASS. Earlier Software and Browser checks on starting head PASS. This change does not make a hard real-time guarantee, prove scheduler latency under load, activate peripherals, add physical cutoff, or qualify hardware. Boot continues to pass failed self-test/interlock/communications checks, leaving the runtime fault-latched and output-request-off.
+- No device was connected, measured, monitored or flashed. No DPS writes or target-chip erase/program commands were sent. No factory firmware or hardware settings changed.
+- Current worktree change set: `firmware/main/app_main.cpp`, `firmware/main/CMakeLists.txt`, `docs/AUTONOMOUS_BACKLOG.md`, and this handoff. Commit/publish these files through the existing branch only, verify all three GitHub workflows on the new exact head, then select the next independent software task. Do not merge, force-push, or re-enable output.
+- Rollback: normal revert of the scheduling/dependency commit. Resume by checking live PR #1 and branch HEAD, fetching exact-head CI, reading this handoff and `docs/AUTONOMOUS_BACKLOG.md`, then continue with host-testable software work. Mac-specific setup remains blocked because this executor is Linux; hardware qualification remains blocked as listed below.
 
 ## 2026-12-07 — runtime telemetry silence polling
 

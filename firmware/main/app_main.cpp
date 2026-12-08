@@ -3,6 +3,7 @@
 #include "smartbenchpsu/device_runtime.hpp"
 
 #include "esp_log.h"
+#include "esp_timer.h"
 #include "esp_task_wdt.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -10,7 +11,10 @@
 namespace {
 
 constexpr char kTag[] = "smartbenchpsu";
-constexpr TickType_t kWatchdogFeedPeriod = pdMS_TO_TICKS(1000);
+// Run the policy supervisor on every FreeRTOS tick so stale telemetry is
+// checked independently of incoming samples. This is not a hard real-time
+// deadline and does not establish physical cutoff behavior.
+constexpr TickType_t kSupervisorPeriodTicks = 1;
 
 const char* ConfigStatusName(smartbenchpsu::config::LoadStatus status) {
   using smartbenchpsu::config::LoadStatus;
@@ -82,10 +86,12 @@ extern "C" void app_main() {
   // long-running task so a stalled supervisor causes the configured panic and
   // restart. This is a software liveness check, not a physical output cutoff.
   ESP_ERROR_CHECK(esp_task_wdt_add(nullptr));
-  ESP_LOGI(kTag, "Task Watchdog subscribed; feeding every 1000 ms");
+  ESP_LOGI(kTag, "Task Watchdog subscribed; policy poll runs each RTOS tick");
 
   for (;;) {
+    const auto now_ms = static_cast<std::uint64_t>(esp_timer_get_time() / 1000);
+    runtime.poll(now_ms);
     ESP_ERROR_CHECK(esp_task_wdt_reset());
-    vTaskDelay(kWatchdogFeedPeriod);
+    vTaskDelay(kSupervisorPeriodTicks);
   }
 }

@@ -1,6 +1,6 @@
 # SmartBenchPSU autonomous development backlog
 
-Updated: 2026-12-01 (Asia/Baghdad)
+Updated: 2026-12-08 (Asia/Baghdad)
 
 This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restart sources for the autonomous campaign. Keep issue state and evidence current; a code build is not hardware qualification.
 
@@ -9,11 +9,11 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 - Repository: `ali96adil/SmartBenchPSU`
 - Branch: `codex/smartbenchpsu-autonomous-campaign`
 - Draft PR: #1, open and unmerged
-- Exact PR HEAD validated before this documentation refresh: `25acf1e060f3b74dec0b6754abbd7c2a575d2c79` (documentation-only after code head `5a2108b3143e31a12ababea742eb56ea64c40f64`); all three CI workflows passed on that exact head.
+- Live PR HEAD at campaign resume: `868591507354a4699b80f7ca66654cc3cc2fe04e`; Draft PR #1 is open, mergeable, and unmerged. Software CI #48076117966, Browser E2E #48076117961, and Firmware CI #48076117943 all passed.
 - Base: `main` at `463029f0f547efe6287c51946de8b4212de8d960`
 - Firmware: ESP-IDF v5.5.6, ESP32-S3 target
-- On exact PR head `25acf1e`: Software CI #46468552436 PASS; Browser E2E #46468552256 PASS; ESP-IDF Firmware #46468552438 PASS. The code-bearing implementation parent is `5a2108b`.
-- Latest CI artifact #15403115089 (`smartbenchpsu-development-only-25acf1e060f3b74dec0b6754abbd7c2a575d2c79`); archive SHA256 `f26d540be70fd446039f05f080a31d1d7d906f2409ac817693b79f50d84d8109`; expires 2026-12-07 17:03 UTC. App-only, development-only, `flash_approved: false`, not approved for flashing or recovery.
+- Current continuation adds a monotonic, once-per-FreeRTOS-tick call to `DeviceRuntime::poll`; local ESP-IDF v5.5.6 ESP32-S3 build, strict C++ runtime transitions, 64 Python tests, and `git diff --check` pass. CI for the resulting commit is pending. This is scheduler integration in the safe-start app only, not a hard real-time or physical cutoff guarantee.
+- Historical CI artifact #15403115089 for head `25acf1e` expired 2026-12-07; it was app-only and development-only (`flash_approved: false`), not a recovery package. Build artifacts for the current continuation must be checked on its exact CI head.
 - ESP-IDF v5.5.6 is verified in the available Linux x86_64 executor (not the user Mac); local clean ESP32-S3 build passes with CMake 3.30.9 and Ninja 1.13.2. Local app SHA256 `eccc91defe3aeaba598d8971d282a74c4c541b8df595a564318ab6334407a75f`; local development ZIP SHA256 `9929be426cd39875c0a9d809e2e56847b5757310d97a3a09ba0c398102e980fb`. Local Software CI steps pass with LeakSanitizer disabled only because ptrace is unsupported; GitHub CI passed unmodified. Mac-local setup remains pending. No hardware was connected, measured or flashed.
 
 ## Completed
@@ -52,7 +52,7 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 
 | ID | Priority | State | Task | Evidence / boundary |
 | --- | --- | --- | --- | --- |
-| FW-STALE-POLL | P0 | DONE (policy only) | Expose periodic DeviceRuntime stale telemetry evaluation, including while no samples arrive | Host deadline and fault history regression, 64 Python tests and ESP-IDF build PASS; CI pending. Scheduler and physical cutoff remain separate gates. |
+| FW-STALE-POLL | P0 | DONE (software scheduling only) | Expose and schedule DeviceRuntime stale telemetry evaluation, including while no samples arrive | Host deadline/fault-history regression; app calls `poll()` each RTOS tick using `esp_timer` monotonic milliseconds; strict C++ runtime test, 64 Python tests and ESP-IDF v5.5.6 ESP32-S3 build PASS locally. CI pending. Task scheduling latency and physical cutoff are not qualified. |
 | CI-PIN-FIX | P1 | DONE | Fix Action pin checker to detect list-style uses and YAML extensions | 64 local Python tests pass; CI on the resulting commit must be checked. Existing local and docker reference exceptions remain. |
 
 ## Active task
