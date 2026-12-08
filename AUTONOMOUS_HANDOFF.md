@@ -2,6 +2,16 @@
 
 Updated: 2026-12-08 (Asia/Baghdad)
 
+## 2026-12-08 — source review refresh and clean ESP-IDF rebuild
+
+- Started from live branch `codex/smartbenchpsu-autonomous-campaign`, HEAD `6f7d7720f253a4e8387f773bfc1457b436ec5bcf`; PR #1 is open, Draft, unmerged, base `main`. Its description already contains the code/build/CI evidence and development artifact for that head.
+- Revisited the original [Espressif ESP USB Bridge PR #40](https://github.com/espressif/esp-usb-bridge/pull/40), its diff/comments, and [Worlde-SWD-Builder PR #2](https://github.com/ali96adil/Worlde-SWD-Builder/pull/2). PR #40 remains open/unmerged. Recorded the author/maintainer/reporter claims and evidence boundaries in `docs/DPS_SWD_SOURCE_REVIEW.md`; confirmed SmartBenchPSU itself has no SWD/CMSIS-DAP source to patch. No SWD, JTAG or target commands were sent.
+- Rechecked the [syssi/esphome-dps reference](https://github.com/syssi/esphome-dps). Its DPS5005 UART-TTL profile and explicit warning against connecting DPS VCC are useful references. Its example shares ground and is not adopted for this project’s isolation goal. The SmartBenchPSU decoder remains provisional/read-only and no UART transport is implemented; exact V1.4 compatibility is unproven.
+- A fresh local ESP-IDF v5.5.6 ESP32-S3 clean rebuild passed on Linux x86_64 after restoring the environment PATH to the existing CMake 3.30.9/Ninja 1.13.2 installations. The initial shell did not inherit `IDF_TOOLS_PATH`/CMake PATH; once corrected, the clean build completed. App size `0x347b0`; local app SHA256 `097a60cf4b29db2d78c69002ecb07811c7918a9fd39374f2242702fa8fe1a459`. This is a development build only, not approved for flashing.
+- No hardware was connected, measured or flashed; no DPS writes, target erase/unlock/program, bridge firmware change or factory firmware change. No Mac-local build was possible in this Linux execution environment.
+- Validation after the refresh: 69 Python tests PASS; all strict host C++ policy/protocol/runtime executables PASS, including serialized concurrency; GCC analyzer PASS; Action pin and generated ESP32-S3/WDT/FreeRTOS config checks PASS; Python compile, JavaScript syntax, UTF-8/relative Markdown-link checks, and `git diff --check` PASS. Exact-head CI on parent `6f7d772` was Software #48155338585, Browser E2E #48155338581, and Firmware #48155338416, all PASS; new docs-head CI is pending publication/verification.
+- Next: commit/push this review and evidence refresh through normal non-force Git operations; verify new-head CI and PR #1; continue only independent software work. Network authentication/credential storage remains blocked by SEC-01; hardware-facing features remain blocked by HW-01..HW-08.
+
 ## 2026-12-08 — verify ESP32-S3 target in generated config
 
 - Starting live HEAD: `81a8a5e38b70b5a27531d0c356f17155a70063ce`; implementation commit: `fb87c4f79da161ef43c82094df390d200666cc95`, branch `codex/smartbenchpsu-autonomous-campaign`.
