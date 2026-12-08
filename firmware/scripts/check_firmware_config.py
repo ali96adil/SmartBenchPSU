@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 REQUIRED_OPTIONS = {
+    "CONFIG_IDF_TARGET": "esp32s3",
     "CONFIG_ESP_TASK_WDT_INIT": "y",
     "CONFIG_ESP_TASK_WDT_PANIC": "y",
     "CONFIG_ESP_TASK_WDT_TIMEOUT_S": "5",
