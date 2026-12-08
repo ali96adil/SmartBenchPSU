@@ -2,6 +2,15 @@
 
 Updated: 2026-12-08 (Asia/Baghdad)
 
+## 2026-12-08 — verify ESP32-S3 target in generated config
+
+- Starting live HEAD: `81a8a5e38b70b5a27531d0c356f17155a70063ce`; implementation commit: `fb87c4f79da161ef43c82094df390d200666cc95`, branch `codex/smartbenchpsu-autonomous-campaign`.
+- Extended the firmware config gate to require `CONFIG_IDF_TARGET=esp32s3`. Added test coverage that mutates each required generated option (target, WDT init/panic/timeout, idle-task checks, FreeRTOS tick) and expects rejection, including a wrong chip target.
+- Local validation: 69 Python tests PASS; Python compile PASS; immutable Action-pin checker PASS; generated sdkconfig checker PASS; ESP-IDF v5.5.6 local ESP32-S3 `idf.py build` PASS; image size `0x347b0`, SHA256 `6beec576ca5c8441c563fb9825cbd898efe842ca01d28ebfbc0b4ea1ad925d05`; `git diff --check` PASS.
+- Exact-head CI on `fb87c4f`: Software #48154545907 PASS, Browser E2E #48154545741 PASS, Firmware #48154545827 PASS. The new firmware config check passed before packaging. Artifact #16210579625 expires 2026-12-15; archive SHA256 `6ee781cc3b2f92a63e5012afef14bd4f673b955f90746ed213471090ef3cd6c8`; app SHA256 `17008c898f5439864091101f5300e0760e1cda18bfc2861cd765899bddfb107c`. App-only, `flash_approved: false`, not a recovery image.
+- No hardware was connected or flashed; no DPS write or target-chip erase/program was sent. ESP-IDF was built in the Linux executor, not on the user's Mac. No target-side watchdog or physical cutoff behavior is qualified.
+- Next: publish this handoff/backlog refresh, verify workflows on the resulting docs head, and check live PR #1. The remaining transports depend on SEC-01; physical control depends on HW-01..HW-08. Keep PR Draft and use normal revert-only rollback.
+
 ## 2026-12-08 — publish watchdog configuration CI evidence
 
 - Live branch before this handoff refresh: `2a9fe4197e7020aa8427c91b81441a093167c5a0`, following code-bearing commit `bedd2eeeefd142f1278173228ddbf24c9d40b55c`. Repository `ali96adil/SmartBenchPSU`, branch `codex/smartbenchpsu-autonomous-campaign`; PR #1 remains open, Draft, mergeable and unmerged.
