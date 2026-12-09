@@ -1,0 +1,70 @@
+name: Software simulator CI
+
+on:
+  push:
+    branches: [main, "codex/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python-simulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Require immutable GitHub Action pins
+        run: python firmware/scripts/check_workflow_action_pins.py
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      - name: Compile simulator and tests
+        run: python -m compileall -q simulator tests firmware/scripts
+      - name: Check local UI JavaScript syntax
+        run: node --check web/app.js
+      - name: Build and run portable C++ safety core tests
+        run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/safety_core/include firmware/components/safety_core/safety_core.cpp tests/cpp/test_safety_core.cpp -o /tmp/smartbenchpsu-safety-test && /tmp/smartbenchpsu-safety-test
+      - name: Build and run host DPS5005 protocol tests
+        run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/dps5005_protocol/include firmware/components/dps5005_protocol/dps5005_protocol.cpp tests/cpp/test_dps5005_protocol.cpp -o /tmp/smartbenchpsu-dps5005-protocol-test && /tmp/smartbenchpsu-dps5005-protocol-test
+      - name: Build and run host DPS5005 read-only client tests
+        run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/dps5005_protocol/include firmware/components/dps5005_protocol/dps5005_protocol.cpp firmware/components/dps5005_protocol/dps5005_read_client.cpp tests/cpp/test_dps5005_read_client.cpp -o /tmp/smartbenchpsu-dps5005-read-client-test && /tmp/smartbenchpsu-dps5005-read-client-test
+      - name: Build and run host device config codec tests
+        run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/safety_core/include -Ifirmware/components/device_config/include firmware/components/device_config/config_codec.cpp tests/cpp/test_device_config.cpp -o /tmp/smartbenchpsu-config-test && /tmp/smartbenchpsu-config-test
+      - name: Build and run host hardware profile schema tests
+        run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/device_config/include firmware/components/device_config/hardware_profile.cpp tests/cpp/test_hardware_profile.cpp -o /tmp/smartbenchpsu-profile-test && /tmp/smartbenchpsu-profile-test
+      - name: Build and run bounded runtime history tests
+        run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/safety_core/include -Ifirmware/components/device_runtime/include firmware/components/device_runtime/runtime_history.cpp tests/cpp/test_runtime_history.cpp -o /tmp/smartbenchpsu-history-test && /tmp/smartbenchpsu-history-test
+      - name: Build and run guarded hardware service tests
+        run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/device_config/include -Ifirmware/components/device_runtime/include firmware/components/device_config/hardware_profile.cpp firmware/components/device_runtime/hardware_services.cpp tests/cpp/test_hardware_services.cpp -o /tmp/smartbenchpsu-hardware-services-test && /tmp/smartbenchpsu-hardware-services-test
+      - name: Build and run API authorization policy tests
+        run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/device_runtime/include firmware/components/device_runtime/authorization_policy.cpp tests/cpp/test_authorization_policy.cpp -o /tmp/smartbenchpsu-api-auth-test && /tmp/smartbenchpsu-api-auth-test
+      - name: Build and run bounded SCPI parser tests
+        run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/device_runtime/include firmware/components/device_runtime/authorization_policy.cpp firmware/components/device_runtime/scpi_parser.cpp tests/cpp/test_scpi_parser.cpp -o /tmp/smartbenchpsu-scpi-parser-test && /tmp/smartbenchpsu-scpi-parser-test
+      - name: Build and run bounded API route policy tests
+        run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/device_runtime/include firmware/components/device_runtime/authorization_policy.cpp firmware/components/device_runtime/api_route_policy.cpp tests/cpp/test_api_route_policy.cpp -o /tmp/smartbenchpsu-api-routes-test && /tmp/smartbenchpsu-api-routes-test
+      - name: Build and run provisioning policy tests
+        run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/device_runtime/include firmware/components/device_runtime/provisioning_policy.cpp tests/cpp/test_provisioning_policy.cpp -o /tmp/smartbenchpsu-provisioning-test && /tmp/smartbenchpsu-provisioning-test
+      - name: Build and run telemetry-only MQTT topic policy tests
+        run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/device_runtime/include firmware/components/device_runtime/mqtt_policy.cpp tests/cpp/test_mqtt_policy.cpp -o /tmp/smartbenchpsu-mqtt-policy-test && /tmp/smartbenchpsu-mqtt-policy-test
+      - name: Build and run OTA policy state-machine tests
+        run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/device_runtime/include firmware/components/device_runtime/ota_policy.cpp tests/cpp/test_ota_policy.cpp -o /tmp/smartbenchpsu-ota-policy-test && /tmp/smartbenchpsu-ota-policy-test
+      - name: Build and run host device runtime transition tests
+        run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/safety_core/include -Ifirmware/components/device_config/include -Ifirmware/components/device_runtime/include firmware/components/safety_core/safety_core.cpp firmware/components/device_config/config_codec.cpp firmware/components/device_config/hardware_profile.cpp firmware/components/device_runtime/runtime_history.cpp firmware/components/device_runtime/device_runtime.cpp tests/cpp/test_device_runtime.cpp -o /tmp/smartbenchpsu-runtime-test && /tmp/smartbenchpsu-runtime-test
+      - name: Exercise concurrent callers through the required serialized runtime boundary
+        run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -pthread -Ifirmware/components/safety_core/include -Ifirmware/components/device_config/include -Ifirmware/components/device_runtime/include firmware/components/safety_core/safety_core.cpp firmware/components/device_config/config_codec.cpp firmware/components/device_config/hardware_profile.cpp firmware/components/device_runtime/runtime_history.cpp firmware/components/device_runtime/device_runtime.cpp tests/cpp/test_device_runtime_concurrency.cpp -o /tmp/smartbenchpsu-runtime-concurrency-test && /tmp/smartbenchpsu-runtime-concurrency-test
+      - name: Run address and undefined-behavior sanitizers on API and update policies
+        run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -fno-omit-frame-pointer -fsanitize=address,undefined -Ifirmware/components/device_runtime/include firmware/components/device_runtime/authorization_policy.cpp firmware/components/device_runtime/api_route_policy.cpp firmware/components/device_runtime/scpi_parser.cpp firmware/components/device_runtime/ota_policy.cpp tests/cpp/test_scpi_parser.cpp -o /tmp/smartbenchpsu-policy-sanitizers && /tmp/smartbenchpsu-policy-sanitizers
+      - name: Run address and undefined-behavior sanitizers on DPS5005 frame parser
+        run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -fno-omit-frame-pointer -fsanitize=address,undefined -Ifirmware/components/dps5005_protocol/include firmware/components/dps5005_protocol/dps5005_protocol.cpp tests/cpp/test_dps5005_protocol.cpp -o /tmp/smartbenchpsu-dps5005-sanitizers && /tmp/smartbenchpsu-dps5005-sanitizers
+      - name: Run address and undefined-behavior sanitizers on MQTT topic policy
+        run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -fno-omit-frame-pointer -fsanitize=address,undefined -Ifirmware/components/device_runtime/include firmware/components/device_runtime/mqtt_policy.cpp tests/cpp/test_mqtt_policy.cpp -o /tmp/smartbenchpsu-mqtt-sanitizers && /tmp/smartbenchpsu-mqtt-sanitizers
+      - name: Run GCC static analyzer on safety policy components
+        run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -fanalyzer -Ifirmware/components/device_runtime/include -Ifirmware/components/dps5005_protocol/include -Ifirmware/components/safety_core/include -Ifirmware/components/device_config/include -fsyntax-only firmware/components/device_runtime/authorization_policy.cpp firmware/components/device_runtime/api_route_policy.cpp firmware/components/device_runtime/scpi_parser.cpp firmware/components/device_runtime/ota_policy.cpp firmware/components/device_runtime/provisioning_policy.cpp firmware/components/device_runtime/device_runtime.cpp firmware/components/device_runtime/mqtt_policy.cpp firmware/components/dps5005_protocol/dps5005_protocol.cpp
+      - name: Run deterministic tests
+        run: python -m unittest discover -s tests -v

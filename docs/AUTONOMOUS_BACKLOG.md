@@ -1,0 +1,122 @@
+# SmartBenchPSU autonomous development backlog
+
+Updated: 2026-12-08 (Asia/Baghdad)
+
+This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restart sources for the autonomous campaign. Keep issue state and evidence current; a code build is not hardware qualification.
+
+## Live state
+
+- Repository: `ali96adil/SmartBenchPSU`
+- Branch: `codex/smartbenchpsu-autonomous-campaign`
+- Draft PR: #1, open and unmerged
+- Latest live HEAD: `5cbf12a0c35c8e4552b5c8ecd6bd156c83556d4b`, docs-only after code head `fb87c4f79da161ef43c82094df390d200666cc95`; Software CI #48158164481, Browser E2E #48158164539, and Firmware CI #48158164489 all passed. PR #1 remains open, Draft, mergeable and unmerged, based on `main`. Firmware CI built for ESP32-S3 and passed generated target/watchdog/FreeRTOS checks before packaging. Draft PR #1 remains open, mergeable, Draft and unmerged. On resume, verify the live branch ref before acting.
+- Base: `main` at `463029f0f547efe6287c51946de8b4212de8d960`
+- Firmware: ESP-IDF v5.5.6, ESP32-S3 target
+- Current code calls `DeviceRuntime::poll` once per FreeRTOS tick (100 Hz in the generated configuration) with monotonic time. Local ESP-IDF v5.5.6 ESP32-S3 build, strict C++ runtime transitions, 69 Python tests, workflow pin checker, target/watchdog config checker, `git diff --check`, and exact-head CI pass. A fresh clean local rebuild on 2026-12-08 produced a 0x347b0-byte app (SHA256 `097a60cf4b29db2d78c69002ecb07811c7918a9fd39374f2242702fa8fe1a459`); host was Linux x86_64, not macOS. This is safe-start scheduler integration only, not a hard real-time or physical cutoff guarantee.
+- Development artifact #16214592902 for head `5cbf12a` expires 2026-12-15; GitHub archive SHA256 `119cb56e3b940cfe5db0eee51340d4ff7783649f96b53bb7950738c45635e416`; inner package SHA256 `991936157306bbb01a2614032b5b7a78cf4a4fa174aba0b7420064b5eee2cb5a`; app SHA256 `a673ee3b6990fe1fc3a9a56f2bd085633c724375cbe838a7763483e27b61063a`. It is app-only, `flash_approved: false`, and not a recovery image.
+- ESP-IDF v5.5.6 is verified in the available Linux x86_64 executor (not the user Mac); a clean generated configuration has ESP32-S3 target, watchdog panic enabled, 5-second timeout, idle-task monitoring and 100 Hz FreeRTOS tick. Fresh local image size `0x347b0`, SHA256 `097a60cf4b29db2d78c69002ecb07811c7918a9fd39374f2242702fa8fe1a459`; the CI-built app at `5cbf12a` has SHA256 `a673ee3b6990fe1fc3a9a56f2bd085633c724375cbe838a7763483e27b61063a`. Mac-local setup remains pending. No hardware was connected, measured or flashed.
+
+## Completed
+
+| ID | Work | Evidence / boundary |
+| --- | --- | --- |
+| DONE-01 | Offline simulator, loopback-only API, synthetic protocol peer, bilingual PWA, bounded sequences, CSV and telemetry-only Home Assistant discovery descriptions | 56 Python tests; browser E2E. Simulator only. |
+| DONE-02 | Portable C++ Safety Core and deterministic host tests | Strict C++17 host compile/tests. No physical output path. |
+| DONE-03 | Provisional DPS5005 FC03 parser and bounded injected-exchange read client | Strict C++17 host tests. V1.4 register/pin/isolation facts remain unqualified. |
+| DONE-04 | ESP-IDF v5.5.6 ESP32-S3 safe-boot application and target CI | Local `idf.py build` and CI PASS. Starts with invalid limits, remains fault-latched/output-request-off, initializes no peripheral. |
+| DONE-05 | Project safety, research, protocol, installation, recovery, hardware inventory and qualification documents | Desk review only; physical measurements remain open. |
+| DONE-06 | Restore corrupted handoff content to readable UTF-8 | Published valid UTF-8 restoration from known-good parent `e73c27f`; verified via GitHub file fetch at current branch HEAD. |
+
+## Completed in active batch
+
+| ID | Priority | State | Task | Evidence / boundary |
+| --- | --- | --- | --- | --- |
+| FW-01 | P0 | DONE | Add boot diagnostics and register the safe firmware runtime task with ESP-IDF Task Watchdog | ESP32-S3 IDF build and host tests pass; diagnostics report unqualified profile/configuration and unavailable self-test/telemetry; 5-second panic-on-timeout WDT configured and app task feeds every FreeRTOS tick. No GPIO/UART/network/peripheral path. No on-target watchdog injection or physical qualification. |
+| FW-02 | P0 | DONE | Versioned fail-closed configuration codec and NVS adapter | Strict host codec tests and local ESP32-S3 build PASS; NVS init/load is wired into boot, unknown/corrupt versions fail closed, NVS is never auto-erased, and output/credential fields are absent. GitHub Firmware CI #46439067816, Software CI #46439067747, Browser E2E #46439067438 PASS on `03c1996`. No device/NVS flash behavior tested; no legacy config schema exists to migrate. |
+| FW-03 | P0 | DONE | Device Runtime coordinator and typed boot result | Host transition matrix covers unconfigured/unsupported settings, boot gating, setpoint bounds, fresh/stale telemetry, explicit enable, communication fault latch and acknowledgement, reset, and ambiguous/repeated boot rejection. Local ESP32-S3 build PASS; GitHub Firmware CI #46441880646, Software CI #46441880566, Browser E2E #46441880372 PASS on `d3197a1`. No physical drivers, concurrent route integration, or device execution. |
+| FW-04 | P1 | DONE | Hardware-profile schema and evidence-gated capability policy | No pin, polarity, limits, or timing mappings exist. Default/unqualified profiles expose no physical capabilities; output request requires a physically qualified profile with isolation, independent cutoff and OVP evidence. Strict host tests, full Python suite, existing C++ tests, and local ESP32-S3 build PASS. CI on `98186f1`: Software #46444664069, Browser E2E #46444664094, Firmware #46444664099 all PASS. Synthetic fixture qualification is test-only; app still supplies the unconfigured profile. |
+| FW-05 | P1 | DONE | Bounded telemetry model, fault records and diagnostic snapshot | Runtime retains 16 accepted samples and 16 typed fault events; oldest-first snapshot, rotation, acknowledgement, reset and timestamp validity tested. Python 56, strict C++ set, local ESP32-S3 build PASS. CI on `232e17e`: Software #46446559020, Browser E2E #46446558805, Firmware #46446558863 all PASS. History remains volatile and single-threaded; no network export or persistence. |
+| FW-06 | P1 | DONE | HAL interfaces for local controls, fan/thermal sensors, ATX standby and PS_ON, without board mappings or active GPIO drivers | FW-04; board manuals and physical qualification block activation | Mock tests pass; default services return `Unsupported` without I/O; exact-head CI on `2495dd0`: Software #46449000410, Browser E2E #46449000243, Firmware #46449000660 PASS. No pin, threshold, polarity or concrete driver; every capability needs separate evidence. |
+| FW-07-POLICY | P1 | DONE | Fail-closed policy for secure BLE or fallback Setup AP provisioning | FW-02, FW-03 | CI on `db4d82c`: Software #46450637029, Browser E2E #46450636802, Firmware #46450636977 PASS. Requires local authorization, per-device secure material, encrypted credential-store readiness and output-off; Setup AP only when saved Wi-Fi is unusable; bounded session and authenticated completion. No credentials are stored by the policy. |
+| FW-08-AUTH | P1 | DONE | Fail-closed API authorization and exact REST/SSE route policy | FW-03, FW-05 | CI on `9eb388a`: strict C++17 tests deny inactive/unauthenticated/insecure/unverified/oversized requests and unknown paths/methods; telemetry/events are read-only and every mutation only returns RouteThroughDeviceRuntime. No HTTP server, credentials or network I/O. |
+| FW-09-PARSER | P2 | DONE | Bounded SCPI parser plus authorization mapping to API policy | FW-08-AUTH | CI on `9e146b9`: exact allowlist, line/decimal bounds, unsupported/raw/compound denial; read-only commands map to telemetry authorization, mutations route to Device Runtime, anonymous output-enable denied. No UART or execution. |
+| FW-11-POLICY | P2 | DONE | Host-only OTA candidate and trial/rollback state policy | FW-02, FW-03 | CI on `d02998e` runs OTA state tests and builds the component. Rejects absent signature/digest/target/version/layout/recovery/output-off evidence; failed trial health or watchdog produces RollbackRequired. No cryptographic verifier, partition writer, reboot or output operation; HW-07 remains BLOCKED. |
+| FW-12 | P2 | DONE | Development-only ESP32-S3 app artifact packaging with separate source/build provenance and SHA256 | Stable pinned firmware build and explicit no-flash labeling | Firmware CI #46466105147 PASS on `5a2108b`; artifact #15400718794 (7-day retention) has archive SHA256 `76d78df85ead1fedc2bc7f8cadf3af43c869f19cc644b11c6df187708a0ad00d`, is app-only, and carries `flash_approved: false`. No hardware/recovery qualification. |
+| FW-10-MQTT-POLICY | P2 | DONE | Exact telemetry, availability and Home Assistant discovery topic policy; deny all subscriptions | FW-05, FW-08-AUTH; SEC-01 blocks broker transport | Strict host tests, MQTT ASan/UBSan, GCC analyzer, Browser E2E and ESP-IDF build pass on `3817d53`: Software #46463066878, Browser #46463066684, Firmware #46463066804. No broker, credentials or payload transport. |
+| FW-13-CI-HARDENING | P2 | DONE | SHA-pin GitHub Actions and enforce immutable pins in CI | CI workflows | Current workflows use verified commit refs; pin checker and full Software/Browser/Firmware CI pass on `3817d53`. Review upstream provenance before intentionally changing pins. |
+| FW-13-DEVICE-HOST | P2 | DONE | Add host concurrency stress under external serialization and deterministic arbitrary-byte parser corpus | DeviceRuntime, SCPI and DPS protocol | Software #46465261044 passes serialized runtime stress, 4096 SCPI byte inputs and 4096 Modbus frame inputs under ASan/UBSan; direct DeviceRuntime calls remain single-threaded. |
+| ENG-01 | P1 | REVIEWED WITH GAPS | Source threat review for auth, provisioning, MQTT, SCPI/API, OTA, NVS/logging and CI artifacts | FW-07 through FW-11 policy sources | Findings recorded in `docs/THREAT_MODEL.md`; live network, credential storage and cryptographic OTA remain blocked. Repeat review after integration. |
+
+
+## Latest completed work
+
+| ID | Priority | State | Task | Evidence / boundary |
+| --- | --- | --- | --- | --- |
+| FW-STALE-POLL | P0 | DONE (software scheduling only) | Expose and schedule DeviceRuntime stale telemetry evaluation, including while no samples arrive | Host deadline/fault-history regression; app calls `poll()` each RTOS tick using `esp_timer` monotonic milliseconds; strict C++ runtime test, 64 Python tests and ESP-IDF v5.5.6 ESP32-S3 build PASS locally. Revalidated on exact PR head `f33f058` by Software #48079649569, Browser #48079649484 and Firmware #48079649304. Task scheduling latency and physical cutoff are not qualified. |
+| SAFETY-INVALID-CONFIG | P0 | DONE | Keep SafetyCore operations and fault acknowledgement disabled when safety limits are invalid | Strict C++ tests cover observe/setpoints/enable/clear-fault rejection and retained InvalidConfiguration latch; 64 Python tests and local ESP32-S3 build PASS. Exact-head Software #48081873503, Browser #48081873549, Firmware #48081873737 all PASS. No hardware behavior is claimed. |
+| FW-15-WDT-CONFIG | P0 | DONE | Assert generated ESP-IDF watchdog and FreeRTOS settings during firmware CI | A clean local configuration confirmed watchdog initialization, panic-on-timeout, 5-second timeout, both idle-task checks, and 100 Hz tick. Added a generated-sdkconfig checker and tests for valid, disabled, missing, and changed settings. 67 Python tests, action-pin checker, config checker, clean local ESP32-S3 build, and `git diff --check` PASS. Exact-head Software #48085988376, Browser #48085988142, Firmware #48085988299 all PASS; Firmware CI executed the new check before packaging. No device test or physical watchdog response claimed. |
+| FW-15-WDT-CONFIG | P0 | DONE | Assert generated ESP-IDF target, watchdog and FreeRTOS settings during firmware CI | Checker now requires `CONFIG_IDF_TARGET=esp32s3`, WDT init/panic, 5-second timeout, both idle-task checks and 100 Hz tick; tests reject each changed option. 69 Python tests, action-pin checker, config checker, local ESP32-S3 build and `git diff --check` PASS. Exact-head Software #48154545907, Browser #48154545741, Firmware #48154545827 all PASS; Firmware CI ran the config check before packaging. No device test or physical watchdog response claimed. Artifact #16210579625 is app-only and `flash_approved: false`. |
+| REF-REVIEW-02 | P1 | DONE (source review only) | Recheck original syssi DPS reference and Espressif ESP USB Bridge PR #40/Worlde V2/V3 source | Read-only source comparison found V2 pins Espressif bridge `09a1604`/ESP-IDF 5.4 and applies only GPIO7 nRESET; SWDIO code retains PR #40 implicated pattern. This applies to the V2 build recipe, not proof of installed binary or ACK root cause. PR #40 remains open/unmerged. No SmartBenchPSU SWD source, patch, or hardware test. DPS UART/isolation stays unqualified. Evidence in `docs/DPS_SWD_SOURCE_REVIEW.md`; CI #48158164481/#48158164539/#48158164489 all pass on `5cbf12a`. |
+| CI-PIN-FIX | P1 | DONE | Fix Action pin checker to detect list-style uses and YAML extensions | 64 local Python tests pass; exact-head CI on `b7b123e` passed. Existing local and docker reference exceptions remain. |
+| CI-NODE24 | P1 | DONE | Upgrade GitHub Actions to signed immutable Node 24 releases | Official signed commits pinned for checkout v7.0.1, setup-python v7.1.0, setup-node v7.1.0 and upload-artifact v7.0.2; pin checker and Python tests pass locally. Exact-head CI was verified in the recorded campaign entries. |
+
+## Active task
+
+| ID | Priority | State | Task | Dependencies | Acceptance checks |
+| --- | --- | --- | --- | --- | --- |
+| FW-14-MDNS | P2 | BLOCKED | Add device mDNS service advertisement after authenticated network service is qualified | SEC-01 and ESP-IDF network transport | Advertise only a stable per-device service name/type, no secrets or control data; test no advertisement before authorized transport start and no output change on network loss. |
+
+## Remaining software work
+
+| ID | Priority | State | Task | Dependencies | Acceptance checks |
+| --- | --- | --- | --- | --- | --- |
+| FW-08-TRANSPORT | P1 | BLOCKED | ESP-IDF REST/SSE server and embedded PWA integration | Host authorization/route policies are implemented; SEC-01 blocks live credentials, secure transport and identity | Implement only after per-device auth and encrypted storage are qualified; test request bounds, auth, Safety Core routing and disconnect output-off. Until then, no network server is started. |
+| FW-09-DISPATCH | P2 | BLOCKED | Wire SCPI command service into ESP-IDF transport | FW-08-TRANSPORT and SEC-01 | Parser and auth mapping are host-tested. Enable only after authenticated network service and hardware-safe command routing exist; no serial DPS raw path. |
+| FW-10-TRANSPORT | P2 | BLOCKED | MQTT broker connection, TLS identity, credentials, payload schema, rate/retain policy and offline Last Will integration | FW-10-MQTT-POLICY; SEC-01 | Implement only after per-device credentials/encrypted NVS are qualified; verify broker loss/recovery never enables output; no command subscriptions |
+| FW-11-INTEGRATION | P2 | BLOCKED | Cryptographic OTA verifier, partition staging and device rollback integration | FW-11-POLICY; HW-07 | Requires selected public-key/recovery process, qualified partition geometry and exact board/flash evidence. Do not write, reboot or flash in this campaign. |
+| FW-13-RTOS | P2 | BLOCKED | Integrate a bounded owner queue for future concurrent command ingress; the safe-start app now invokes telemetry expiry polling from its owner task | Live transport/API ingress and ESP-IDF owner-queue architecture | Host stress validates external serialization only. After ingress exists, test queue overflow/order/reset/lost-link and history snapshots. Current polling schedule is not a hard real-time guarantee. |
+| ENG-01-FOLLOWUP | P1 | BLOCKED | Re-review after real auth/session, provisioning, MQTT transport and signed OTA integrations | SEC-01 and transport implementation | Resolve source-review gaps and rerun security tests; current review is not a penetration test or production approval |
+
+## Requirements coverage audit
+
+| Requirement group | Current implementation state | Remaining gate |
+| --- | --- | --- |
+| Simulator, local PWA, presets/sequences, CSV, telemetry views | Implemented as simulator-only behavior with host/browser tests | Must not be described as device control or real telemetry |
+| Safety Core, DeviceRuntime, WDT, versioned NVS config, hardware profile, telemetry/fault history | Firmware safe-start scaffold and host-testable policies implemented; no peripheral is registered | Exact-board and physical qualification before any output path |
+| DPS5005 UART/Modbus | Generic/provisional parser and injected read-only client tested on host | Exact V1.4 pinout/map/isolation and read-only physical qualification (HW-02/HW-03) |
+| Local controls, emergency cutoff, ATX/PS_ON, standby, fan/thermal | HAL abstractions and capability gates only; no concrete drivers | Board/power schematic and independent protection evidence (HW-01/HW-04..HW-06) |
+| BLE, Setup AP, REST/SSE, mDNS, MQTT broker, SCPI transport | Host policies/parser only; no live network service | SEC-01 per-device identity, key recovery, encrypted NVS and authenticated transport |
+| OTA, rollback and backup/recovery | Host state policy, app-only dev artifact and documentation; no verifier/partition writer | Exact flash/partition/security state and tested recovery path (HW-07) |
+| Adaptive boost, factory firmware replacement, battery charging, electronic load | Deferred or excluded | Outside software release; requires separate hardware design/qualification |
+
+## Hardware-blocked items
+
+| ID | Priority | State | Blocker | Required evidence before unblocking |
+| --- | --- | --- | --- | --- |
+| HW-01 | P0 | BLOCKED | Exact ESP32-S3 carrier identity, schematic, pinout, boot/reset and power behavior | Exact board/manual inspection and revision record |
+| HW-02 | P0 | BLOCKED | DPS5005 V1.4 UART pins, electrical levels, register scales and isolation | Revision-specific documentation plus safe, read-only measurements; no invented addresses/pins |
+| HW-03 | P0 | BLOCKED | Complete isolation and return-current topology across DPS, ESP32, USB, ATX, sensors and controls | Verified schematic/revision and measured isolation boundary |
+| HW-04 | P0 | BLOCKED | Independent DC disconnect, independent OVP/thermal protection, fuse and wiring ratings | Part ratings, coordination analysis and controlled qualification plan |
+| HW-05 | P1 | BLOCKED | ATX 5VSB/PS_ON identity, polarity, inactive/reset state and current budget | Exact PSU/harness identification and isolated low-risk validation before GPIO control |
+| HW-06 | P1 | BLOCKED | Fan tach/control, temperature sensing locations/thresholds, airflow and enclosure | Exact parts, board revisions, dimensions, thermal review and staged physical tests |
+| HW-07 | P2 | BLOCKED | OTA partition geometry, secure-boot/eFuse state and recoverability | Exact board/flash identity and documented backup/recovery path; no flash in this campaign |
+| HW-08 | P3 | DEFERRED | Adaptive boost and any DPS factory-firmware replacement | Independent protections, exact backup/recovery, calibration and stability qualification; outside current release |
+
+## Platform blockers
+
+| ID | Priority | State | Blocker | Required evidence before unblocking |
+| --- | --- | --- | --- | --- |
+| ENV-MAC | P1 | BLOCKED | Available executor is Linux x86_64, not the user's macOS; local Mac is not mounted | Attach the user's Mac execution environment and follow `docs/FIRMWARE_DEVELOPMENT.md`; verify `idf.py --version` and run `idf.py build` only. No board/flash commands. |
+
+## Security and platform blockers
+
+| ID | Priority | State | Blocker | Required evidence before unblocking |
+| --- | --- | --- | --- | --- |
+| SEC-01 | P1 | BLOCKED | No per-device provisioning proof material/recovery process; `CONFIG_NVS_ENCRYPTION` is unset and credential storage encryption/key handling is not qualified | Define secure key provisioning and recovery, enable/test encrypted NVS in a recoverable configuration, select ESP-IDF secure provisioning mode, and verify secrets never enter logs or repository. No shared/default proof secret. |
+
+- Work top-down by dependency, but continue with independent software tasks when a hardware item is blocked.
+- Every task records its tests, commit, CI result, limitations and rollback point in the handoff.
+- Hardware interfaces may be represented by mocks or inactive abstractions; never add guessed GPIO, polarity, rating, UART address or pinout.
+- NVS initialization errors, corrupt records and unsupported versions must leave the runtime unconfigured; never erase the NVS partition automatically.
+- Keep output control disabled by default and absent from unauthenticated API/MQTT/SCPI paths.
+- Do not claim completion until software tests, pinned firmware build, security review and development artifact hashes pass; keep physical qualification explicitly separate.
