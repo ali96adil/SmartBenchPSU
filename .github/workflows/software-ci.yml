@@ -32,6 +32,7 @@ jobs:
         run: |
           node --check firmware/main/dashboard/diagnostics.js
           bash firmware/scripts/test_diagnostics.sh
+          bash firmware/scripts/test_home_adapter.sh
       - name: Build and run portable C++ safety core tests
         run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/safety_core/include firmware/components/safety_core/safety_core.cpp tests/cpp/test_safety_core.cpp -o /tmp/smartbenchpsu-safety-test && /tmp/smartbenchpsu-safety-test
       - name: Build and run host DPS5005 protocol tests

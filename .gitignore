@@ -6,3 +6,6 @@ venv/
 firmware/build/
 firmware/sdkconfig
 firmware/managed_components/
+
+home-private.csv
+home-private.bin

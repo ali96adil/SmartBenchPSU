@@ -27,3 +27,30 @@ runtime is fault-latched with no output capability or request. No live readings,
 power commands or credential changes are implemented in that service.
 Hardware tests still needed include association, DHCP, dropout, AP visibility,
 memory headroom and watchdog behavior under traffic. No hardware tests run.
+
+## Private profile preparation on a computer
+
+Use an interactive local terminal in the checkout. Choose **one** mode.
+For router access, run `python3 firmware/scripts/home_profile.py station ~/SmartBenchPrivate`.
+For direct access, substitute `private-ap` and choose a separate strong passphrase
+of at least 16 characters. The tool asks for the network name and reads the
+passphrase twice without echo. No credentials are requested in chat or supplied
+on the command line. It refuses existing output folders and Git directories.
+Keep the new directory outside shared or cloud-synced folders.
+
+The resulting home-private.csv is sensitive ESP-IDF NVS input, not a firmware
+image. Its hex is reversible. Do not upload it, attach it to support reports
+or use it to replace a populated device partition. A separately qualified
+provisioning process must preserve existing data and verify the exact board
+and flash layout before device use. No installation step is authorized here.
+
+## Evidence
+
+Run `bash firmware/scripts/test_home_adapter.sh` to exercise home.cpp with fake
+IDF functions and a deterministic task clock. It checks missing configuration,
+retry spacing, acquisition and loss of IP, service restart, partial route
+registration failure, AP settings and supervisor revocation. It does not
+exercise scheduling, sockets, actual authentication, DHCP or RF behavior.
+Two synthetic CSV fixtures were converted in temporary storage with the IDF
+NVS generator and checked for the exact binary record. The test size is not
+a measurement of the user's board.

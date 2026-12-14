@@ -2,6 +2,13 @@
 
 Updated: 2026-12-14 (Asia/Baghdad)
 
+## 2026-12-14 — private setup input and host adapter integration
+
+- Home transport baseline 49026999ebb04eb263a449035fa1886d3934a33b PASS on Software 49309444529, Browser 49309444562, Firmware 49309444527. Archive 16764015284 sha256:988a742077f94215a1dca2cf309125b8fc7221364d929692889482fa04c0075b.
+- P1 local input generator and integration tests DONE. Private NVS CSV creation outside Git only. Simulated IDF task exercises the real home.cpp loop, AP settings, IP loss, backoff, listener failures and revocation. Updated docs/HOME_NETWORK.md, tests and CI. No real credentials or devices.
+- Linux 85 Python tests, profile/route checks and fake adapter (including ASan/UBSan, leak detection disabled) passed. Both synthetic records round-tripped through the IDF NVS generator. Check PR #1 for final build and CI. Revert this batch for software rollback.
+- NEXT verify the firmware artifact and PR head, then continue with safe service development. Hardware installation, NVS preservation, physical tests, managed BLE/Setup AP, live MQTT/SCPI, OTA and power control remain unqualified.
+
 ## 2026-12-14 — home diagnostics transport
 
 - Clean baseline be68b90 on Draft #1 passed Software 49307716788, Browser 49307717054 and Firmware 49307716723.

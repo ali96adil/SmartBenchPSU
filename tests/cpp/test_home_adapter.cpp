@@ -1,0 +1,165 @@
+// Exercise the real task loop against synchronous host substitutes. No sockets.
+#include "home.hpp"
+#include <cassert>
+#include <cstring>
+#include <map>
+#include <string>
+
+using namespace smartbenchpsu;
+using namespace std::string_view_literals;
+
+using esp_err_t = int;
+using esp_event_base_t = int;
+using nvs_handle_t = int;
+using httpd_handle_t = void*;
+enum { ESP_OK = 0, ESP_FAIL = -1, NVS_READONLY = 1, HTTP_GET, WIFI_MODE_AP,
+       WIFI_MODE_STA, WIFI_IF_AP, WIFI_IF_STA, WIFI_AUTH_WPA2_PSK,
+       WIFI_STORAGE_RAM, WPA3_SAE_PWE_BOTH, WIFI_EVENT, IP_EVENT,
+       IP_EVENT_STA_GOT_IP, IP_EVENT_STA_LOST_IP, WIFI_EVENT_STA_DISCONNECTED,
+       ESP_EVENT_ANY_ID, pdPASS };
+#define ESP_LOGI(tag,msg) ((void)(tag))
+#define ESP_LOGW(tag,msg) ((void)(tag))
+#define HTTPD_DEFAULT_CONFIG() {}
+#define WIFI_INIT_CONFIG_DEFAULT() {}
+#define pdMS_TO_TICKS(ms) (ms)
+
+struct wifi_init_config_t { int nvs_enable; };
+struct wifi_config_t {
+  struct { unsigned char ssid[32], password[64]; int ssid_len, authmode, max_connection; } ap;
+  struct { unsigned char ssid[32], password[64]; int sae_pwe_h2e; struct { int authmode; } threshold; } sta;
+};
+struct httpd_config_t { int max_open_sockets, recv_wait_timeout, send_wait_timeout; bool lru_purge_enable; };
+struct httpd_req_t { int method; const char* uri; size_t content_len; };
+struct httpd_uri_t { const char* uri; int method; int (*handler)(httpd_req_t*); };
+
+static home::Profile record{};
+static int mode, ticks, attempts, servers, stops, radio_stops;
+static bool fail_register;
+static std::map<std::string,httpd_uri_t> routes;
+static std::string response;
+static void (*on_event)(void*,int,int32_t,void*);
+static void (*step)();
+
+int nvs_open(const char* name, int flags, int*) {
+  assert(name == "sb_home"sv && flags == NVS_READONLY);
+  return ESP_OK;
+}
+int nvs_get_blob(int, const char* key, void* data, size_t* length) {
+  assert(key == "wifi_v1"sv && *length == record.size());
+  std::memcpy(data, record.data(), *length);
+  return ESP_OK;
+}
+void nvs_close(int) {}
+int esp_netif_init() { return ESP_OK; }
+int esp_event_loop_create_default() { return ESP_OK; }
+int* esp_netif_create_default_wifi_sta() { return &mode; }
+int* esp_netif_create_default_wifi_ap() { return &mode; }
+int esp_wifi_init(wifi_init_config_t* init) { assert(!init->nvs_enable); return ESP_OK; }
+int esp_wifi_set_storage(int storage) { assert(storage == WIFI_STORAGE_RAM); return ESP_OK; }
+int esp_wifi_set_mode(int value) { mode = value; return ESP_OK; }
+int esp_wifi_set_config(int iface, wifi_config_t* c) {
+  if (mode == WIFI_MODE_AP) {
+    assert(iface == WIFI_IF_AP && c->ap.authmode == WIFI_AUTH_WPA2_PSK);
+    assert(c->ap.max_connection == 1 && c->ap.ssid_len == 1);
+    assert(c->ap.password[15] && !c->ap.password[16]);
+  } else {
+    assert(iface == WIFI_IF_STA && c->sta.threshold.authmode == WIFI_AUTH_WPA2_PSK);
+    assert(c->sta.ssid[0] == 'X' && c->sta.password[15]);
+  }
+  return ESP_OK;
+}
+int esp_event_handler_register(int, int, decltype(on_event) fn, void*) {
+  on_event = fn;
+  return ESP_OK;
+}
+int esp_wifi_start() { return ESP_OK; }
+int esp_wifi_connect() { ++attempts; return ESP_OK; }
+void esp_wifi_stop() { ++radio_stops; }
+void esp_wifi_deinit() {}
+int httpd_start(void** server, httpd_config_t* cfg) {
+  assert(cfg->max_open_sockets == 3);
+  *server = &servers;
+  ++servers;
+  return ESP_OK;
+}
+void httpd_stop(void*) { ++stops; routes.clear(); }
+int httpd_register_uri_handler(void*, httpd_uri_t* r) {
+  assert(r->method == HTTP_GET);
+  if (fail_register && routes.size() == 2) return ESP_FAIL;
+  routes.emplace(r->uri, *r);
+  return ESP_OK;
+}
+int httpd_resp_send_404(httpd_req_t*) { return 404; }
+int httpd_resp_set_type(httpd_req_t*,const char*) { return ESP_OK; }
+int httpd_resp_set_hdr(httpd_req_t*,const char*,const char*) { return ESP_OK; }
+int httpd_resp_send(httpd_req_t*,const char* bytes,size_t size) {
+  response.assign(bytes, size);
+  return ESP_OK;
+}
+diagnostics::Asset diagnostics::lookup(std::string_view path) { return {"text/plain",path}; }
+int xTaskCreate(void (*fn)(void*),const char*,int,void*,int,void*) {
+  fn(nullptr);
+  return pdPASS;
+}
+void vTaskDelete(void*) {}
+void vTaskDelay(int ms) {
+  assert(ms == 1000 && ++ticks < 130);
+  step();
+}
+
+#include "home.cpp"
+
+static int get_status() {
+  auto handler = routes.at("/api/v1/diagnostics");
+  httpd_req_t request{HTTP_GET, handler.uri, 0};
+  return handler.handler(&request);
+}
+
+int main() {
+  runtime::Snapshot locked{};
+  locked.booted = true;
+  locked.state = SafetyState::FaultLatched;
+  home::start(locked);
+  assert(!mode && !servers);
+  record[0] = record[1] = record[2] = 1;
+  record[3] = 16;
+  record[4] = 'X';
+  std::memset(record.data()+36, 'z', 16);
+  step = [] {
+    if (ticks == 105) assert(attempts == 3 && routes.empty());
+    if (ticks == 106) {
+      assert(attempts == 4 && routes.empty());
+      on_event(nullptr, IP_EVENT, IP_EVENT_STA_GOT_IP, nullptr);
+    }
+    if (ticks == 107) {
+      assert(routes.size() == 5 && get_status() == ESP_OK);
+      assert(response == home::status(false));
+      on_event(nullptr, WIFI_EVENT, WIFI_EVENT_STA_DISCONNECTED, nullptr);
+      assert(get_status() == ESP_FAIL);
+    }
+    if (ticks == 108) {
+      assert(routes.empty() && stops == 1);
+      on_event(nullptr, IP_EVENT, IP_EVENT_STA_GOT_IP, nullptr);
+    }
+    if (ticks == 109) {
+      assert(servers == 2 && get_status() == ESP_OK);
+      home::supervise({});
+      assert(get_status() == ESP_FAIL);
+    }
+  };
+  home::start(locked);
+  assert(ticks == 109 && stops == 2 && radio_stops == 1);
+  ticks = 0;
+  record[1] = 2;
+  step = [] {
+    assert(mode == WIFI_MODE_AP && get_status() == ESP_OK);
+    assert(response == home::status(true));
+    assert(routes.count("/api/v1/output") == 0 && routes.size() == 5);
+    home::supervise({});
+  };
+  home::start(locked);
+  assert(ticks == 1 && stops == 3 && radio_stops == 2);
+  fail_register = true;
+  home::start(locked);
+  assert(stops == 4 && routes.empty() && radio_stops == 3);
+}
