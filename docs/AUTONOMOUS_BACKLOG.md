@@ -4,6 +4,13 @@ Updated: 2026-12-14 (Asia/Baghdad)
 
 This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restart sources for the autonomous campaign. Keep issue state and evidence current; a code build is not hardware qualification.
 
+## 2026-12-14 — timed private diagnostics fallback
+
+- Started with five staged files at 6a909cefae15ae74211873a1c91514c0d682aa3c on Draft #1. Verified Software 49310806779, Browser 49310806845 and Firmware 49310806829 passed on that baseline.
+- DONE home.cpp, home_profile.py, HOME_NETWORK.md and Python/C++ tests. Optional separate AP record, no SSID/key reuse, one ten-minute read-only window per outage then station recovery. No setup writes or electrical control.
+- Linux 86 Python tests, strict C++ suites, host adapter with fake clock, sanitizer jobs, analyzer, JS syntax, ESP-IDF v5.5.6 ESP32-S3 build/config and embedded assets passed. No board, RF or flash tests. Use GIT_SSL_CAINFO="$SSL_CERT_FILE" for fetch if the executor needs its CA bundle. Revert this batch for rollback.
+- NEXT verify live head and CI and harden network lifecycle on failure. Keep all hardware gates intact.
+
 ## 2026-12-14 — MCU health view
 
 - Profile and adapter tests at a35a8f1585f729d3dbdeeb3c6d7954fb03095fb4 PASS in Software 49310079291, Browser 49310079312 and Firmware 49310079606.

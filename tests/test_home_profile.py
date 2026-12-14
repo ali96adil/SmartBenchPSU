@@ -48,3 +48,17 @@ class HomeProfileTests(unittest.TestCase):
     def test_checkout_rejected(self):
         with self.assertRaises(ValueError):
             save(Path(__file__).resolve().parent / "private", bytes(100))
+
+    def test_opt_in_fallback_requires_new_ssid_and_new_key(self):
+        primary = encode("station", "router", "a"*16)
+        with tempfile.TemporaryDirectory() as root:
+            folder = Path(root) / "private"
+            for name, key in (("router", "b"*16), ("other", "a"*16)):
+                with self.assertRaises(ValueError):
+                    save(folder, primary, encode("private-ap", name, key))
+                self.assertFalse(folder.exists())
+            alt = encode("private-ap", "other", "b"*16)
+            path = save(folder, primary, alt)
+            with path.open() as stream:
+                rows = list(csv.reader(stream))
+            self.assertEqual(rows[-1], ["fallback_v1", "data", "hex2bin", alt.hex()])

@@ -19,24 +19,36 @@ namespace {
 constexpr char tag[] = "home";
 std::atomic<bool> permitted{false};
 std::atomic<bool> ready{false};
-bool private_ap = false;  // Set once before starting HTTP.
+std::atomic<bool> private_ap{false};
+constexpr std::int64_t kFallbackUs = 600LL * 1000000;
 
 void wipe(void* data, std::size_t size) {
   auto bytes = static_cast<volatile unsigned char*>(data);
   while (size--) *bytes++ = 0;
 }
 
-bool load(wifi_config_t& config) {
+bool load(wifi_config_t& config, bool fallback, bool& ap) {
   nvs_handle_t handle{};
   if (nvs_open("sb_home", NVS_READONLY, &handle) != ESP_OK) return false;
   Profile p{};
   std::size_t size = p.size();
   const auto err = nvs_get_blob(handle, "wifi_v1", p.data(), &size);
+  bool usable = err == ESP_OK && size == p.size() && valid(p);
+  if (usable && fallback) {
+    Profile alt{};
+    size = alt.size();
+    usable = p[1] == 1 &&
+             nvs_get_blob(handle, "fallback_v1", alt.data(), &size) == ESP_OK &&
+             size == alt.size() && valid(alt) && alt[1] == 2 &&
+             std::memcmp(&p[36], &alt[36], 64) != 0 &&
+             std::memcmp(&p[4], &alt[4], 32) != 0;
+    if (usable) p = alt;
+    wipe(alt.data(), alt.size());
+  }
   nvs_close(handle);
-  const bool usable = err == ESP_OK && size == p.size() && valid(p);
   if (usable) {
-    private_ap = p[1] == 2;
-    if (private_ap) {
+    ap = p[1] == 2;
+    if (ap) {
       std::memcpy(config.ap.ssid, &p[4], p[2]);
       config.ap.ssid_len = p[2];
       std::memcpy(config.ap.password, &p[36], p[3]);
@@ -102,6 +114,7 @@ httpd_handle_t listener() {
 }
 
 void event(void*, esp_event_base_t base, int32_t id, void*) {
+  if (private_ap.load()) return;
   if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) ready.store(true);
   if ((base == WIFI_EVENT && id == WIFI_EVENT_STA_DISCONNECTED) ||
       (base == IP_EVENT && id == IP_EVENT_STA_LOST_IP)) ready.store(false);
@@ -133,27 +146,69 @@ esp_err_t initialize(wifi_config_t& config) {
 
 void run() {
   wifi_config_t config{};
-  if (!load(config)) {
+  bool direct = false;
+  if (!load(config, false, direct)) {
     ESP_LOGI(tag, "Home profile missing or invalid; offline");
     return;
   }
+  private_ap.store(direct);
   const bool started = permitted.load() && initialize(config) == ESP_OK;
   wipe(&config, sizeof(config));
   if (!started) {
     ESP_LOGW(tag, "Home network unavailable");
     return;
   }
-  ready.store(private_ap);
+  if (direct) ready.store(true);
+  bool ap_created = direct;
+  bool fallback_allowed = !direct;
+  std::int64_t fallback_start = 0;
   httpd_handle_t server = nullptr;
   unsigned wait_ticks = 0;
   unsigned failures = 0;
+  // Only one radio mode and one listener at a time. Never bridge networks.
+  auto switch_mode = [&](bool to_ap) {
+    if (server) {
+      if (httpd_stop(server) != ESP_OK) return false;
+      server = nullptr;
+    }
+    ready.store(false);
+    if (esp_wifi_stop() != ESP_OK) return false;
+    if (to_ap && !ap_created) {
+      if (!esp_netif_create_default_wifi_ap()) return false;
+      ap_created = true;
+    }
+    private_ap.store(to_ap);
+    ready.store(false);
+    if (!permitted.load() ||
+        esp_wifi_set_mode(to_ap ? WIFI_MODE_AP : WIFI_MODE_STA) != ESP_OK ||
+        esp_wifi_set_config(to_ap ? WIFI_IF_AP : WIFI_IF_STA, &config) != ESP_OK ||
+        esp_wifi_start() != ESP_OK) return false;
+    if (to_ap) {
+      fallback_allowed = false;
+      fallback_start = esp_timer_get_time();
+      ready.store(true);
+    }
+    failures = wait_ticks = 0;
+    return true;
+  };
   while (permitted.load()) {
+    if (!direct && private_ap.load()) {
+      const auto now = esp_timer_get_time();
+      if (now < fallback_start || now - fallback_start >= kFallbackUs) {
+        bool ap = false;
+        const bool restored = load(config, false, ap) && !ap && switch_mode(false);
+        wipe(&config, sizeof(config));
+        if (!restored) break;
+        continue;
+      }
+    }
     if (ready.load()) {
       if (!server) {
         server = listener();
         if (!server) break;
         ESP_LOGI(tag, "Read-only diagnostics available");
       }
+      if (!private_ap.load()) fallback_allowed = true;
       wait_ticks = failures = 0;
     } else {
       if (server) {
@@ -162,7 +217,14 @@ void run() {
       }
       if (wait_ticks == 0) {
         if (failures == network::NetworkOwner::kAttempts) {
-          // Never open a fallback AP without a separate private profile.
+          bool ap = false;
+          if (fallback_allowed && load(config, true, ap)) {
+            const bool switched = ap && switch_mode(true);
+            wipe(&config, sizeof(config));
+            if (!switched) break;
+            continue;
+          }
+          // No explicit private fallback. Stay in station mode.
           failures = 0;
           wait_ticks = 60;
         } else {
@@ -175,6 +237,7 @@ void run() {
     }
     vTaskDelay(pdMS_TO_TICKS(1000));
   }
+  permitted.store(false);
   ready.store(false);
   if (server) httpd_stop(server);
   esp_wifi_stop();

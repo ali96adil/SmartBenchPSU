@@ -32,7 +32,7 @@ struct httpd_config_t { int max_open_sockets, recv_wait_timeout, send_wait_timeo
 struct httpd_req_t { int method; const char* uri; size_t content_len; };
 struct httpd_uri_t { const char* uri; int method; int (*handler)(httpd_req_t*); };
 
-static home::Profile record{};
+static home::Profile record{}, fallback{};
 static int mode, ticks, attempts, servers, stops, radio_stops;
 static bool fail_register;
 static std::map<std::string,httpd_uri_t> routes;
@@ -45,6 +45,11 @@ int nvs_open(const char* name, int flags, int*) {
   return ESP_OK;
 }
 int nvs_get_blob(int, const char* key, void* data, size_t* length) {
+  if (key == "fallback_v1"sv) {
+    if (!fallback[0]) return ESP_FAIL;
+    std::memcpy(data, fallback.data(), *length);
+    return ESP_OK;
+  }
   assert(key == "wifi_v1"sv && *length == record.size());
   std::memcpy(data, record.data(), *length);
   return ESP_OK;
@@ -81,7 +86,7 @@ int esp_event_handler_register(int, int, decltype(on_event) fn, void*) {
 }
 int esp_wifi_start() { return ESP_OK; }
 int esp_wifi_connect() { ++attempts; return ESP_OK; }
-void esp_wifi_stop() { ++radio_stops; }
+int esp_wifi_stop() { ++radio_stops; return ESP_OK; }
 void esp_wifi_deinit() {}
 int httpd_start(void** server, httpd_config_t* cfg) {
   assert(cfg->max_open_sockets == 3);
@@ -89,7 +94,7 @@ int httpd_start(void** server, httpd_config_t* cfg) {
   ++servers;
   return ESP_OK;
 }
-void httpd_stop(void*) { ++stops; routes.clear(); }
+int httpd_stop(void*) { ++stops; routes.clear(); return ESP_OK; }
 int httpd_register_uri_handler(void*, httpd_uri_t* r) {
   assert(r->method == HTTP_GET);
   if (fail_register && routes.size() == 2) return ESP_FAIL;
@@ -110,7 +115,7 @@ int xTaskCreate(void (*fn)(void*),const char*,int,void*,int,void*) {
 }
 void vTaskDelete(void*) {}
 void vTaskDelay(int ms) {
-  assert(ms == 1000 && ++ticks < 130);
+  assert(ms == 1000 && ++ticks < 800);
   step();
 }
 
@@ -172,4 +177,40 @@ int main() {
   fail_register = true;
   home::start(locked);
   assert(stops == 4 && routes.empty() && radio_stops == 3);
+
+  fail_register = false;
+  fallback = record;
+  fallback[4] = 'Y';
+  record[1] = 1;
+  ticks = attempts = 0;
+  step = [] {
+    // Matching primary and fallback secrets must never start an AP.
+    if (ticks == 50) {
+      assert(mode == WIFI_MODE_STA && routes.empty());
+      home::supervise({});
+    }
+  };
+  home::start(locked);
+  ticks = attempts = 0;
+  std::memset(fallback.data()+36, 'b', 16);
+  step = [] {
+    if (ticks == 45) assert(mode == WIFI_MODE_STA && attempts == 3);
+    if (ticks == 46) {
+      assert(mode == WIFI_MODE_AP && routes.size() == 5);
+      on_event(nullptr, WIFI_EVENT, WIFI_EVENT_STA_DISCONNECTED, nullptr);
+      assert(get_status() == ESP_OK && response.find("private_ap") != std::string::npos);
+    }
+    if (ticks == 645) assert(mode == WIFI_MODE_AP);
+    if (ticks == 646) assert(mode == WIFI_MODE_STA && routes.empty());
+    if (ticks == 700) {
+      assert(mode == WIFI_MODE_STA && routes.empty());
+      on_event(nullptr, IP_EVENT, IP_EVENT_STA_GOT_IP, nullptr);
+    }
+    if (ticks == 701) {
+      assert(get_status() == ESP_OK && response.find("station") != std::string::npos);
+      home::supervise({});
+    }
+  };
+  home::start(locked);
+  assert(ticks == 701 && routes.empty());
 }

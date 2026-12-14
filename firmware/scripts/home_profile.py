@@ -22,7 +22,12 @@ def encode(mode: str, ssid: str, password: str) -> bytes:
     return header + name.ljust(32, b"\0") + key.ljust(64, b"\0")
 
 
-def save(directory: Path, record: bytes) -> Path:
+def save(directory: Path, record: bytes, fallback: bytes | None = None) -> Path:
+    if fallback is not None:
+        if (len(record) != 100 or len(fallback) != 100 or record[:2] != bytes((1, 1))
+                or fallback[:2] != bytes((1, 2)) or record[36:] == fallback[36:]
+                or record[4:36] == fallback[4:36]):
+            raise ValueError("Fallback needs its own network name and independent AP passphrase")
     target = directory.expanduser().resolve()
     if target.is_relative_to(Path(__file__).resolve().parents[2]) or any(
         (parent / ".git").exists() for parent in (target, *target.parents)
@@ -34,6 +39,8 @@ def save(directory: Path, record: bytes) -> Path:
                    encoding="ascii", newline="") as stream:
         stream.write("key,type,encoding,value\nsb_home,namespace,,\n")
         stream.write(f"wifi_v1,data,hex2bin,{record.hex()}\n")
+        if fallback is not None:
+            stream.write(f"fallback_v1,data,hex2bin,{fallback.hex()}\n")
     return path
 
 
@@ -41,7 +48,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("station", "private-ap"))
     parser.add_argument("directory", type=Path, help="new private directory outside Git")
+    parser.add_argument("--fallback", action="store_true", help="also prepare a timed private AP")
     args = parser.parse_args()
+    if args.fallback and args.mode != "station":
+        parser.error("Fallback is only available in station mode")
     if not sys.stdin.isatty() or not sys.stderr.isatty():
         parser.error("Use an interactive local terminal")
     try:
@@ -51,7 +61,15 @@ def main() -> None:
         password = getpass.getpass(prompt + ": ")
         if password != getpass.getpass("Confirm passphrase: "):
             parser.error("Passphrases do not match")
-        save(args.directory, encode(args.mode, ssid, password))
+        record = encode(args.mode, ssid, password)
+        fallback = None
+        if args.fallback:
+            alt = input("Independent fallback network name: ")
+            key = getpass.getpass("New fallback passphrase: ")
+            if key != getpass.getpass("Confirm fallback passphrase: "):
+                parser.error("Passphrases do not match")
+            fallback = encode("private-ap", alt, key)
+        save(args.directory, record, fallback)
     except (OSError, EOFError, getpass.GetPassWarning):
         parser.error("Cannot safely read input or create a new private directory")
     except ValueError as exc:

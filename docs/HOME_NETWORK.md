@@ -63,3 +63,23 @@ not the power stage. The browser shows hours, minutes, seconds and KiB,
 and clears unavailable values. Local station setup requests the DHCP
 hostname smartbenchpsu so the router may identify the client. This does
 not provide mDNS or guarantee a particular IP address.
+
+## Optional temporary fallback
+
+Add `--fallback` to the station profile command to enter a second SSID and a
+different private AP key. This creates an additional fallback_v1 blob in the
+same private file. Missing, invalid or reused credentials do not authorize
+fallback. Both the generator and the adapter reject identical keys or SSIDs.
+
+After three unsuccessful station intervals the task stops station operation
+and starts the private read-only AP for one ten-minute window per outage.
+It then stops that AP and returns to station retries. Another window is
+eligible after a successful station connection or restart. There is no AP and
+station bridge, credential editor or configuration POST. Direct private-ap
+mode remains a separate explicit selection with no such time window.
+The ten-minute limit is enforced by task polling, not a hard real-time bound.
+
+A fake clock and IDF substitutes tested expiry, return to station, no repeated
+window during one outage, stale station disconnect during AP use, key reuse
+rejection and service recovery. On a board, Wi-Fi driver event ordering,
+power consumption and AP teardown still need verification.
