@@ -1,3 +1,4 @@
+#include "home.hpp"
 #include "diagnostics.hpp"
 #include "smartbenchpsu/network_owner.hpp"
 #include "smartbenchpsu/safety_core.hpp"
@@ -74,7 +75,7 @@ extern "C" void app_main() {
       lookup("/diagnostics.js").bytes.empty()) {
     ESP_ERROR_CHECK(ESP_FAIL);
   }
-  ESP_LOGI(kTag, "Network offline; provisioning locked; radio drivers inactive");
+  ESP_LOGI(kTag, "Managed provisioning locked; home diagnostics use a separate profile");
 
   ESP_LOGW(kTag,
            "BOOT CHECK: target=ESP32-S3; board_profile=%s; "
@@ -104,11 +105,13 @@ extern "C" void app_main() {
   // long-running task so a stalled supervisor causes the configured panic and
   // restart. This is a software liveness check, not a physical output cutoff.
   ESP_ERROR_CHECK(esp_task_wdt_add(nullptr));
+  if (nvs_init_error == ESP_OK) smartbenchpsu::home::start(snapshot);
   ESP_LOGI(kTag, "Task Watchdog subscribed; policy poll runs each RTOS tick");
 
   for (;;) {
     const auto now_ms = static_cast<std::uint64_t>(esp_timer_get_time() / 1000);
     runtime.poll(now_ms);
+    smartbenchpsu::home::supervise(runtime.snapshot());
     network.poll(security, false, now_ms);
     ESP_ERROR_CHECK(esp_task_wdt_reset());
     vTaskDelay(kSupervisorPeriodTicks);

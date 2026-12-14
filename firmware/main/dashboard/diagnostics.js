@@ -8,6 +8,7 @@ const labels = {
   readback:["غير معروف","Unknown"],lang:["English","العربية"]
 };
 const states = {
+  station:["شبكة المنزل","Home Wi-Fi"], private_ap:["شبكة الجهاز الخاصة","Private Wi-Fi"],
   offline:["غير متصل","Offline"], unavailable:["البيانات غير متاحة","Data unavailable"],
   simulated:["محاكاة فقط","Simulation only"], locked:["التحكم مقفل","Control locked"],
   firmware:["برنامج تطوير","Development firmware"], tripped:["عطل محاكى","Simulated trip"],
@@ -30,9 +31,9 @@ function render() {
 function decode(data) {
   if (data.schema !== 1) return {};
   if (data.source === "development" && data.simulation_only === false &&
-      data.network === "offline" && data.control_locked === true &&
+      ["offline","station","private_ap"].includes(data.network) && data.control_locked === true &&
       data.physical_output === null && data.telemetry === null) {
-    return {badge:"locked", origin:"firmware", link:"offline", state:"locked"};
+    return {badge:"locked", origin:"firmware", link:data.network, state:"locked"};
   }
   if (data.source !== "simulator" || data.simulation_only !== true ||
       data.physical_output !== null) return {};

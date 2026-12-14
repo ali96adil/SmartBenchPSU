@@ -94,6 +94,12 @@ async function main() {
     await diagnostics.locator("#state").getByText("Control locked").waitFor({timeout:5000});
     assert.equal(await diagnostics.locator("#v").textContent(), "—");
     assert.equal(await diagnostics.locator("#readback").textContent(), "Unknown");
+    for (const [network, label] of [["station","Home Wi-Fi"],["private_ap","Private Wi-Fi"]]) {
+      reply = {...fixture, network};
+      await diagnostics.locator("#link").getByText(label).waitFor({timeout:5000});
+      assert.equal(await diagnostics.locator("#readback").textContent(), "Unknown");
+      assert.equal(await diagnostics.locator("#v").textContent(), "—");
+    }
     reply = {...fixture, physical_output:false};
     await diagnostics.getByText("Data unavailable").waitFor({timeout:5000});
     assert.equal(await diagnostics.locator("#readback").textContent(), "Unknown");

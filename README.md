@@ -15,7 +15,7 @@ An offline-first, safety-focused controller and simulator for a bench supply bui
 - Bounded two-step UI and sequence engine in the simulator with explicit pause/resume/stop and output-off completion/fault behavior.
 - Portable, hardware-agnostic C++ safety state core with explicit validated limits, latched trips and host-compiled tests. It is not connected to ESP-IDF drivers or real output controls.
 - Portable C++ DPS5005 status-request/response parser as an ESP-IDF component candidate. It is read-only and host-tested; no UART transport, exact V1.4 validation, or device control exists.
-- ESP-IDF v5.5.6 ESP32-S3 build scaffold with boot diagnostics, Task Watchdog, and a versioned NVS configuration codec/store. Empty, invalid, corrupt or unsupported settings fail closed; NVS is never auto-erased. No hardware peripherals are initialized and no output state or credentials are stored.
+- ESP-IDF v5.5.6 ESP32-S3 build scaffold with boot diagnostics, Task Watchdog, and a versioned NVS configuration codec/store. Empty, invalid, corrupt or unsupported settings fail closed; NVS is never auto-erased. An optional [home Wi-Fi profile](docs/HOME_NETWORK.md) enables a read-only ESP-IDF HTTP server. No power drivers or UART start.
 - Portable Device Runtime coordinator routes boot, setpoints, telemetry, explicit enable/disable, communication/interlock faults and acknowledgement through the Safety Core. It has no peripheral drivers or network command routes.
 - Unit tests and a bounded GitHub Actions workflow.
 

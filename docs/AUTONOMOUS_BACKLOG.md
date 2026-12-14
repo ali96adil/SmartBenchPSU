@@ -4,6 +4,13 @@ Updated: 2026-12-14 (Asia/Baghdad)
 
 This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restart sources for the autonomous campaign. Keep issue state and evidence current; a code build is not hardware qualification.
 
+## 2026-12-14 — home diagnostics transport
+
+- Clean baseline be68b90 on Draft #1 passed Software 49307716788, Browser 49307717054 and Firmware 49307716723.
+- P1 home Wi-Fi and read-only HTTP implemented in firmware/main and dashboard. Home membership replaces managed identity only for the locked view. See HOME_NETWORK.md for risks and gates.
+- Linux 81 Python tests, 16 C++ suites plus profile/route checks, sanitizer jobs, JS syntax, GCC analysis and IDF 5.5.6 ESP32-S3 build/config/dashboard passed. No Mac, radio, flash or hardware tests. Check PR #1 for commit CI. Revert this batch to remove the adapter.
+- NEXT profile preparation outside the repository and host lifecycle testing. Managed pairing, control, OTA and hardware evidence remain open.
+
 ## 2026-12-14 — telemetry-only MQTT and Home Assistant
 
 - Diagnostics baseline d887c3bd3653ad563515d2e89014cc992e5fb25c passed PR #1 Software 49307103085, Browser 49307103115 and Firmware 49307102942, including firmware byte checks, the Arabic/English loopback view and locked C++ fixture.
@@ -132,7 +139,7 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 
 | ID | Priority | State | Task | Dependencies | Acceptance checks |
 | --- | --- | --- | --- | --- | --- |
-| FW-08-TRANSPORT | P1 | BLOCKED | ESP-IDF REST/SSE server and embedded PWA integration | Host authorization/route policies are implemented; SEC-01 blocks live credentials, secure transport and identity | Implement only after per-device auth and encrypted storage are qualified; test request bounds, auth, Safety Core routing and disconnect output-off. Until then, no network server is started. |
+| FW-08-TRANSPORT | P1 | BLOCKED | ESP-IDF REST/SSE server and embedded PWA integration | Host authorization/route policies are implemented; SEC-01 blocks live credentials, secure transport and identity | Implement only after per-device auth and encrypted storage are qualified; test request bounds, auth, Safety Core routing and disconnect output-off. Home GET diagnostics are separately implemented under the household trust model. |
 | FW-09-DISPATCH | P2 | BLOCKED | Wire SCPI command service into ESP-IDF transport | FW-08-TRANSPORT and SEC-01 | Parser and auth mapping are host-tested. Enable only after authenticated network service and hardware-safe command routing exist; no serial DPS raw path. |
 | FW-10-TRANSPORT | P2 | BLOCKED | MQTT broker connection, TLS identity, credentials, payload schema, rate/retain policy and offline Last Will integration | FW-10-MQTT-POLICY; SEC-01 | Implement only after per-device credentials/encrypted NVS are qualified; verify broker loss/recovery never enables output; no command subscriptions |
 | FW-11-INTEGRATION | P2 | BLOCKED | Cryptographic OTA verifier, partition staging and device rollback integration | FW-11-POLICY; HW-07 | Requires selected public-key/recovery process, qualified partition geometry and exact board/flash evidence. Do not write, reboot or flash in this campaign. |

@@ -1,27 +1,27 @@
 # SmartBenchPSU firmware threat model
 
-Updated: 2026-11-30 (Asia/Baghdad)
+Updated: 2026-12-14 (Asia/Baghdad)
 
 ## Scope
 
-This review covers the ESP32-S3 software scaffold and planned local provisioning path. It is not a penetration test or a claim of production security. The device firmware currently has no active Wi-Fi/BLE service, REST/SCPI endpoint, MQTT client, OTA flow, or board-control driver.
+This review covers the ESP32-S3 software scaffold and planned local provisioning path. It is not a penetration test or a claim of production security. Home diagnostics use Wi-Fi membership and read-only HTTP. BLE, device command routes, MQTT transport, OTA and power drivers remain inactive.
 
 ## Assets and trust boundaries
 
 | Asset | Required protection | Current state |
 | --- | --- | --- |
-| Wi-Fi credentials | Encrypted at rest; never logged or exported in diagnostics | Not stored by this firmware; NVS encryption is disabled in current SDK config |
+| Wi-Fi credentials | Encrypted at rest; never logged or exported in diagnostics | Home profile is read from unencrypted NVS. Physical access may disclose the key. |
 | Provisioning proof material | Unique per device, protected from firmware extraction, available only during authenticated pairing | No source or manufacturing process exists; provisioning transport is disabled |
 | OTA signing trust | Public verification key immutable to normal OTA; private key kept outside the repository | No OTA implementation or key exists |
 | Output-control policy | Every command passes Safety Core and profile evidence gates; reset/link loss leave request OFF | Host policy and profile gates exist; no active driver/API |
 | Telemetry and fault history | Bounded, numeric-only, no credentials or network identifiers | Fixed-size volatile history; not exposed or persisted |
-| Local network service | Authenticated, bounded, closed outside intended provisioning/session windows | No live service is registered |
+| Local network service | Authenticated, bounded, closed outside intended provisioning/session windows | Home HTTP is visible to all connected LAN clients. No per-user login, encryption or commands. |
 
 ## Threats and controls
 
 - **Nearby attacker attempts open AP/BLE pairing.** The policy requires a local pairing authorization event, per-device secure material, encrypted-storage readiness, and confirmed output OFF. Setup AP start is rejected while saved Wi-Fi is usable. Actual transport startup is not implemented.
 - **Attacker captures or replays provisioning traffic.** No provisioning session can complete unless the transport reports an authenticated secure session and a verified network connection. No security mode or per-device proof is configured yet; therefore the policy is not authorization to expose a real provisioning endpoint.
-- **Credentials leak through logs or API.** Provisioning policy and runtime history contain no credential or arbitrary-string fields. No Wi-Fi credential store or network diagnostics exist.
+- **Credentials leak through logs or API.** Provisioning policy and runtime history contain no credential or arbitrary-string fields. Home credentials are never part of the HTTP response. Network membership and UI authenticity are not guaranteed by HTTP.
 - **Remote command bypasses local safety.** No device command routes exist. Any future remote action must enter through DeviceRuntime/Safety Core; MQTT control topics remain disabled by default.
 - **Forged or stale telemetry enables an output request.** Safety Core checks finite/nonnegative readings, increasing sequence, timestamp age and limits. Output request also needs a qualified HardwareProfile with isolation, independent cutoff and OVP evidence. No physical path exists.
 - **Reset, watchdog, or lost communication re-enables power.** Runtime clears its request on reset and latches communication/sensor faults. No hardware cutoff behavior has been tested; software cannot replace independent protection.

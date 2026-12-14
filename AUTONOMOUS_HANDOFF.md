@@ -2,6 +2,13 @@
 
 Updated: 2026-12-14 (Asia/Baghdad)
 
+## 2026-12-14 — home diagnostics transport
+
+- Clean baseline be68b90 on Draft #1 passed Software 49307716788, Browser 49307717054 and Firmware 49307716723.
+- P1 home Wi-Fi and read-only HTTP implemented in firmware/main and dashboard. Home membership replaces managed identity only for the locked view. See HOME_NETWORK.md for risks and gates.
+- Linux 81 Python tests, 16 C++ suites plus profile/route checks, sanitizer jobs, JS syntax, GCC analysis and IDF 5.5.6 ESP32-S3 build/config/dashboard passed. No Mac, radio, flash or hardware tests. Check PR #1 for commit CI. Revert this batch to remove the adapter.
+- NEXT profile preparation outside the repository and host lifecycle testing. Managed pairing, control, OTA and hardware evidence remain open.
+
 ## 2026-12-14 — telemetry-only MQTT and Home Assistant
 
 - Diagnostics baseline d887c3bd3653ad563515d2e89014cc992e5fb25c passed PR #1 Software 49307103085, Browser 49307103115 and Firmware 49307102942, including firmware byte checks, the Arabic/English loopback view and locked C++ fixture.

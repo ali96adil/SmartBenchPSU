@@ -92,16 +92,17 @@ requests only. The loopback server serves the exact assets under
 `firmware/main/dashboard`. The existing simulator control UI remains separate.
 
 The loopback GET /api/v1/diagnostics explicitly labels simulated measurements.
-The firmware development response is limited to an offline fault-latched
+The firmware development response is limited to a fault-latched
 configuration with no output capability or request. It has no measurements.
 Both variants use JSON null for physical output. Unknown, malformed, stale or
 unavailable data must never become a zero measurement or an OFF indication.
 The browser test uses the host C++ encoder for its firmware fixture.
 
 ESP-IDF embeds HTML, CSS and JS in the image. CI checks their contents in the
-final application binary. No ESP HTTP listener is installed. Future integration
-must require authenticated, encrypted access for all paths, exact GET routing,
-no caching of responses and a restrictive same-origin content security policy.
+final application binary. The home service registers only GET /, /diagnostics,
+/diagnostics.css, /diagnostics.js and /api/v1/diagnostics. It rejects query
+aliases and bodies. The page polls without caching. No API for configuration,
+pairing, commands or updates is registered. See HOME_NETWORK.md.
 
 ## Offline Home Assistant discovery
 

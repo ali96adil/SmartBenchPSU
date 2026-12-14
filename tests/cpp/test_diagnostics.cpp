@@ -1,3 +1,4 @@
+#include "home.hpp"
 #include "diagnostics.hpp"
 
 #include <cassert>
@@ -22,5 +23,41 @@ int main() {
   s.output_control_capable = false;
   n.phase = network::Phase::Online;
   assert(diagnostics::locked_status(s, n).empty());
+  using namespace home;
+  assert(safe_snapshot(s));
+  for (const char* path : {"/","/diagnostics","/diagnostics.js","/diagnostics.css","/api/v1/diagnostics"}) {
+    assert(route("GET", path, 0) != Route::Reject);
+    assert(route("POST", path, 0) == Route::Reject);
+    assert(route("GET", path, 1) == Route::Reject);
+  }
+  for (const char* path : {"/api/v1/output","/api/v1/scpi","/api/v1/setpoints","/diagnostics?x","/../","/ota"})
+    assert(route("GET", path, 0) == Route::Reject);
+  s.output_control_capable = true;
+  assert(!safe_snapshot(s));
+  s.output_control_capable = false;
+  s.output_requested = true;
+  assert(!safe_snapshot(s));
+  s.output_requested = false;
+  s.state = SafetyState::Ready;
+  assert(!safe_snapshot(s));
+  assert(home::status(true).find("private_ap") != std::string_view::npos);
+  assert(home::status(false).find("station") != std::string_view::npos);
+  Profile profile{};
+  assert(!valid(profile));
+  profile[0] = profile[1] = profile[2] = 1;
+  profile[3] = 8;
+  profile[4] = 'X';
+  for (int i = 0; i < 8; ++i) profile[36+i] = 'a';
+  assert(valid(profile));
+  profile[1] = 2;
+  assert(!valid(profile));
+  profile[3] = 16;
+  for (int i = 8; i < 16; ++i) profile[36+i] = 'b';
+  assert(valid(profile));
+  for (int i : {0, 1, 2, 3, 35, 99}) {
+    auto bad = profile;
+    bad[i] = 255;
+    assert(!valid(bad));
+  }
   std::cout << fixture << '\n';
 }
