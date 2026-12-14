@@ -100,3 +100,20 @@ References (accessed 2026-11-29):
 7. Never access calibration or nonvolatile settings until a verified backup and recovery path exists.
 
 The generic simulator's register addresses have intentionally not been guessed. Its generic frame builder must not be treated as a confirmed DPS5005 command set. The separate `reference_profile.py` is explicitly tied to the V1.2 document and is not imported by the simulator service or exposed over REST.
+
+## Offline capture review
+
+From the checkout, pass an already available request and response as two quoted
+hex strings to `python3 -m simulator.smartbenchpsu.inspect_capture REQUEST_HEX RESPONSE_HEX`.
+The tool performs no serial I/O and never sends a request. It accepts only the
+13-word FC03 block starting at zero, checks both CRCs, address, length and model
+and keeps all words. It compares IOUT at 0.001 and 0.01 A per count and POWER
+at 0.1 and 0.01 W per count. Multiplying candidate volts and amps is a separate
+calculation. Unknown output remains JSON null. Protection uses the entire word.
+
+The synthetic fixture in tests/test_inspect_capture.py deliberately gives
+3.18000 W by multiplication and a 3.16 W register hypothesis. Neither validates
+a scale. FC03 replies omit the offset. Matching bytes cannot prove pairing,
+capture timing, physical origin, exact firmware or calibration. Require original
+ordered evidence and independently synchronized readings at several distinct
+points before promoting any interpretation. Keep captures out of Git.

@@ -4,6 +4,13 @@ Updated: 2026-12-14 (Asia/Baghdad)
 
 This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restart sources for the autonomous campaign. Keep issue state and evidence current; a code build is not hardware qualification.
 
+## 2026-12-14 — DPS evidence tooling and CI
+
+- Clean baseline fed1db7d02b4106fc12d91fdd6e399cce96a4e61. PR Software 49302104713, browser 49302104557, firmware 49302104604 PASS, archive 16757324676 SHA256 5849678c6f67ba29a3f9b7c4340a989422dbdc8b5bad30c4580ca89158f8363e. Timer reload and offline readback browser checks passed in CI.
+- DONE offline P0 inspection in simulator/smartbenchpsu/inspect_capture.py and Modbus read-range guard. Python and C++ tests distinguish full protection words, preserve unknown state and separate raw and calculated quantities. See DPS_PROTOCOL and TEST_PLAN. No capture, serial access or hardware verification. HW-02 remains blocked.
+- Replaced syntax-only analyzer invocation with firmware/scripts/analyze_host.sh. GCC compiled 14 portable sources with analysis. 79 Python tests, 15 strict C++ tests, three sanitizer runs (local leak detection off), compileall, JS and diff checks passed locally. Linux ESP-IDF 5.5.6 build/config and development packaging passed.
+- Resume by fetching the campaign branch and checking PR #1 for exact HEAD, worktree and CI. Revert this commit to undo this batch. NEXT P1: authenticated ingress queue lifecycle, secure identity/recovery design and further offline qualification. No live services, flashing, hardware access or Mac build.
+
 ## 2026-12-14 — independent simulator timing
 
 - Session and MQTT commit 9f46c2bd5767f9c7bb5223dd88525175f0ef2bbf PASS on Software 49301473289, browser 49301473278 and firmware 49301473244.

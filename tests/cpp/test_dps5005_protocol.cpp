@@ -113,6 +113,18 @@ int main() {
   CHECK(DecodeStatusResponse(unsupported_model.data(), unsupported_model.size(), 1U).status ==
         DecodeStatus::kUnsupportedModel);
 
+  // Never infer protection from just the high or low byte.
+  for (const auto raw : {0x0001U, 0x0100U, 0x0101U}) {
+    auto frame = response;
+    WriteWord(&frame, 7U, raw);
+    SetCrc(&frame);
+    const auto status = DecodeStatusResponse(frame.data(), frame.size(), 1U);
+    CHECK(status.status == DecodeStatus::kOk);
+    CHECK(status.telemetry.protection_raw == raw);
+    CHECK(status.telemetry.protection ==
+          (raw == 1U ? Protection::kOverVoltage : Protection::kUnknown));
+  }
+
   auto unknown_states = response;
   WriteWord(&unknown_states, 6U, 9U);
   WriteWord(&unknown_states, 7U, 7U);

@@ -49,6 +49,8 @@ def make_read_holding_registers(address: int, start: int, count: int) -> bytes:
             raise ValueError(f"{name} out of range")
     if address == 0 or count == 0:
         raise ValueError("unicast address and register count must be non-zero")
+    if start + count > 0x10000:
+        raise ValueError("register range overflows")
     payload = bytes((address, 0x03, start >> 8, start & 0xFF, count >> 8, count & 0xFF))
     return append_crc(payload)
 

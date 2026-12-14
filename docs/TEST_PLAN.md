@@ -44,3 +44,15 @@ An ESP-IDF application scaffold and pinned target build are available. Local `id
 All physical entries remain blocked until the exact unit and safe test setup are available. Follow `HARDWARE_QUALIFICATION.md`; do not skip gates or infer results from photos or software. In particular, verify the exact power path, source/current limits, wiring and fuse coordination, ground/isolation boundaries, independent DC disconnect, independent OVP and thermal response, MCU-reset default-off behavior, cooling, and guarded enclosure before controlled output tests.
 
 Do not conduct mains-side work, open the ATX supply, intentionally short the output, bypass protections, charge batteries, or flash unqualified firmware as part of this plan.
+
+## 14 December regressions
+
+Run `python3 -m unittest discover -s tests` for the loopback timer, request
+serialization, sequence interruption, JSON input validation and offline FC03
+pair tests. For timer expiry, verify the in-memory model before any follow-up
+API read. A GET advances the model and could mask a missing background tick.
+Run `bash firmware/scripts/analyze_host.sh` with GCC for object-level analysis
+of the portable sources. Do not count syntax checking as analyzer evidence.
+The browser test verifies manual countdown across reload, final sequence
+position and unknown output on loss of telemetry. No electrical evidence is
+produced by these checks.
