@@ -4,6 +4,12 @@ Updated: 2026-12-14 (Asia/Baghdad)
 
 This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restart sources for the autonomous campaign. Keep issue state and evidence current; a code build is not hardware qualification.
 
+## 2026-12-14 — independent simulator timing
+
+- Session and MQTT commit 9f46c2bd5767f9c7bb5223dd88525175f0ef2bbf PASS on Software 49301473289, browser 49301473278 and firmware 49301473244.
+- P1 simulator timing DONE locally. Serialized model access, independent sequence ticks and manual timer, OFF priority, pause/fault cancellation, strict inputs and PWA readback. Changed simulator model/server/sequence, web shell, API docs and Python/browser tests. 75 Python tests, JS syntax and diff checks PASS. Local Chromium binary unavailable. Verify browser reload, countdown, completion and offline state on Draft #1 CI. Revert the simulator commit for rollback.
+- NEXT check live HEAD and CI, improve analyzer coverage and offline verification. No transport, hardware, flashing or Mac access. SEC-01 and hardware gates unchanged.
+
 ## 2026-12-14 — session and telemetry policies
 
 - P0 continuity committed as 0f92854b894b8f008e6244bb2f44362c988f9d76. Software 49300793208, browser 49300793192 and firmware 49300793196 PASS. Development archive 16759082036 SHA256 37252f2f6f461dcab815ace9fceafbd82997ce8cf635af6e02a4e6e9cc3d1e2f.

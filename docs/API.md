@@ -20,7 +20,7 @@ The server is IPv4 loopback-only. It has no authentication because it is local-o
 | `GET /api/v1/config` | Returns simulator setpoints and configured bounds |
 | `GET /api/v1/telemetry` | Advances/returns one simulation sample |
 | `POST /api/v1/setpoints` | Body: `{"voltage_v": 5, "current_a": 1}`; rejects bounds and power violations |
-| `POST /api/v1/output` | Body: `{"enabled": true}` or false; output is never enabled on startup |
+| `POST /api/v1/output` | Use `{"enabled":true,"auto_off_ms":600000}` or `{"enabled":false}`. Omitting the timer permits untimed manual operation. |
 | `POST /api/v1/load` | Body: `{"resistance_ohm": 10}` |
 | `POST /api/v1/fault` | Simulator-only fault injection; `{"fault":"none"}` clears a simulated fault and leaves output OFF |
 | `POST /api/v1/scpi` | Body: `{"command":"MEAS:VOLT?"}`; one-line SCPI-like simulator subset over JSON, not raw SCPI transport |
@@ -69,3 +69,17 @@ offline Last Will before connecting. On a future transport, evaluate freshness
 even without data, publish offline on orderly shutdown and require new readback
 on reconnect. A false result clears the candidate and must never be published.
 No broker, device subscription, publish scheduler or credentials are installed.
+
+## Loopback timing and command ownership
+
+The server advances simulation with monotonic time on each API operation and
+during serve_forever (default 20 ms poll interval). It keeps running after the
+browser closes. Elapsed steps may be skipped during scheduling delays. No
+real-time guarantee applies. Manual auto_off_ms accepts integers 1..14400000.
+The PWA sends 1..240 minutes. Telemetry reports auto_off_remaining_ms or null.
+Stop timed operation before replacing it or starting a sequence.
+
+During running and paused sequences, manual ON and setpoint changes return 409.
+SCPI queries remain available. OFF, reset and fault injection cancel the
+active sequence. Clearing a fault cannot resume it. Socket reads and response
+writes are outside the serialized simulator operations.

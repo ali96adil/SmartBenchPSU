@@ -169,10 +169,12 @@ class SequenceRunner:
             if not isinstance(row, dict):
                 raise ValueError("each sequence step must be an object")
             try:
+                if any(type(row[field]) not in (int, float) for field in ("voltage_v", "current_a")):
+                    raise ValueError("numeric setpoints required")
                 voltage = float(row["voltage_v"])
                 current = float(row["current_a"])
                 duration = row["duration_ms"]
-            except (KeyError, TypeError, ValueError) as exc:
+            except (KeyError, TypeError, ValueError, OverflowError) as exc:
                 raise ValueError("each step requires voltage_v, current_a, and duration_ms") from exc
             limits = self._simulator.limits
             if (not math.isfinite(voltage) or not math.isfinite(current) or voltage <= 0 or current <= 0 or

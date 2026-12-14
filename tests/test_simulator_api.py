@@ -2,6 +2,8 @@ import http.client
 import json
 import threading
 import unittest
+import time
+from concurrent.futures import ThreadPoolExecutor
 
 from simulator.smartbenchpsu import Fault, Simulator
 from simulator.smartbenchpsu.server import create_server
@@ -125,6 +127,80 @@ class SimulatorApiTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(body["sequence"]["status"], "STOPPED")
         self.assertEqual(body["sequence"]["output"], "OFF")
+
+    def test_server_timer_survives_client_disconnect(self):
+        self.model.setpoints(5, 1)
+        for value in (None, True, 0, -1, 0.5, 14_400_001):
+            self.assertEqual(self.request("POST", "/api/v1/output",
+                                          {"enabled": True, "auto_off_ms": value})[0], 400)
+            self.assertEqual(self.model.output_state.value, "OFF")
+        status, _ = self.request("POST", "/api/v1/output", {"enabled": True, "auto_off_ms": 60})
+        self.assertEqual(status, 200)
+        deadline = time.monotonic() + 2
+        while self.model.output_state.value == "ON" and time.monotonic() < deadline:
+            time.sleep(0.01)
+        self.assertEqual(self.model.output_state.value, "OFF")
+
+    def test_timer_cannot_be_silently_replaced(self):
+        self.model.setpoints(5, 1)
+        self.addCleanup(self.request, "POST", "/api/v1/output", {"enabled": False})
+        self.assertEqual(self.request("POST", "/api/v1/output", {"enabled": True, "auto_off_ms": 60000})[0], 200)
+        self.assertEqual(self.request("POST", "/api/v1/output", {"enabled": True})[0], 409)
+        remaining = self.request("GET", "/api/v1/telemetry")[1]["auto_off_remaining_ms"]
+        self.assertTrue(0 < remaining <= 60000)
+        self.assertEqual(self.request("POST", "/api/v1/scpi", {"command": "OUTP OFF"})[0], 200)
+        self.assertIsNone(self.request("GET", "/api/v1/telemetry")[1]["auto_off_remaining_ms"])
+
+    def start_steps(self, duration=60_000):
+        self.addCleanup(self.request, "POST", "/api/v1/sequence/stop", {})
+        steps = [{"voltage_v": 5, "current_a": 1, "duration_ms": duration}]
+        status, result = self.request("POST", "/api/v1/sequence/start", {"steps": steps})
+        self.assertEqual(status, 200)
+        self.assertEqual(result["sequence"]["output"], "ON")
+
+    def test_completion_without_any_browser_or_api_poll(self):
+        self.start_steps(50)
+        deadline = time.monotonic() + 2
+        while self.model.output_state.value == "ON" and time.monotonic() < deadline:
+            time.sleep(0.01)
+        self.assertEqual(self.model.output_state.value, "OFF")
+        self.assertEqual(self.request("GET", "/api/v1/sequence")[1]["sequence"]["status"], "COMPLETE")
+
+    def test_concurrent_sequence_ownership_and_manual_off(self):
+        self.start_steps()
+        def change(i):
+            if i % 2:
+                return self.request("POST", "/api/v1/scpi", {"command": "VOLT 8"})[0]
+            return self.request("POST", "/api/v1/setpoints", {"voltage_v": 9, "current_a": 1})[0]
+        with ThreadPoolExecutor(max_workers=4) as workers:
+            self.assertEqual(list(workers.map(change, range(16))), [409] * 16)
+        self.assertEqual(self.request("GET", "/api/v1/config")[1]["setpoints"]["voltage_v"], 5)
+        self.assertEqual(self.request("POST", "/api/v1/scpi", {"command": "OUTP?"})[1]["response"], "1")
+        self.assertEqual(self.request("POST", "/api/v1/scpi", {"command": "OUTP OFF"})[0], 200)
+        self.assertEqual(self.request("GET", "/api/v1/sequence")[1]["sequence"]["status"], "STOPPED")
+        self.assertEqual(self.model.output_state.value, "OFF")
+
+    def test_paused_sequence_cannot_restart_after_trip_clear_or_reset(self):
+        for fault in (Fault.TIMEOUT, Fault.RESTART):
+            self.start_steps()
+            self.request("POST", "/api/v1/sequence/pause", {})
+            self.assertEqual(self.request("POST", "/api/v1/output", {"enabled": True})[0], 409)
+            self.request("POST", "/api/v1/fault", {"fault": fault.value})
+            self.request("POST", "/api/v1/fault", {"fault": Fault.NONE.value})
+            self.assertEqual(self.request("POST", "/api/v1/sequence/resume", {})[0], 400)
+            self.assertEqual(self.model.output_state.value, "OFF")
+
+    def test_rejects_ambiguous_or_extreme_values(self):
+        for value in (True, "1", 10**500, float("inf")):
+            data = {"voltage_v": value, "current_a": 1, "duration_ms": 500}
+            self.assertEqual(self.request("POST", "/api/v1/setpoints", data)[0], 400)
+            self.assertEqual(self.request("POST", "/api/v1/sequence/start", {"steps": [data]})[0], 400)
+        connection = http.client.HTTPConnection(self.host, self.port, timeout=2)
+        connection.request("POST", "/api/v1/output", '{"enabled":true,"enabled":false}',
+                           {"Content-Type": "application/json"})
+        self.assertEqual(connection.getresponse().status, 400)
+        connection.close()
+        self.assertEqual(self.model.output_state.value, "OFF")
 
     def test_sequence_api_rejects_out_of_bounds_steps(self):
         status, body = self.request("POST", "/api/v1/sequence/start", {

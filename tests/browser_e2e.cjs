@@ -33,6 +33,11 @@ async function main() {
     assert.equal(await page.locator("#currentValue").textContent(), "0.500");
     assert.equal(await page.locator("#modeValue").textContent(), "CV");
 
+    await page.locator("#timerStatus").getByText("remaining").waitFor({ timeout: 3000 });
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.locator("#timerStatus").getByText("remaining").waitFor({ timeout: 3000 });
+    await page.locator("#outputState").getByText("ON").waitFor({ timeout: 3000 });
+
     const [download] = await Promise.all([
       page.waitForEvent("download"),
       page.getByRole("button", { name: "Export CSV" }).click(),
@@ -48,6 +53,7 @@ async function main() {
     await page.locator("#sequenceState").getByText("COMPLETE").waitFor({ timeout: 5000 });
     await page.locator("#outputState").getByText("OFF").waitFor({ timeout: 3000 });
 
+    assert.match(await page.locator("#sequenceProgress").textContent(), /^2 \/ 2/);
     await page.getByRole("button", { name: "عربي" }).click();
     assert.equal(await page.locator("html").getAttribute("lang"), "ar");
     assert.equal(await page.locator("html").getAttribute("dir"), "rtl");
@@ -75,6 +81,8 @@ async function main() {
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.getByText("Simulator offline").waitFor({ timeout: 5000 });
     assert.equal(await page.title(), "SmartBenchPSU Simulator");
+    assert.equal(await page.locator("#outputState").textContent(), "—");
+    assert.equal(await page.locator("#voltageValue").textContent(), "—");
     assert.deepEqual(pageErrors, []);
     console.log("Browser E2E PASS: desktop/mobile, CV controls, sequence auto-off, CSV, Arabic RTL, theme, and offline shell");
   } finally {

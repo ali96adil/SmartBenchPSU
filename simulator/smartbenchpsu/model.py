@@ -80,6 +80,8 @@ class Simulator:
     def setpoints(self, voltage_v: float, current_a: float) -> None:
         if self._output == OutputState.TRIPPED:
             raise SimulatorError("clear the latched fault before changing setpoints")
+        if type(voltage_v) not in (int, float) or type(current_a) not in (int, float):
+            raise ValueError("numeric setpoints required")
         if not math.isfinite(voltage_v) or not 0 <= voltage_v <= self.limits.max_voltage_v:
             raise ValueError("voltage exceeds configured safety bounds")
         if not math.isfinite(current_a) or not 0 <= current_a <= self.limits.max_current_a:
@@ -89,7 +91,8 @@ class Simulator:
         self._set_v, self._set_i = float(voltage_v), float(current_a)
 
     def set_load(self, resistance_ohm: float) -> None:
-        if math.isnan(resistance_ohm) or resistance_ohm <= 0:
+        if (type(resistance_ohm) not in (int, float) or
+                not math.isfinite(resistance_ohm) or resistance_ohm <= 0):
             raise ValueError("load resistance must be positive")
         self._load_ohm = float(resistance_ohm)
 
