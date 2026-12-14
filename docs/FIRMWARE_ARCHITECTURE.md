@@ -39,3 +39,20 @@ The ESP-IDF application scaffold links the Safety Core, DPS5005 protocol, device
 The portable C++ `dps5005_protocol` component candidate builds and host-tests a provisional FC03 request/response parser plus a bounded read-only transaction over an injected exchange callback. It has no UART transport, GPIO, write functions, firmware application, or exact-unit protocol qualification. Python profile/simulator code and the C++ decoder intentionally share the same provisional evidence limits. The callback owns transport timeout enforcement; the client only validates a nonzero timeout argument and bounds retries.
 
 The remaining table is an architecture plan, not integrated ESP32 firmware. The component does not drive GPIO, UART, the DPS, relays, or an independent physical disconnect. Its caller must poll freshness, map requests to separately qualified hardware, and keep the external protection independent. `simulator/smartbenchpsu/` is Python host software; it is not flashed to the ESP32.
+
+## Time and output evidence in maintenance policies
+
+- The pairing owner must supply current independent output-off evidence on
+  start, poll, remaining-time queries and completion. Unknown counts as false.
+  Reading remaining time advances the state, so an expired session cannot
+  reopen after clock regression. Loss of output evidence cancels the session.
+- The update owner must recheck output-off evidence at staging acknowledgement,
+  trial start, each supervisor poll and final confirmation. Trial time is
+  monotonic and local to that boot. A zero or overflowing trial budget, missed
+  deadline, clock regression, failed health or lost output evidence requires
+  rollback. Reset discards an unstaged review approval.
+- These portable objects do not persist through reset. A future integration
+  must enforce the lock independently, bind the exact image digest to all
+  steps, reconstruct pending boot state from verified platform metadata
+  and exercise actual rollback before qualification. No timeout has been
+  selected for a physical board. No partition writes or reboot hooks exist.

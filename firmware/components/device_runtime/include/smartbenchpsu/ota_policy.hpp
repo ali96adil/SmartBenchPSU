@@ -42,16 +42,22 @@ enum class State : std::uint8_t {
 class UpdatePolicy final {
  public:
   bool accept(const CandidateFacts& facts);
-  bool mark_staged_externally();
-  bool begin_trial(bool output_off_confirmed);
+  bool mark_staged_externally(bool output_off_confirmed);
+  bool begin_trial(bool output_off_confirmed, std::uint64_t now_ms,
+                   std::uint64_t timeout_ms);
+  void poll(std::uint64_t now_ms, bool output_off_confirmed);
   bool confirm_health(bool self_test_passed, bool config_valid,
-                      bool runtime_ready);
+                      bool runtime_ready, bool output_off_confirmed,
+                      std::uint64_t now_ms);
   void watchdog_reset();
 
   State state() const { return state_; }
 
  private:
   State state_{State::Idle};
+  std::uint64_t trial_start_ms_{0};
+  std::uint64_t last_ms_{0};
+  std::uint64_t timeout_ms_{0};
 };
 
 }  // namespace smartbenchpsu::update

@@ -50,32 +50,50 @@ int main() {
   CHECK(policy.start(Transport::SetupAccessPoint, facts, 100U, 5000U));
   CHECK(policy.state() == State::Active);
   CHECK(policy.transport() == Transport::SetupAccessPoint);
-  CHECK(policy.remaining_ms(100U) == 5000U);
-  CHECK(policy.remaining_ms(2100U) == 3000U);
-  CHECK(!policy.complete(2100U, false, true));
+  CHECK(policy.remaining_ms(100U, true) == 5000U);
+  CHECK(policy.remaining_ms(2100U, true) == 3000U);
+  CHECK(!policy.complete(2100U, false, true, true));
   CHECK(policy.state() == State::Active);
-  CHECK(!policy.complete(2100U, true, false));
-  CHECK(policy.complete(2100U, true, true));
+  CHECK(!policy.complete(2100U, true, false, true));
+  CHECK(policy.complete(2100U, true, true, true));
   CHECK(policy.state() == State::Completed);
-  CHECK(!policy.complete(2200U, true, true));
+  CHECK(!policy.complete(2200U, true, true, true));
 
   CHECK(policy.start(Transport::Ble, facts, 3000U, 1000U));
   CHECK(policy.transport() == Transport::Ble);
-  policy.poll(3999U);
+  policy.poll(3999U, true);
   CHECK(policy.state() == State::Active);
-  CHECK(policy.remaining_ms(3999U) == 1U);
-  policy.poll(4000U);
+  CHECK(policy.remaining_ms(3999U, true) == 1U);
+  policy.poll(4000U, true);
   CHECK(policy.state() == State::Expired);
-  CHECK(policy.remaining_ms(4000U) == 0U);
+  CHECK(policy.remaining_ms(4000U, true) == 0U);
 
   CHECK(policy.start(Transport::Ble, facts, 5000U, 1000U));
-  policy.poll(4999U);
+  policy.poll(4999U, true);
   CHECK(policy.state() == State::Expired);
 
   CHECK(policy.start(Transport::Ble, facts, 5000U, 1000U));
   policy.cancel();
   CHECK(policy.state() == State::Cancelled);
   CHECK(!policy.start(static_cast<Transport>(255U), facts, 6000U, 1000U));
+
+  CHECK(!policy.start(Transport::Ble, facts, UINT64_MAX - 1, 2));
+  CHECK(policy.start(Transport::Ble, facts, 6000, 1000));
+  policy.poll(6500, true);
+  CHECK(!policy.complete(6400, true, true, true));
+  CHECK(policy.state() == State::Expired);
+  CHECK(policy.start(Transport::Ble, facts, 7000, 1000));
+  CHECK(!policy.complete(7001, true, true, false));
+  CHECK(policy.state() == State::Cancelled);
+  CHECK(!policy.complete(7002, true, true, true));
+
+  CHECK(policy.start(Transport::SetupAccessPoint, facts, 8000, 1000));
+  CHECK(policy.remaining_ms(9000, true) == 0);
+  CHECK(!policy.complete(8500, true, true, true));
+  CHECK(policy.state() == State::Expired);
+  CHECK(policy.start(Transport::Ble, facts, 10000, 1000));
+  policy.poll(10001, false);
+  CHECK(policy.state() == State::Cancelled);
 
   std::cout << "Provisioning policy checks PASS" << std::endl;
   return 0;

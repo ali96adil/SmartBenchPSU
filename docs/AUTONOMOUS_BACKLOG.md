@@ -4,6 +4,13 @@ Updated: 2026-12-14 (Asia/Baghdad)
 
 This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restart sources for the autonomous campaign. Keep issue state and evidence current; a code build is not hardware qualification.
 
+## 2026-12-14 — bounded OTA trials and provisioning
+
+- Started clean at 090a49abd44e1abb880c40f296dd2c083c237978. Software 49303051952, browser 49303051753 and ESP32-S3 49303051750 PASS. Development archive 16757839636 sha256:13baa2b81f1b506b1557bc3c116b0bd017bd7ad38bc1c4ca67a9914afd2566d8. Linux IDF 5.5.6 local package checksum also verified. No boards accessed.
+- P1 maintenance policy tests DONE. Changed device_runtime OTA and provisioning headers/sources, matching C++ suites and FIRMWARE_ARCHITECTURE. Require fresh output-off evidence, reject clock regression and invalid time budgets, discard interrupted review and require rollback on failed trials. Caller-facing signatures changed. No live adapter exists.
+- 79 Python tests, 15 strict C++ runs, three sanitizer suites (leak detection off locally), 14 GCC analyzer compilations, IDF build/config and diff checks PASS locally. No Mac, physical OTA, provisioning, SWD or UART tests. Check Draft PR #1 for post-commit CI and SHA256. Revert the batch for rollback.
+- NEXT P1: bounded owner queue tests for expiry, link loss, reset, overflow and ordering. Keep SEC-01, image verification/recovery, encrypted storage, HW-01..08 and live transports open. Fetch campaign branch, check git status and compare HEAD to Draft #1 before editing.
+
 ## 2026-12-14 — DPS evidence tooling and CI
 
 - Clean baseline fed1db7d02b4106fc12d91fdd6e399cce96a4e61. PR Software 49302104713, browser 49302104557, firmware 49302104604 PASS, archive 16757324676 SHA256 5849678c6f67ba29a3f9b7c4340a989422dbdc8b5bad30c4580ca89158f8363e. Timer reload and offline readback browser checks passed in CI.

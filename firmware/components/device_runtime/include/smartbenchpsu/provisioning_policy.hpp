@@ -25,13 +25,13 @@ class ProvisioningPolicy final {
   bool start(Transport transport, const StartFacts& facts,
              std::uint64_t now_ms, std::uint64_t session_timeout_ms);
   bool complete(std::uint64_t now_ms, bool secure_session_authenticated,
-                bool network_connection_verified);
-  void poll(std::uint64_t now_ms);
+                bool network_connection_verified, bool output_off_confirmed);
+  void poll(std::uint64_t now_ms, bool output_off_confirmed);
   void cancel();
 
   State state() const { return state_; }
   Transport transport() const { return transport_; }
-  std::uint64_t remaining_ms(std::uint64_t now_ms) const;
+  std::uint64_t remaining_ms(std::uint64_t now_ms, bool output_off_confirmed);
 
  private:
   bool session_live(std::uint64_t now_ms) const;
@@ -39,6 +39,7 @@ class ProvisioningPolicy final {
   State state_{State::Disabled};
   Transport transport_{Transport::Ble};
   std::uint64_t started_at_ms_{0};
+  std::uint64_t last_ms_{0};
   std::uint64_t timeout_ms_{0};
 };
 
