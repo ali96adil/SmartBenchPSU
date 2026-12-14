@@ -24,6 +24,7 @@ enum class Decision : std::uint8_t {
   DenyUnknownCommand,
   AllowReadOnly,
   RouteThroughDeviceRuntime,
+  DenyReplay,
 };
 
 // Authorization facts only; no passwords, tokens, keys, or credentials are
@@ -39,5 +40,34 @@ struct RequestContext {
 };
 
 Decision authorize(const RequestContext& context, Command command);
+
+// Single owner, one authenticated connection. Generation is assigned by the
+// server and bound to a verified channel, never used as a bearer credential.
+struct RequestStamp {
+  std::uint64_t generation;
+  std::uint64_t sequence;
+  std::uint64_t now_ms;  // owner clock, never supplied by the peer
+};
+
+class SessionGate final {
+ public:
+  SessionGate() = default;
+  SessionGate(const SessionGate&) = delete;
+  SessionGate& operator=(const SessionGate&) = delete;
+  bool open(const RequestContext& context, std::uint64_t generation,
+            std::uint64_t now_ms, std::uint64_t expires_ms);
+  void revoke() { active_ = false; }
+  Decision check(Decision authorized, RequestStamp stamp);
+  bool allow_event(const RequestContext& context, std::uint64_t generation,
+                   std::uint64_t now_ms);
+
+ private:
+  bool live(std::uint64_t generation, std::uint64_t now_ms);
+  bool active_{false};
+  std::uint64_t generation_{0};
+  std::uint64_t last_ms_{0};
+  std::uint64_t expires_ms_{0};
+  std::uint64_t sequence_{0};
+};
 
 }  // namespace smartbenchpsu::api

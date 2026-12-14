@@ -119,4 +119,47 @@ bool allows_subscribe(std::string_view topic, std::string_view device_id) {
   return false;
 }
 
+bool prepare_publication(Entity entity, std::string_view device_id,
+                         const Reading& reading, std::uint64_t now_ms,
+                         std::uint64_t max_age_ms, Publication& result) {
+  result = {};
+  Publication candidate{};
+  if (!build_state_topic(entity, device_id, candidate.topic,
+                         sizeof(candidate.topic))) return false;
+
+  const bool available = reading.valid && max_age_ms != 0 &&
+      reading.captured_ms <= now_ms && now_ms - reading.captured_ms <= max_age_ms &&
+      (reading.output == OutputReadback::On || reading.output == OutputReadback::Off);
+  if (!available && entity != Entity::Availability) return false;
+
+  const char* label = nullptr;
+  std::uint32_t milli = 0;
+  switch (entity) {
+    case Entity::Availability:
+      label = available ? "online" : "offline";
+      candidate.retain = true;
+      break;
+    case Entity::OutputState:
+      label = reading.output == OutputReadback::On ? "ON" : "OFF";
+      break;
+    case Entity::Voltage: milli = reading.millivolts; break;
+    case Entity::Current: milli = reading.milliamps; break;
+    case Entity::Power: milli = reading.milliwatts; break;
+    default: return false;
+  }
+  const auto capacity = sizeof(candidate.payload);
+  const int n = label
+      ? std::snprintf(candidate.payload, capacity, "%s", label)
+      : std::snprintf(candidate.payload, capacity, "%lu.%03lu",
+                      static_cast<unsigned long>(milli / 1000U),
+                      static_cast<unsigned long>(milli % 1000U));
+  if (n <= 0 || static_cast<std::size_t>(n) >= capacity) return false;
+  result = candidate;
+  return true;
+}
+
+bool prepare_last_will(std::string_view device_id, Publication& result) {
+  return prepare_publication(Entity::Availability, device_id, {}, 0, 0, result);
+}
+
 }  // namespace smartbenchpsu::mqtt

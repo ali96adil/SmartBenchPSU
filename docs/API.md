@@ -38,3 +38,34 @@ Current implementation is intentionally for local simulation and test automation
 The sequence API and two-step UI are simulator-only. The engine accepts at most 128 steps and one hour total, validates every setpoint against simulator voltage/current/power bounds, uses monotonic milliseconds, and leaves output OFF on pause, stop, completion, or detected fault. Timing, output transitions and values are software model behavior; they do not validate DPS5005 ramp performance, current limiting, real-time timing, or hardware cutoff.
 
 Timeout, disconnect, CRC, malformed-response, stale-data, and simulated protection faults latch the simulated output as `TRIPPED`. An ordinary output OFF command does not clear a latched trip; the explicit simulator fault-clear action resets it to OFF. This state policy does not imply the physical DPS5005 can be remotely interrupted.
+
+## Firmware session admission (offline)
+
+A serialized owner calls SessionGate::open only after a trusted authenticator
+binds a fresh server generation to a secure, per-device channel. Supply a finite
+absolute expiry and owner time in monotonic milliseconds. Keep one gate across
+renewals and revoke on logout, disconnect or loss of trust. Discard queued work
+and channel keys on reset. Never accept session facts or time from request JSON.
+
+Use evaluate_session_request for REST and authorize_line for SCPI. Both consume
+one strictly increasing, nonzero request sequence per accepted request on the
+same gate. Authenticate the generation, sequence and full request together.
+Recheck allow_event before each SSE delivery and close the stream on failure.
+Only AllowReadOnly permits data delivery. RouteThroughDeviceRuntime expresses
+eligibility for a later safety decision. No command is executed here. Standalone
+parser and route helpers do not establish a session.
+
+These tests inject verified facts. Cryptographic binding, boot-unique credentials,
+key storage, scope assignment, TLS, service startup and on-device tests remain
+open under SEC-01. Session expiry alone cannot stop physical current.
+
+## Firmware MQTT publication preparation (offline)
+
+Only pass trusted, validated readback in mV, mA and mW. State topics carry
+decimal V, A and W with three places or ON/OFF and are non-retained. The shared
+availability topic is retained. Missing, future, expired or unknown-output
+samples yield offline and suppress all four state messages. Prepare a retained
+offline Last Will before connecting. On a future transport, evaluate freshness
+even without data, publish offline on orderly shutdown and require new readback
+on reconnect. A false result clears the candidate and must never be published.
+No broker, device subscription, publish scheduler or credentials are installed.

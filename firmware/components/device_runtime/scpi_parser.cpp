@@ -112,8 +112,16 @@ api::Decision authorize_command(const ParseResult& parsed,
     case Command::OutputOff:
       command = api::Command::DisableOutput;
       break;
+    default:
+      return api::Decision::DenyUnknownCommand;
   }
   return api::authorize(context, command);
+}
+
+api::Decision authorize_line(api::SessionGate& session, api::RequestStamp stamp,
+                             std::string_view line, api::RequestContext context) {
+  context.body_bytes = line.size();
+  return session.check(authorize_command(parse_line(line), context), stamp);
 }
 
 }  // namespace smartbenchpsu::scpi

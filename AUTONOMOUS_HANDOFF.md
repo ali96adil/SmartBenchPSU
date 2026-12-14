@@ -2,6 +2,13 @@
 
 Updated: 2026-12-14 (Asia/Baghdad)
 
+## 2026-12-14 — session and telemetry policies
+
+- P0 continuity committed as 0f92854b894b8f008e6244bb2f44362c988f9d76. Software 49300793208, browser 49300793192 and firmware 49300793196 PASS. Development archive 16759082036 SHA256 37252f2f6f461dcab815ace9fceafbd82997ce8cf635af6e02a4e6e9cc3d1e2f.
+- P1 offline portion of FW-08/09 DONE. Single-owner generation, expiry, monotonic sequence and revocation checks cover REST, SSE delivery and SCPI. FW-10 payload preparation DONE with fixed buffers, explicit offline Last Will and no retained telemetry. See docs/API.md. No service started or credentials added.
+- Changed device_runtime policies, headers and corresponding C++ tests. Linux 69 Python tests, strict C++ suites, sanitizer runs with leak detection disabled, JS syntax, GCC analyzer object compilation, IDF v5.5.6 build and config passed. No physical tests. Check Draft #1 for this commit and CI after push. Revert this batch for rollback.
+- NEXT P1: continue simulator and ingress tests. SEC-01 still requires an authenticator, key lifecycle and secure channel binding. Broker scheduling, RTOS ingress and all physical gates remain open.
+
 ## 2026-12-14 — P0 telemetry continuity
 
 - Started clean at 05c5f7e on the campaign branch, Draft #1. Software 48313436200, browser 48313436122 and firmware 48313436272 passed there.

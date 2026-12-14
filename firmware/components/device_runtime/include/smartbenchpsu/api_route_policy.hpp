@@ -30,4 +30,8 @@ struct RequestResult {
 RequestResult evaluate_request(Method method, std::string_view path,
                                const RequestContext& context);
 
+RequestResult evaluate_session_request(SessionGate& session, RequestStamp stamp,
+                                       Method method, std::string_view path,
+                                       const RequestContext& context);
+
 }  // namespace smartbenchpsu::api

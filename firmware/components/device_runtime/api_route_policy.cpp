@@ -41,4 +41,16 @@ RequestResult evaluate_request(Method method, std::string_view path,
           false, false};
 }
 
+RequestResult evaluate_session_request(SessionGate& session, RequestStamp stamp,
+                                       Method method, std::string_view path,
+                                       const RequestContext& context) {
+  auto result = evaluate_request(method, path, context);
+  result.decision = session.check(result.decision, stamp);
+  if (result.decision != Decision::AllowReadOnly &&
+      result.decision != Decision::RouteThroughDeviceRuntime) {
+    return {Route::Unknown, Command::ReadTelemetry, result.decision, false, false};
+  }
+  return result;
+}
+
 }  // namespace smartbenchpsu::api

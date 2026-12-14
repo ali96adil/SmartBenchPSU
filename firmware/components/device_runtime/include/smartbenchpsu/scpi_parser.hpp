@@ -33,4 +33,7 @@ ParseResult parse_line(std::string_view line);
 api::Decision authorize_command(const ParseResult& parsed,
                                 const api::RequestContext& context);
 
+api::Decision authorize_line(api::SessionGate& session, api::RequestStamp stamp,
+                             std::string_view line, api::RequestContext context);
+
 }  // namespace smartbenchpsu::scpi

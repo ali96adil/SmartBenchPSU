@@ -14,6 +14,38 @@ using namespace smartbenchpsu::mqtt;
   } while (false)
 
 int main() {
+  Publication publication{};
+  Reading sample{12000, 265, 3160, OutputReadback::Off, 100, true};
+  const auto prepare = [&](Entity entity, std::uint64_t now = 110) {
+    return prepare_publication(entity, "bench01", sample, now, 10, publication);
+  };
+  const auto payload = [&]() { return std::string_view(publication.payload); };
+  CHECK(prepare_last_will("bench01", publication));
+  CHECK(payload() == "offline" && publication.retain);
+  CHECK(prepare(Entity::Availability));
+  CHECK(payload() == "online" && publication.retain);
+  CHECK(prepare(Entity::Voltage) && payload() == "12.000");
+  CHECK(!publication.retain && allows_publish(publication.topic, "bench01"));
+  CHECK(prepare(Entity::Current) && payload() == "0.265");
+  CHECK(prepare(Entity::Power) && payload() == "3.160");
+  CHECK(prepare(Entity::OutputState) && payload() == "OFF");
+  sample.output = OutputReadback::On;
+  CHECK(prepare(Entity::OutputState) && payload() == "ON");
+  CHECK(!prepare(Entity::OutputState, 111));
+  CHECK(payload().empty() && publication.topic[0] == 0 && !publication.retain);
+  CHECK(prepare(Entity::Availability, 111) && payload() == "offline");
+  CHECK(prepare(Entity::Availability, 99) && payload() == "offline");
+  sample.millivolts = UINT32_MAX;
+  CHECK(prepare(Entity::Voltage) && payload() == "4294967.295");
+  sample.output = OutputReadback::Unknown;
+  CHECK(!prepare(Entity::OutputState));
+  CHECK(prepare(Entity::Availability) && payload() == "offline");
+  sample.output = OutputReadback::On;
+  sample.valid = false;
+  CHECK(!prepare(Entity::Current));
+  CHECK(!prepare_last_will("x/#", publication));
+  CHECK(payload().empty());
+
   CHECK(valid_device_id("bench_01-a"));
   CHECK(!valid_device_id(""));
   CHECK(!valid_device_id("../control"));

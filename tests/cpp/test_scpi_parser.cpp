@@ -19,6 +19,24 @@ using smartbenchpsu::api::RequestContext;
   } while (false)
 
 int main() {
+  smartbenchpsu::api::SessionGate gate;
+  const RequestContext verified{true, true, true, true, true, 0};
+  CHECK(gate.open(verified, 1, 1, 10));
+  CHECK(authorize_line(gate, {1, 9, 1}, "OUTP ON", {}) ==
+        Decision::DenyUnauthenticated);
+  CHECK(authorize_line(gate, {1, 1, 1}, "OUTP?", verified) ==
+        Decision::AllowReadOnly);
+  CHECK(authorize_line(gate, {1, 2, 2}, "OUTP OFF", verified) ==
+        Decision::RouteThroughDeviceRuntime);
+  CHECK(authorize_line(gate, {1, 1, 3}, "OUTP ON", verified) ==
+        Decision::DenyReplay);
+  CHECK(authorize_line(gate, {1, 2, 4}, "OUTP OFF", verified) ==
+        Decision::DenyReplay);
+  CHECK(authorize_line(gate, {1, 3, 10}, "OUTP ON", verified) ==
+        Decision::DenyUnauthenticated);
+  CHECK(authorize_command({ParseError::None, static_cast<Command>(255), 0},
+                          verified) == Decision::DenyUnknownCommand);
+
   auto parsed = parse_line("*idn?\r\n");
   CHECK(parsed.error == ParseError::None && parsed.command == Command::Identify);
   parsed = parse_line("MEAS:VOLT?");
