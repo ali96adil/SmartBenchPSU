@@ -4,6 +4,12 @@ Updated: 2026-12-14 (Asia/Baghdad)
 
 This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restart sources for the autonomous campaign. Keep issue state and evidence current; a code build is not hardware qualification.
 
+## 2026-12-14 — MCU health view
+
+- Profile and adapter tests at a35a8f1585f729d3dbdeeb3c6d7954fb03095fb4 PASS in Software 49310079291, Browser 49310079312 and Firmware 49310079606.
+- P1 ESP timer and heap metrics, DHCP hostname, bounded JSON and bilingual display added to firmware/main and tests. Power measurements are still unknown. Linux 85 Python, strict C++ suites, sanitizers, host IDF substitutes and ESP32-S3 IDF build/config/asset checks passed. No physical tests. Check Draft #1 for CI and revert this commit for rollback.
+- NEXT independent private fallback for home diagnostics only. Require an explicit separate AP key, expiry and return to station. No unauthenticated setup or control endpoint.
+
 ## 2026-12-14 — private setup input and host adapter integration
 
 - Home transport baseline 49026999ebb04eb263a449035fa1886d3934a33b PASS on Software 49309444529, Browser 49309444562, Firmware 49309444527. Archive 16764015284 sha256:988a742077f94215a1dca2cf309125b8fc7221364d929692889482fa04c0075b.

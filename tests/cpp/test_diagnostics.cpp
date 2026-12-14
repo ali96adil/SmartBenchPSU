@@ -40,8 +40,12 @@ int main() {
   s.output_requested = false;
   s.state = SafetyState::Ready;
   assert(!safe_snapshot(s));
-  assert(home::status(true).find("private_ap") != std::string_view::npos);
-  assert(home::status(false).find("station") != std::string_view::npos);
+  char buffer[288]{};
+  const home::Metrics m{UINT64_MAX, UINT32_MAX, UINT32_MAX};
+  assert(home::status(true, m, buffer, sizeof(buffer)).find("private_ap") != std::string_view::npos);
+  assert(home::status(false, m, buffer, sizeof(buffer)).find("station") != std::string_view::npos);
+  assert(home::status(false, m, buffer, 8).empty() && !buffer[0]);
+  assert(home::status(false, m, nullptr, 0).empty());
   Profile profile{};
   assert(!valid(profile));
   profile[0] = profile[1] = profile[2] = 1;

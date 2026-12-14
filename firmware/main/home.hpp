@@ -3,6 +3,7 @@
 #include "diagnostics.hpp"
 
 #include <array>
+#include <cstdio>
 #include <string_view>
 
 namespace smartbenchpsu::home {
@@ -42,10 +43,26 @@ inline bool safe_snapshot(runtime::Snapshot s) {
          !s.output_requested && !s.output_control_capable;
 }
 
-inline std::string_view status(bool private_ap) {
-  return private_ap
-      ? R"({"schema":1,"source":"development","simulation_only":false,"network":"private_ap","control_locked":true,"physical_output":null,"telemetry":null})"
-      : R"({"schema":1,"source":"development","simulation_only":false,"network":"station","control_locked":true,"physical_output":null,"telemetry":null})";
+struct Metrics {
+  std::uint64_t uptime_s;
+  std::uint32_t free_heap;
+  std::uint32_t min_heap;
+};
+
+inline std::string_view status(bool private_ap, Metrics m, char* buffer, std::size_t capacity) {
+  if (!buffer || !capacity) return {};
+  const int length = std::snprintf(buffer, capacity,
+      R"({"schema":1,"source":"development","simulation_only":false,"network":"%s",)"
+      R"("control_locked":true,"physical_output":null,"telemetry":null,)"
+      R"("uptime_s":%llu,"free_heap_bytes":%lu,"min_heap_bytes":%lu})",
+      private_ap ? "private_ap" : "station",
+      static_cast<unsigned long long>(m.uptime_s),
+      static_cast<unsigned long>(m.free_heap), static_cast<unsigned long>(m.min_heap));
+  if (length <= 0 || static_cast<std::size_t>(length) >= capacity) {
+    buffer[0] = 0;
+    return {};
+  }
+  return {buffer, static_cast<std::size_t>(length)};
 }
 
 void start(runtime::Snapshot snapshot);

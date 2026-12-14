@@ -54,3 +54,12 @@ exercise scheduling, sockets, actual authentication, DHCP or RF behavior.
 Two synthetic CSV fixtures were converted in temporary storage with the IDF
 NVS generator and checked for the exact binary record. The test size is not
 a measurement of the user's board.
+
+## Read-only health fields
+
+The diagnostics JSON includes uptime_s from the monotonic ESP timer and
+free_heap_bytes and min_heap_bytes from ESP-IDF. These describe the MCU,
+not the power stage. The browser shows hours, minutes, seconds and KiB,
+and clears unavailable values. Local station setup requests the DHCP
+hostname smartbenchpsu so the router may identify the client. This does
+not provide mDNS or guarantee a particular IP address.

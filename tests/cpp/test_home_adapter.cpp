@@ -50,6 +50,13 @@ int nvs_get_blob(int, const char* key, void* data, size_t* length) {
   return ESP_OK;
 }
 void nvs_close(int) {}
+int esp_netif_set_hostname(int*,const char* name) {
+  assert(name == "smartbenchpsu"sv);
+  return ESP_OK;
+}
+int64_t esp_timer_get_time() { return static_cast<int64_t>(ticks)*1000000; }
+uint32_t esp_get_free_heap_size() { return 128*1024; }
+uint32_t esp_get_minimum_free_heap_size() { return 64*1024; }
 int esp_netif_init() { return ESP_OK; }
 int esp_event_loop_create_default() { return ESP_OK; }
 int* esp_netif_create_default_wifi_sta() { return &mode; }
@@ -133,7 +140,10 @@ int main() {
     }
     if (ticks == 107) {
       assert(routes.size() == 5 && get_status() == ESP_OK);
-      assert(response == home::status(false));
+      assert(response.find("station") != std::string::npos);
+      assert(response.find("\"uptime_s\":107,") != std::string::npos);
+      assert(response.find("\"free_heap_bytes\":131072") != std::string::npos);
+      assert(response.find("\"min_heap_bytes\":65536") != std::string::npos);
       on_event(nullptr, WIFI_EVENT, WIFI_EVENT_STA_DISCONNECTED, nullptr);
       assert(get_status() == ESP_FAIL);
     }
@@ -153,7 +163,7 @@ int main() {
   record[1] = 2;
   step = [] {
     assert(mode == WIFI_MODE_AP && get_status() == ESP_OK);
-    assert(response == home::status(true));
+    assert(response.find("private_ap") != std::string::npos);
     assert(routes.count("/api/v1/output") == 0 && routes.size() == 5);
     home::supervise({});
   };

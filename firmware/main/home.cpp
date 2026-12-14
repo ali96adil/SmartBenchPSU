@@ -4,6 +4,8 @@
 #include <cstring>
 
 #include "esp_event.h"
+#include "esp_timer.h"
+#include "esp_system.h"
 #include "esp_http_server.h"
 #include "esp_log.h"
 #include "esp_netif.h"
@@ -55,11 +57,17 @@ esp_err_t serve(httpd_req_t* req) {
   if (!permitted.load() || !ready.load()) return ESP_FAIL;
   const auto target = route(req->method == HTTP_GET ? "GET" : "", req->uri, req->content_len);
   diagnostics::Asset file{};
+  char buffer[288]{};
   switch (target) {
     case Route::Page: file = diagnostics::lookup("/diagnostics"); break;
     case Route::Script: file = diagnostics::lookup("/diagnostics.js"); break;
     case Route::Style: file = diagnostics::lookup("/diagnostics.css"); break;
-    case Route::Status: file = {"application/json", status(private_ap)}; break;
+    case Route::Status: {
+      const Metrics metrics{static_cast<std::uint64_t>(esp_timer_get_time() / 1000000),
+                            esp_get_free_heap_size(), esp_get_minimum_free_heap_size()};
+      file = {"application/json", status(private_ap, metrics, buffer, sizeof(buffer))};
+      break;
+    }
     default: return httpd_resp_send_404(req);
   }
   if (file.bytes.empty() || httpd_resp_set_type(req, file.mime.data()) != ESP_OK ||
@@ -105,6 +113,8 @@ esp_err_t initialize(wifi_config_t& config) {
   auto* iface = private_ap ? esp_netif_create_default_wifi_ap()
                            : esp_netif_create_default_wifi_sta();
   if (!iface) return ESP_FAIL;
+  if (!private_ap && esp_netif_set_hostname(iface, "smartbenchpsu") != ESP_OK)
+    ESP_LOGW(tag, "DHCP hostname unavailable");
   wifi_init_config_t init = WIFI_INIT_CONFIG_DEFAULT();
   init.nvs_enable = 0;
   if (esp_wifi_init(&init) != ESP_OK) return ESP_FAIL;

@@ -1,5 +1,7 @@
 "use strict";
 const labels = {
+  uptimeLabel:["مدة التشغيل","Uptime"], heapLabel:["الذاكرة المتاحة","Free heap"],
+  minimumLabel:["أدنى ذاكرة متاحة","Minimum free heap"],
   title:["تشخيص النظام","System diagnostics"],
   note:["قراءة فقط · لم يُتحقق من حالة الخرج الفعلي","Read only · Physical output has not been verified"],
   volts:["الجهد","Voltage"], amps:["التيار","Current"], watts:["القدرة","Power"],
@@ -26,14 +28,28 @@ function render() {
   for (const id of ["origin","link","state"]) {
     byId(id).textContent = states[view[id] || "missing"][language];
   }
-  for (const id of ["v","a","w"]) byId(id).textContent = view[id] ?? "—";
+  for (const id of ["v","a","w","uptime","heap","minimum"]) byId(id).textContent = view[id] ?? "—";
 }
 function decode(data) {
   if (data.schema !== 1) return {};
   if (data.source === "development" && data.simulation_only === false &&
       ["offline","station","private_ap"].includes(data.network) && data.control_locked === true &&
       data.physical_output === null && data.telemetry === null) {
-    return {badge:"locked", origin:"firmware", link:data.network, state:"locked"};
+    const result = {badge:"locked", origin:"firmware", link:data.network, state:"locked"};
+    const bytes = n => Number.isSafeInteger(n) && n>=0 && n<=0xffffffff;
+    if (data.network !== "offline") {
+      const seconds = data.uptime_s;
+      if (Number.isSafeInteger(seconds) && seconds >= 0) {
+        const pad = n => String(n).padStart(2,"0");
+        result.uptime = [Math.floor(seconds/3600), Math.floor(seconds/60)%60, seconds%60].map(pad).join(":");
+      }
+      if (bytes(data.free_heap_bytes) && bytes(data.min_heap_bytes) &&
+          data.min_heap_bytes <= data.free_heap_bytes) {
+        result.heap = (data.free_heap_bytes/1024).toFixed(1)+" KiB";
+        result.minimum = (data.min_heap_bytes/1024).toFixed(1)+" KiB";
+      }
+    }
+    return result;
   }
   if (data.source !== "simulator" || data.simulation_only !== true ||
       data.physical_output !== null) return {};
