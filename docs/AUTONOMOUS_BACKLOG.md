@@ -4,6 +4,13 @@ Updated: 2026-12-14 (Asia/Baghdad)
 
 This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restart sources for the autonomous campaign. Keep issue state and evidence current; a code build is not hardware qualification.
 
+## 2026-12-14 — home network expiry and recovery
+
+- Parent c5bc269f9412d105400a2df366e06c5e045cb492 on Draft #1. PR Software 49391671443, Browser 49391671344 and Firmware job 152017258214 passed.
+- DONE home.cpp, home.hpp, diagnostics assets, tests and HOME_NETWORK.md. Reject new requests at the ten-minute deadline, show the sampled remaining time only on temporary AP, revoke access on listener stop failure.
+- Linux 86 Python tests, C++ host suites, synthetic adapter tests including expiry before task polling and HTTP stop failure, sanitizers with local leak checks disabled, analyzer, JS syntax and ESP32-S3 IDF 5.5.6 build/config/embedded assets passed. No hardware or radio tests. Revert this commit for rollback.
+- NEXT fetch branch and compare Draft #1 head and CI with git rev-parse HEAD. Verify branch and PR packages. Further software work includes local profile validation and recovery. Hardware UART, output, AP timing and radio tests remain blocked on qualification.
+
 ## 2026-12-14 — timed private diagnostics fallback
 
 - Started with five staged files at 6a909cefae15ae74211873a1c91514c0d682aa3c on Draft #1. Verified Software 49310806779, Browser 49310806845 and Firmware 49310806829 passed on that baseline.

@@ -47,17 +47,23 @@ struct Metrics {
   std::uint64_t uptime_s;
   std::uint32_t free_heap;
   std::uint32_t min_heap;
+  unsigned fallback_seconds = 0;
 };
 
 inline std::string_view status(bool private_ap, Metrics m, char* buffer, std::size_t capacity) {
   if (!buffer || !capacity) return {};
+  char remaining[5] = "null";
+  if (m.fallback_seconds) {
+    if (!private_ap || m.fallback_seconds > 600) return {};
+    std::snprintf(remaining, sizeof(remaining), "%u", m.fallback_seconds);
+  }
   const int length = std::snprintf(buffer, capacity,
       R"({"schema":1,"source":"development","simulation_only":false,"network":"%s",)"
       R"("control_locked":true,"physical_output":null,"telemetry":null,)"
-      R"("uptime_s":%llu,"free_heap_bytes":%lu,"min_heap_bytes":%lu})",
+      R"("uptime_s":%llu,"free_heap_bytes":%lu,"min_heap_bytes":%lu,"fallback_remaining_s":%s})",
       private_ap ? "private_ap" : "station",
       static_cast<unsigned long long>(m.uptime_s),
-      static_cast<unsigned long>(m.free_heap), static_cast<unsigned long>(m.min_heap));
+      static_cast<unsigned long>(m.free_heap), static_cast<unsigned long>(m.min_heap), remaining);
   if (length <= 0 || static_cast<std::size_t>(length) >= capacity) {
     buffer[0] = 0;
     return {};

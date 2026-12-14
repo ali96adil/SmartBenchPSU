@@ -77,7 +77,14 @@ It then stops that AP and returns to station retries. Another window is
 eligible after a successful station connection or restart. There is no AP and
 station bridge, credential editor or configuration POST. Direct private-ap
 mode remains a separate explicit selection with no such time window.
-The ten-minute limit is enforced by task polling, not a hard real-time bound.
+Every new diagnostics request checks the monotonic deadline before routing.
+At 600 seconds it rejects the request even if the network task has yet to
+poll. In-flight responses and radio shutdown have no hard timing guarantee.
+If the listener fails to stop on disconnect, the task revokes access and
+exits without opening another listener. The JSON field `fallback_remaining_s`
+is rounded up to 1–600 during fallback and null for normal station and direct
+AP operation. The bilingual display shows the last sample as MM:SS and hides
+it when the sample is missing or invalid.
 
 A fake clock and IDF substitutes tested expiry, return to station, no repeated
 window during one outage, stale station disconnect during AP use, key reuse

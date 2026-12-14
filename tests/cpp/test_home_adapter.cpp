@@ -94,7 +94,13 @@ int httpd_start(void** server, httpd_config_t* cfg) {
   ++servers;
   return ESP_OK;
 }
-int httpd_stop(void*) { ++stops; routes.clear(); return ESP_OK; }
+static bool refuse_stop;
+int httpd_stop(void*) {
+  ++stops;
+  if (refuse_stop) return ESP_FAIL;
+  routes.clear();
+  return ESP_OK;
+}
 int httpd_register_uri_handler(void*, httpd_uri_t* r) {
   assert(r->method == HTTP_GET);
   if (fail_register && routes.size() == 2) return ESP_FAIL;
@@ -168,6 +174,7 @@ int main() {
   record[1] = 2;
   step = [] {
     assert(mode == WIFI_MODE_AP && get_status() == ESP_OK);
+    assert(response.find(R"("fallback_remaining_s":null)") != std::string::npos);
     assert(response.find("private_ap") != std::string::npos);
     assert(routes.count("/api/v1/output") == 0 && routes.size() == 5);
     home::supervise({});
@@ -200,7 +207,12 @@ int main() {
       on_event(nullptr, WIFI_EVENT, WIFI_EVENT_STA_DISCONNECTED, nullptr);
       assert(get_status() == ESP_OK && response.find("private_ap") != std::string::npos);
     }
-    if (ticks == 645) assert(mode == WIFI_MODE_AP);
+    if (ticks == 46) assert(response.find(R"("fallback_remaining_s":599)") != std::string::npos);
+    if (ticks == 644) {
+      assert(get_status() == ESP_OK);
+      assert(response.find(R"("fallback_remaining_s":1})") != std::string::npos);
+    }
+    if (ticks == 645) assert(mode == WIFI_MODE_AP && get_status() == ESP_FAIL);
     if (ticks == 646) assert(mode == WIFI_MODE_STA && routes.empty());
     if (ticks == 700) {
       assert(mode == WIFI_MODE_STA && routes.empty());
@@ -213,4 +225,18 @@ int main() {
   };
   home::start(locked);
   assert(ticks == 701 && routes.empty());
+
+  ticks = 0;
+  const int before = servers;
+  step = [] {
+    assert(ticks <= 2);
+    if (ticks == 1) on_event(nullptr, IP_EVENT, IP_EVENT_STA_GOT_IP, nullptr);
+    if (ticks == 2) {
+      assert(get_status() == ESP_OK);
+      refuse_stop = true;
+      on_event(nullptr, WIFI_EVENT, WIFI_EVENT_STA_DISCONNECTED, nullptr);
+    }
+  };
+  home::start(locked);
+  assert(ticks == 2 && servers == before + 1 && get_status() == ESP_FAIL);
 }

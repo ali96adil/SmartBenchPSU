@@ -1,3 +1,4 @@
+[hidden]{display:none!important}
 :root{color-scheme:dark;font:16px/1.55 system-ui,sans-serif;background:#0b1219;color:#f0f6fb}
 body{margin:0}main{max-width:780px;margin:auto;padding:clamp(16px,5vw,48px)}
 header,dl div{display:flex;align-items:center;justify-content:space-between;gap:1rem}

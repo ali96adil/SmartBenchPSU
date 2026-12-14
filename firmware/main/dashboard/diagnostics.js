@@ -1,5 +1,6 @@
 "use strict";
 const labels = {
+  fallbackLabel:["الوقت المتبقي للشبكة المؤقتة","Temporary Wi-Fi remaining"],
   uptimeLabel:["مدة التشغيل","Uptime"], heapLabel:["الذاكرة المتاحة","Free heap"],
   minimumLabel:["أدنى ذاكرة متاحة","Minimum free heap"],
   title:["تشخيص النظام","System diagnostics"],
@@ -28,7 +29,8 @@ function render() {
   for (const id of ["origin","link","state"]) {
     byId(id).textContent = states[view[id] || "missing"][language];
   }
-  for (const id of ["v","a","w","uptime","heap","minimum"]) byId(id).textContent = view[id] ?? "—";
+  byId("fallbackRow").hidden = !view.fallback;
+  for (const id of ["fallback","v","a","w","uptime","heap","minimum"]) byId(id).textContent = view[id] ?? "—";
 }
 function decode(data) {
   if (data.schema !== 1) return {};
@@ -38,9 +40,12 @@ function decode(data) {
     const result = {badge:"locked", origin:"firmware", link:data.network, state:"locked"};
     const bytes = n => Number.isSafeInteger(n) && n>=0 && n<=0xffffffff;
     if (data.network !== "offline") {
+      const left = data.fallback_remaining_s;
+      const pad = n => String(n).padStart(2,"0");
+      if (data.network === "private_ap" && Number.isInteger(left) && left > 0 && left <= 600)
+        result.fallback = [Math.floor(left/60), left%60].map(pad).join(":");
       const seconds = data.uptime_s;
       if (Number.isSafeInteger(seconds) && seconds >= 0) {
-        const pad = n => String(n).padStart(2,"0");
         result.uptime = [Math.floor(seconds/3600), Math.floor(seconds/60)%60, seconds%60].map(pad).join(":");
       }
       if (bytes(data.free_heap_bytes) && bytes(data.min_heap_bytes) &&

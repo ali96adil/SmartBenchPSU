@@ -22,6 +22,9 @@ std::atomic<bool> ready{false};
 std::atomic<bool> private_ap{false};
 constexpr std::int64_t kFallbackUs = 600LL * 1000000;
 
+// Set by the network task only while the HTTP server is stopped.
+std::int64_t fallback_start = -1;
+
 void wipe(void* data, std::size_t size) {
   auto bytes = static_cast<volatile unsigned char*>(data);
   while (size--) *bytes++ = 0;
@@ -67,16 +70,22 @@ bool load(wifi_config_t& config, bool fallback, bool& ap) {
 
 esp_err_t serve(httpd_req_t* req) {
   if (!permitted.load() || !ready.load()) return ESP_FAIL;
+  const auto now = esp_timer_get_time();
+  unsigned remaining = 0;
+  if (fallback_start >= 0) {
+    if (now < fallback_start || now - fallback_start >= kFallbackUs) return ESP_FAIL;
+    remaining = static_cast<unsigned>((kFallbackUs - (now - fallback_start) + 999999) / 1000000);
+  }
   const auto target = route(req->method == HTTP_GET ? "GET" : "", req->uri, req->content_len);
   diagnostics::Asset file{};
-  char buffer[288]{};
+  char buffer[320]{};
   switch (target) {
     case Route::Page: file = diagnostics::lookup("/diagnostics"); break;
     case Route::Script: file = diagnostics::lookup("/diagnostics.js"); break;
     case Route::Style: file = diagnostics::lookup("/diagnostics.css"); break;
     case Route::Status: {
-      const Metrics metrics{static_cast<std::uint64_t>(esp_timer_get_time() / 1000000),
-                            esp_get_free_heap_size(), esp_get_minimum_free_heap_size()};
+      const Metrics metrics{static_cast<std::uint64_t>(now / 1000000),
+                            esp_get_free_heap_size(), esp_get_minimum_free_heap_size(), remaining};
       file = {"application/json", status(private_ap, metrics, buffer, sizeof(buffer))};
       break;
     }
@@ -161,7 +170,7 @@ void run() {
   if (direct) ready.store(true);
   bool ap_created = direct;
   bool fallback_allowed = !direct;
-  std::int64_t fallback_start = 0;
+  fallback_start = -1;
   httpd_handle_t server = nullptr;
   unsigned wait_ticks = 0;
   unsigned failures = 0;
@@ -177,6 +186,7 @@ void run() {
       if (!esp_netif_create_default_wifi_ap()) return false;
       ap_created = true;
     }
+    fallback_start = -1;
     private_ap.store(to_ap);
     ready.store(false);
     if (!permitted.load() ||
@@ -212,7 +222,7 @@ void run() {
       wait_ticks = failures = 0;
     } else {
       if (server) {
-        httpd_stop(server);
+        if (httpd_stop(server) != ESP_OK) break;
         server = nullptr;
       }
       if (wait_ticks == 0) {
