@@ -1,3 +1,4 @@
+#include "smartbenchpsu/status_queue.hpp"
 #include "smartbenchpsu/device_runtime.hpp"
 
 #include <cmath>
@@ -48,6 +49,58 @@ Measurement SafeMeasurement(std::uint64_t sequence, std::uint64_t captured) {
 }  // namespace
 
 int main() {
+  DeviceRuntime device{TestConfig(), TestProfile()};
+  StatusQueue queue(device);
+  const api::RequestContext verified{true, true, true, true, true, 0};
+  CHECK(!queue.open(verified, 1, 0, 200));
+  CHECK(device.boot(PassingChecks()) == BootResult::StartedReady);
+  CHECK(device.setpoints(2, 0.5F));
+  CHECK(device.observe(SafeMeasurement(1, 1), 1));
+  CHECK(device.request_enable(1));
+  CHECK(queue.open(verified, 1, 1, 200));
+  for (std::uint64_t i = 1; i <= StatusQueue::kCapacity; ++i)
+    CHECK(queue.enqueue(verified, {1, i, 1}));
+  CHECK(!queue.enqueue(verified, {1, 9, 2}));
+  queue.local_off();
+  CHECK(!device.snapshot().output_requested);
+  CHECK(!queue.take(verified, 99, 3));
+  const auto first = queue.take(verified, 1, 3);
+  CHECK(first && first->sequence == 1 && !first->policy.output_requested);
+  CHECK(!queue.enqueue(verified, {1, 9, 3}));
+  CHECK(queue.enqueue(verified, {1, 10, 3}));
+  for (std::uint64_t i = 2; i <= 8; ++i) {
+    const auto next = queue.take(verified, 1, 4);
+    CHECK(next && next->sequence == i);
+  }
+  const auto wrapped = queue.take(verified, 1, 5);
+  CHECK(wrapped && wrapped->sequence == 10);
+  CHECK(!queue.take(verified, 1, 5));
+  CHECK(queue.enqueue(verified, {1, 11, 6}));
+  CHECK(queue.open(verified, 2, 7, 30));
+  CHECK(!queue.take(verified, 2, 7));
+  CHECK(!queue.enqueue(verified, {1, 12, 8}));
+  CHECK(queue.enqueue(verified, {2, 1, 8}));
+  CHECK(!queue.take(verified, 2, 30));
+  CHECK(queue.open(verified, 3, 31, 90));
+  CHECK(queue.enqueue(verified, {3, 1, 31}));
+  CHECK(!queue.take({}, 3, 32));
+  CHECK(!queue.enqueue(verified, {3, 2, 33}));
+  CHECK(queue.open(verified, 4, 34, 100));
+  CHECK(queue.enqueue(verified, {4, 1, 34}));
+  CHECK(device.request_enable(34));
+  queue.device_link_lost(35);
+  CHECK(!device.snapshot().output_requested);
+  CHECK(device.snapshot().fault == SafetyFault::CommunicationLost);
+  CHECK(!queue.take(verified, 4, 36));
+  CHECK(queue.open(verified, 5, 37, 100));
+  CHECK(queue.enqueue(verified, {5, 1, 37}));
+  queue.reset(38);
+  CHECK(!queue.take(verified, 5, 39));
+  CHECK(!device.snapshot().booted);
+  CHECK(device.boot(PassingChecks()) == BootResult::StartedReady);
+  CHECK(!queue.enqueue(verified, {5, 2, 40}));
+  CHECK(!device.snapshot().output_requested);
+
   DeviceRuntime unconfigured(config::DeviceConfig{});
   CHECK(!unconfigured.snapshot().configuration_valid);
   CHECK(!unconfigured.setpoints(1.0F, 0.1F));

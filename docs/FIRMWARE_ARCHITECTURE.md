@@ -56,3 +56,18 @@ The remaining table is an architecture plan, not integrated ESP32 firmware. The 
   steps, reconstruct pending boot state from verified platform metadata
   and exercise actual rollback before qualification. No timeout has been
   selected for a physical board. No partition writes or reboot hooks exist.
+
+## Serialized status requests
+
+StatusQueue is a portable eight-entry FIFO for a single owner of DeviceRuntime.
+It accepts only authenticated status requests. Session checks run at admission
+and delivery. Overflow rejects the ticket and consumes its sequence. The caller
+must use a fresh sequence for retry. Delivery checks the current channel
+generation, scope and expiry, polls the safety core, then copies policy state.
+The reply never asserts actual electrical output. Local OFF is synchronous.
+
+The owner must call invalidate on session loss, device_link_lost on DPS link
+failure and reset for the modeled watchdog transition. Route all such lifecycle
+events through the owner. Do not call from multiple tasks. A future RTOS ingress
+adapter still needs producer serialization, trusted session binding and load
+tests. Neither the queue nor a network transport is started by app_main.

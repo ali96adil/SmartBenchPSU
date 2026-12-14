@@ -4,6 +4,13 @@ Updated: 2026-12-14 (Asia/Baghdad)
 
 This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restart sources for the autonomous campaign. Keep issue state and evidence current; a code build is not hardware qualification.
 
+## 2026-12-14 — bounded runtime status queue
+
+- Starting HEAD d45c868b1259f90c4629c2a5df143414efc3bf0f on codex/smartbenchpsu-autonomous-campaign matched Draft #1 with a clean tree. Software 49303668088, browser 49303667471, ESP32-S3 49303667531 PASS. Development archive 16760054190 sha256:83da475c2cf16dfb07d90a487e5d8e68c1cca1e17cdc3e909e2f4c61f4721915.
+- FW-13 portable status FIFO DONE. Device runtime status_queue header/source, CMake registration, runtime tests, README, CI and architecture updated. Host tests cover eight slots, wrap, rejected overflow replay, fresh authorization at delivery, synchronous local OFF, reset, expiry, generation mismatch and link loss. No concurrent producers or control commands accepted.
+- Linux 79 Python tests, 15 strict C++ runs, three sanitizer runs (local leak detection off), 15 GCC analyzer compilations and IDF v5.5.6 ESP32-S3 build/config PASS. No local Chromium, Mac, real transport, hardware or flashing. Revert this batch for rollback.
+- Resume using git fetch, git status and Draft #1 HEAD and run IDs. NEXT P1: transport ingress serialization and key lifecycle review. Require bounded work per owner tick and authenticated channel binding before live transport. SEC-01, HW-01..08 and physical qualification remain open.
+
 ## 2026-12-14 — bounded OTA trials and provisioning
 
 - Started clean at 090a49abd44e1abb880c40f296dd2c083c237978. Software 49303051952, browser 49303051753 and ESP32-S3 49303051750 PASS. Development archive 16757839636 sha256:13baa2b81f1b506b1557bc3c116b0bd017bd7ad38bc1c4ca67a9914afd2566d8. Linux IDF 5.5.6 local package checksum also verified. No boards accessed.
@@ -108,7 +115,7 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 | FW-09-DISPATCH | P2 | BLOCKED | Wire SCPI command service into ESP-IDF transport | FW-08-TRANSPORT and SEC-01 | Parser and auth mapping are host-tested. Enable only after authenticated network service and hardware-safe command routing exist; no serial DPS raw path. |
 | FW-10-TRANSPORT | P2 | BLOCKED | MQTT broker connection, TLS identity, credentials, payload schema, rate/retain policy and offline Last Will integration | FW-10-MQTT-POLICY; SEC-01 | Implement only after per-device credentials/encrypted NVS are qualified; verify broker loss/recovery never enables output; no command subscriptions |
 | FW-11-INTEGRATION | P2 | BLOCKED | Cryptographic OTA verifier, partition staging and device rollback integration | FW-11-POLICY; HW-07 | Requires selected public-key/recovery process, qualified partition geometry and exact board/flash evidence. Do not write, reboot or flash in this campaign. |
-| FW-13-RTOS | P2 | BLOCKED | Integrate a bounded owner queue for future concurrent command ingress; the safe-start app now invokes telemetry expiry polling from its owner task | Live transport/API ingress and ESP-IDF owner-queue architecture | Host stress validates external serialization only. After ingress exists, test queue overflow/order/reset/lost-link and history snapshots. Current polling schedule is not a hard real-time guarantee. |
+| FW-13-RTOS | P2 | BLOCKED | Integrate concurrent ingress with the single-owner status FIFO; the safe-start app now invokes telemetry expiry polling from its owner task | Live transport/API ingress and ESP-IDF owner-queue architecture | Portable status FIFO tested. Concurrent producers still require serialization. After ingress exists, test queue overflow/order/reset/lost-link and history snapshots. Current polling schedule is not a hard real-time guarantee. |
 | ENG-01-FOLLOWUP | P1 | BLOCKED | Re-review after real auth/session, provisioning, MQTT transport and signed OTA integrations | SEC-01 and transport implementation | Resolve source-review gaps and rerun security tests; current review is not a penetration test or production approval |
 
 ## Requirements coverage audit
