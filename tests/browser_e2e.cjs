@@ -1,3 +1,4 @@
+const { execFileSync } = require("node:child_process");
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
 
@@ -76,6 +77,35 @@ async function main() {
     }));
     assert.ok(desktopWidth.page <= desktopWidth.viewport, `desktop horizontal overflow: ${JSON.stringify(desktopWidth)}`);
 
+    const diagnostics = await browser.newPage({viewport: {width: 375, height: 800}});
+    diagnostics.on("pageerror", error => pageErrors.push(String(error)));
+    const methods = [];
+    diagnostics.on("request", r => methods.push(r.method()));
+    await diagnostics.goto("http://127.0.0.1:8765/diagnostics");
+    await diagnostics.getByText("محاكاة فقط", {exact:true}).first().waitFor({timeout:5000});
+    assert.equal(await diagnostics.locator("#readback").textContent(), "غير معروف");
+    assert.equal(await diagnostics.locator("#v").textContent(), "0.00");
+    assert.ok(await diagnostics.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await diagnostics.getByRole("button", {name:"English"}).click();
+    assert.equal(await diagnostics.locator("html").getAttribute("dir"), "ltr");
+    const fixture = JSON.parse(execFileSync("bash", ["firmware/scripts/test_diagnostics.sh"], {encoding:"utf8"}));
+    let reply = fixture;
+    await diagnostics.route("**/api/v1/diagnostics", route => route.fulfill({json:reply}));
+    await diagnostics.locator("#state").getByText("Control locked").waitFor({timeout:5000});
+    assert.equal(await diagnostics.locator("#v").textContent(), "—");
+    assert.equal(await diagnostics.locator("#readback").textContent(), "Unknown");
+    reply = {...fixture, physical_output:false};
+    await diagnostics.getByText("Data unavailable").waitFor({timeout:5000});
+    assert.equal(await diagnostics.locator("#readback").textContent(), "Unknown");
+    reply = {schema:1,source:"simulator",simulation_only:true,physical_output:null,
+             telemetry:{fault:"stale_data", voltage_v:12}};
+    await diagnostics.getByText("Stale readings").waitFor({timeout:5000});
+    assert.equal(await diagnostics.locator("#v").textContent(), "—");
+    await diagnostics.context().setOffline(true);
+    await diagnostics.unroute("**/api/v1/diagnostics");
+    await diagnostics.getByText("Data unavailable").waitFor({timeout:5000});
+    assert.ok(methods.length > 0 && methods.every(method => method === "GET"));
+    await diagnostics.close();
     await page.evaluate(() => navigator.serviceWorker.ready);
     await context.setOffline(true);
     await page.reload({ waitUntil: "domcontentloaded" });

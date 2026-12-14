@@ -62,6 +62,20 @@ class SimulatorApiTests(unittest.TestCase):
                 self.assertNotIn("https://", asset)
                 connection.close()
 
+    def test_diagnostics_never_claim_physical_output(self):
+        self.model.setpoints(5, 1)
+        self.model.output_on()
+        status, data = self.request("GET", "/api/v1/diagnostics")
+        self.assertEqual(status, 200)
+        self.assertTrue(data["simulation_only"])
+        self.assertEqual(data["source"], "simulator")
+        self.assertEqual(data["telemetry"]["output"], "ON")
+        self.assertIsNone(data["physical_output"])
+        self.assertEqual(self.request("POST", "/api/v1/diagnostics", {})[0], 404)
+        self.assertEqual(self.request("GET", "/diagnostics/../app.js")[0], 404)
+        self.model.inject(Fault.DISCONNECT)
+        self.assertEqual(self.request("GET", "/api/v1/diagnostics")[0], 503)
+
     def test_output_requires_setpoints_and_explicit_enable(self):
         status, body = self.request("POST", "/api/v1/output", {"enabled": True})
         self.assertEqual(status, 409)

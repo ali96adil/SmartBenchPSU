@@ -1,3 +1,4 @@
+#include "diagnostics.hpp"
 #include "smartbenchpsu/network_owner.hpp"
 #include "smartbenchpsu/safety_core.hpp"
 #include "smartbenchpsu/nvs_config_store.hpp"
@@ -64,6 +65,13 @@ extern "C" void app_main() {
   smartbenchpsu::network::NetworkOwner network;
   network.start(false, security, esp_timer_get_time() / 1000);
   if (network.status().phase != smartbenchpsu::network::Phase::Offline) {
+    ESP_ERROR_CHECK(ESP_FAIL);
+  }
+  using namespace smartbenchpsu::diagnostics;
+  if (locked_status(snapshot, network.status()).empty() ||
+      lookup("/diagnostics").bytes.empty() ||
+      lookup("/diagnostics.css").bytes.empty() ||
+      lookup("/diagnostics.js").bytes.empty()) {
     ESP_ERROR_CHECK(ESP_FAIL);
   }
   ESP_LOGI(kTag, "Network offline; provisioning locked; radio drivers inactive");

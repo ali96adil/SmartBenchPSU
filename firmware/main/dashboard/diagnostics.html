@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SmartBenchPSU · Diagnostics</title>
+<link rel="stylesheet" href="/diagnostics.css">
+<script defer src="/diagnostics.js"></script>
+</head>
+<body>
+<main>
+<header><b dir="ltr">SmartBench<span>PSU</span></b><button id="lang" type="button">English</button></header>
+<section>
+<p id="badge" role="status">بانتظار البيانات</p>
+<h1 id="title">تشخيص النظام</h1>
+<p id="note">قراءة فقط · لم يُتحقق من حالة الخرج الفعلي</p>
+</section>
+<div class="meters" dir="ltr">
+<div><small id="volts">الجهد</small><strong id="v">—</strong> V</div>
+<div><small id="amps">التيار</small><strong id="a">—</strong> A</div>
+<div><small id="watts">القدرة</small><strong id="w">—</strong> W</div>
+</div>
+<dl>
+<div><dt id="source">مصدر البيانات</dt><dd id="origin">—</dd></div>
+<div><dt id="network">اتصال الجهاز</dt><dd id="link">—</dd></div>
+<div><dt id="policy">حالة النظام</dt><dd id="state">—</dd></div>
+<div><dt id="physical">الخرج الفعلي</dt><dd id="readback">غير معروف</dd></div>
+</dl>
+<footer dir="ltr">ESP32-S3 &nbsp; / &nbsp; SmartBenchPSU &nbsp; · &nbsp; DEV</footer>
+</main>
+</body>
+</html>

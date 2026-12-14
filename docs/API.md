@@ -83,3 +83,22 @@ During running and paused sequences, manual ON and setpoint changes return 409.
 SCPI queries remain available. OFF, reset and fault injection cancel the
 active sequence. Clearing a fault cannot resume it. Socket reads and response
 writes are outside the serialized simulator operations.
+
+## Embedded diagnostics preview
+
+Run `python3 -m simulator.smartbenchpsu.server` from the checkout and open
+`http://127.0.0.1:8765/diagnostics`. This Arabic/English page makes GET
+requests only. The loopback server serves the exact assets under
+`firmware/main/dashboard`. The existing simulator control UI remains separate.
+
+The loopback GET /api/v1/diagnostics explicitly labels simulated measurements.
+The firmware development response is limited to an offline fault-latched
+configuration with no output capability or request. It has no measurements.
+Both variants use JSON null for physical output. Unknown, malformed, stale or
+unavailable data must never become a zero measurement or an OFF indication.
+The browser test uses the host C++ encoder for its firmware fixture.
+
+ESP-IDF embeds HTML, CSS and JS in the image. CI checks their contents in the
+final application binary. No ESP HTTP listener is installed. Future integration
+must require authenticated, encrypted access for all paths, exact GET routing,
+no caching of responses and a restrictive same-origin content security policy.

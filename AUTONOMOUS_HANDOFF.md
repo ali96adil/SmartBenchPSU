@@ -2,6 +2,13 @@
 
 Updated: 2026-12-14 (Asia/Baghdad)
 
+## 2026-12-14 — read-only diagnostics
+
+- Station owner 0df01e44ba2e4b1b855a04dfc20773bcc5773016 PASS on PR #1 Software 49306451871, Browser 49306451830, Firmware 49306451898. No live network.
+- FW-08 embedded diagnostics assets and loopback preview implemented in firmware/main, simulator server, CI and tests. Exact GET paths, null physical output and no device control. See docs/API.md. Future HTTP adapter must authenticate before lookup.
+- Linux 81 Python tests, 16 C++ suites plus locked-status fixture, three sanitizer jobs (local leak detection off), GCC analysis, JS syntax, IDF 5.5.6 ESP32-S3 build and embedded byte check passed. Check PR #1 for the new browser test and CI results. Revert this batch for rollback. No Mac or hardware tests.
+- NEXT P2 reconcile simulator and firmware discovery with unknown-output semantics and test JSON offline. SEC-01 still blocks radio and network services.
+
 ## 2026-12-14 — station and setup lifecycle
 
 - Clean baseline 5d339975a91d399b4d8704164517a89dba48fa50 matched open Draft #1. Software 49304273174, Browser 49304273249 and Firmware 49304273189 PASS.

@@ -20,7 +20,11 @@ from .sequence import SequenceRunner
 
 MAX_BODY_BYTES = 4096
 WEB_ROOT = Path(__file__).resolve().parents[2] / "web"
+DASHBOARD_ROOT = WEB_ROOT.parent / "firmware" / "main" / "dashboard"
 STATIC_FILES = {
+    "/diagnostics": (DASHBOARD_ROOT / "diagnostics.html", "text/html; charset=utf-8"),
+    "/diagnostics.css": (DASHBOARD_ROOT / "diagnostics.css", "text/css; charset=utf-8"),
+    "/diagnostics.js": (DASHBOARD_ROOT / "diagnostics.js", "text/javascript; charset=utf-8"),
     "/": ("index.html", "text/html; charset=utf-8"),
     "/index.html": ("index.html", "text/html; charset=utf-8"),
     "/styles.css": ("styles.css", "text/css; charset=utf-8"),
@@ -98,7 +102,7 @@ def create_server(port: int = 8765, simulator: Simulator | None = None) -> Threa
             self.end_headers()
             self.wfile.write(body)
 
-        def _send_static(self, name: str, content_type: str) -> None:
+        def _send_static(self, name: str | Path, content_type: str) -> None:
             try:
                 body = (WEB_ROOT / name).read_bytes()
             except OSError:
@@ -149,6 +153,12 @@ def create_server(port: int = 8765, simulator: Simulator | None = None) -> Threa
         def _get(self, state):
             if self.path == "/api/v1/health":
                 return 200, {"hardware_access": False, "service": "simulator"}
+            elif self.path == "/api/v1/diagnostics":
+                try:
+                    return 200, {"schema": 1, "source": "simulator", "physical_output": None,
+                                 "telemetry": _json_safe(asdict(model.sample()))}
+                except SimulatorError:
+                    return 503, {"error": "simulated telemetry unavailable"}
             elif self.path == "/api/v1/telemetry":
                 try:
                     return 200, {"telemetry": _json_safe(asdict(model.sample())),
