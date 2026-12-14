@@ -1,3 +1,4 @@
+#include "smartbenchpsu/network_owner.hpp"
 #include "smartbenchpsu/safety_core.hpp"
 #include "smartbenchpsu/nvs_config_store.hpp"
 #include "smartbenchpsu/device_runtime.hpp"
@@ -57,6 +58,15 @@ extern "C" void app_main() {
   smartbenchpsu::runtime::DeviceRuntime runtime(runtime_configuration);
   runtime.boot({false, false, false});
   const auto snapshot = runtime.snapshot();
+  // SEC-01: no trusted identity or encrypted credential store is installed.
+  // A software output request is never proof of physical output-off.
+  constexpr smartbenchpsu::network::Security security{};
+  smartbenchpsu::network::NetworkOwner network;
+  network.start(false, security, esp_timer_get_time() / 1000);
+  if (network.status().phase != smartbenchpsu::network::Phase::Offline) {
+    ESP_ERROR_CHECK(ESP_FAIL);
+  }
+  ESP_LOGI(kTag, "Network offline; provisioning locked; radio drivers inactive");
 
   ESP_LOGW(kTag,
            "BOOT CHECK: target=ESP32-S3; board_profile=%s; "
@@ -91,6 +101,7 @@ extern "C" void app_main() {
   for (;;) {
     const auto now_ms = static_cast<std::uint64_t>(esp_timer_get_time() / 1000);
     runtime.poll(now_ms);
+    network.poll(security, false, now_ms);
     ESP_ERROR_CHECK(esp_task_wdt_reset());
     vTaskDelay(kSupervisorPeriodTicks);
   }

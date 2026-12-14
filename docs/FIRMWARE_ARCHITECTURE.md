@@ -71,3 +71,20 @@ failure and reset for the modeled watchdog transition. Route all such lifecycle
 events through the owner. Do not call from multiple tasks. A future RTOS ingress
 adapter still needs producer serialization, trusted session binding and load
 tests. Neither the queue nor a network transport is started by app_main.
+
+## Station and provisioning owner
+
+NetworkOwner runs on the serialized supervisor. Its default security facts
+are false, so boot and polling stay offline. No radio, keys or service starts.
+With injected security evidence a saved station gets three 15 s attempts,
+with 1 s then 2 s backoff. These are development policy choices. A missed
+deadline rejects even a successful late callback. Each transition changes
+the generation. A future adapter must bind callbacks to their originating
+generation and supply owner time, never peer timestamps.
+
+No credentials or exhausted retries leave the owner waiting for local
+authorization. SetupRequired does not open a network. BLE and Setup AP use
+the existing bounded provisioning policy, with authenticated completion,
+network verification and independent output-off evidence. On security loss
+the owner stops. A future adapter must tear down old sessions and services
+and cancel old work at transitions. The owner has no output-control methods.

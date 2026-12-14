@@ -48,6 +48,8 @@ jobs:
         run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/device_runtime/include firmware/components/device_runtime/authorization_policy.cpp firmware/components/device_runtime/scpi_parser.cpp tests/cpp/test_scpi_parser.cpp -o /tmp/smartbenchpsu-scpi-parser-test && /tmp/smartbenchpsu-scpi-parser-test
       - name: Build and run bounded API route policy tests
         run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/device_runtime/include firmware/components/device_runtime/authorization_policy.cpp firmware/components/device_runtime/api_route_policy.cpp tests/cpp/test_api_route_policy.cpp -o /tmp/smartbenchpsu-api-routes-test && /tmp/smartbenchpsu-api-routes-test
+      - name: Verify station retries and setup fallback
+        run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/device_runtime/include firmware/components/device_runtime/provisioning_policy.cpp firmware/components/device_runtime/network_owner.cpp tests/cpp/test_network_owner.cpp -o /tmp/sbpsu-network-test && /tmp/sbpsu-network-test
       - name: Build and run provisioning policy tests
         run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/device_runtime/include firmware/components/device_runtime/provisioning_policy.cpp tests/cpp/test_provisioning_policy.cpp -o /tmp/smartbenchpsu-provisioning-test && /tmp/smartbenchpsu-provisioning-test
       - name: Build and run telemetry-only MQTT topic policy tests

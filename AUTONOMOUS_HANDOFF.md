@@ -2,6 +2,13 @@
 
 Updated: 2026-12-14 (Asia/Baghdad)
 
+## 2026-12-14 — station and setup lifecycle
+
+- Clean baseline 5d339975a91d399b4d8704164517a89dba48fa50 matched open Draft #1. Software 49304273174, Browser 49304273249 and Firmware 49304273189 PASS.
+- P1 offline station owner DONE in device_runtime, app_main and host CI. Tests cover retry budget, timeout, stale callback rejection, setup authorization, AP and BLE completion gates, reconnect and evidence loss. No radio initialized. See FIRMWARE_ARCHITECTURE.
+- Linux 79 Python, 16 strict C++ suites, three sanitizers (leak checks off), GCC analysis and ESP-IDF 5.5.6 ESP32-S3 build/config passed. Check PR #1 for this commit and CI. Revert batch to roll back. No Mac or hardware tests.
+- NEXT P1 embed a read-only diagnostics view, verify the image contents and exercise its unavailable and simulated states. Live networking still requires SEC-01.
+
 ## 2026-12-14 — bounded runtime status queue
 
 - Starting HEAD d45c868b1259f90c4629c2a5df143414efc3bf0f on codex/smartbenchpsu-autonomous-campaign matched Draft #1 with a clean tree. Software 49303668088, browser 49303667471, ESP32-S3 49303667531 PASS. Development archive 16760054190 sha256:83da475c2cf16dfb07d90a487e5d8e68c1cca1e17cdc3e909e2f4c61f4721915.
