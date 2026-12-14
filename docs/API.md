@@ -102,3 +102,20 @@ ESP-IDF embeds HTML, CSS and JS in the image. CI checks their contents in the
 final application binary. No ESP HTTP listener is installed. Future integration
 must require authenticated, encrypted access for all paths, exact GET routing,
 no caching of responses and a restrictive same-origin content security policy.
+
+## Offline Home Assistant discovery
+
+The firmware prepares retained MQTT discovery JSON for voltage, current,
+power and binary output readback. It reuses the per-entity state topics and
+shared availability topic. Device IDs must pass the firmware allowlist and
+cannot be the reserved loopback identifier `simulator`. These are descriptions
+only. No subscription or command topic is generated.
+
+The loopback simulator uses a different combined telemetry JSON feed and
+also models temperature. Its templates now report unknown for missing or
+faulted samples, including TRIPPED output, rather than claiming OFF.
+See the [binary sensor state contract](https://www.home-assistant.io/integrations/binary_sensor.mqtt/)
+and [sensor state contract](https://www.home-assistant.io/integrations/sensor.mqtt/).
+Run `PYTHONPATH=. python3 tests/check_discovery_templates.py` with Jinja2
+installed for standalone rendering tests. CI parses the C++ discovery JSON.
+A live broker and Home Assistant entity lifecycle remain untested.

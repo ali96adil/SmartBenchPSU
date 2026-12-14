@@ -14,6 +14,38 @@ using namespace smartbenchpsu::mqtt;
   } while (false)
 
 int main() {
+  PublishSchedule schedule;
+  Reading observed{12000, 265, 3160, OutputReadback::On, 10, true};
+  auto poll = [&](std::uint64_t now) { return schedule.poll(observed, now, 2000); };
+  CHECK(poll(10) == PublishPlan::None);
+  schedule.connected(10);
+  CHECK(poll(10) == PublishPlan::Offline);
+  CHECK(poll(11) == PublishPlan::None);
+  observed.captured_ms = 12;
+  CHECK(poll(12) == PublishPlan::StateThenOnline);
+  observed.captured_ms = 1011;
+  CHECK(poll(1011) == PublishPlan::None);
+  CHECK(poll(1012) == PublishPlan::State);
+  observed.output = OutputReadback::Unknown;
+  CHECK(poll(1013) == PublishPlan::Offline);
+  CHECK(poll(1014) == PublishPlan::None);
+  observed.output = OutputReadback::Off;
+  CHECK(poll(2012) == PublishPlan::None);
+  observed.captured_ms = 2013;
+  CHECK(poll(2013) == PublishPlan::StateThenOnline);
+  CHECK(poll(4013) == PublishPlan::None);
+  CHECK(poll(4014) == PublishPlan::Offline);
+  schedule.disconnect();
+  CHECK(poll(4015) == PublishPlan::None);
+  schedule.connected(4016);
+  CHECK(poll(4016) == PublishPlan::Offline);
+  observed.captured_ms = 4015;
+  CHECK(poll(4017) == PublishPlan::None);
+  observed.captured_ms = 4018;
+  CHECK(poll(4018) == PublishPlan::StateThenOnline);
+  CHECK(poll(4017) == PublishPlan::Offline);
+  CHECK(poll(5000) == PublishPlan::None);
+
   Publication publication{};
   Reading sample{12000, 265, 3160, OutputReadback::Off, 100, true};
   const auto prepare = [&](Entity entity, std::uint64_t now = 110) {
@@ -85,6 +117,19 @@ int main() {
                            sizeof(short_buffer)));
   CHECK(!build_state_topic(Entity::Voltage, "../x", topic, sizeof(topic)));
 
+  Discovery config{};
+  constexpr auto longest = "abcde12345abcde12345abcde12345ab";
+  for (const auto entity : discovery_entities) {
+    CHECK(prepare_discovery(entity, longest, config));
+    CHECK(config.retain && allows_publish(config.topic, longest));
+    CHECK(std::string_view(config.payload).find("command_topic") == std::string_view::npos);
+    std::cout << config.payload << '\n';
+  }
+  CHECK(!prepare_discovery(Entity::Availability, longest, config));
+  CHECK(!config.retain && !config.payload[0] && !config.topic[0]);
+  CHECK(!prepare_discovery(Entity::Voltage, "x\"y", config));
+  CHECK(!prepare_discovery(Entity::Voltage, "simulator", config));
+  CHECK(!allows_publish("smartbenchpsu/simulator/availability", "simulator"));
   std::cout << "MQTT topic policy checks PASS" << std::endl;
   return 0;
 }

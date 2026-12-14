@@ -32,6 +32,37 @@ struct Reading {
   bool valid{false};
 };
 
+enum class PublishPlan { None, Offline, StateThenOnline, State };
+
+// One serialized owner per verified broker connection. This plans local
+// work only. On any delivery failure the transport must call disconnect().
+class PublishSchedule final {
+ public:
+  static constexpr std::uint64_t kIntervalMs = 1000;
+  void connected(std::uint64_t now_ms);
+  void disconnect() { connected_ = false; }
+  PublishPlan poll(const Reading& reading, std::uint64_t now_ms,
+                   std::uint64_t max_age_ms);
+
+ private:
+  bool connected_{false};
+  bool initial_{true};
+  bool online_{false};
+  bool sent_{false};
+  std::uint64_t after_ms_{0};
+  std::uint64_t last_ms_{0};
+  std::uint64_t last_sent_ms_{0};
+  std::uint64_t last_capture_ms_{0};
+};
+
+struct Discovery {
+  char topic[kMaxTopicBytes]{};
+  char payload[640]{};
+  bool retain{false};
+};
+
+bool prepare_discovery(Entity entity, std::string_view device_id, Discovery& result);
+
 struct Publication {
   char topic[kMaxTopicBytes]{};
   char payload[20]{};

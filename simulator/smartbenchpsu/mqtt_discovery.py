@@ -39,7 +39,11 @@ def build_discovery(device_id: str = "simulator", base_topic: str = "smartbenchp
             "name": name,
             "unique_id": f"smartbenchpsu_{device_id}_{key}",
             "state_topic": state_topic,
-            "value_template": f"{{{{ value_json.{field} }}}}",
+            "value_template": (
+                f"{{{{ value_json.{field} if value_json.fault | default('unknown') == 'none' "
+                f"and value_json.{field} is number and value_json.{field} is not boolean "
+                "else 'None' }}"
+            ),
             "availability_topic": availability_topic,
             "payload_available": "online",
             "payload_not_available": "offline",
@@ -60,7 +64,10 @@ def build_discovery(device_id: str = "simulator", base_topic: str = "smartbenchp
             "name": "Output enabled",
             "unique_id": f"smartbenchpsu_{device_id}_output",
             "state_topic": state_topic,
-            "value_template": "{{ 'ON' if value_json.output == 'ON' else 'OFF' }}",
+            "value_template": (
+                "{{ value_json.output if value_json.fault | default('unknown') == 'none' "
+                "and value_json.output | default('') in ['ON', 'OFF'] else 'None' }}"
+            ),
             "availability_topic": availability_topic,
             "payload_available": "online",
             "payload_not_available": "offline",

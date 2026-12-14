@@ -5,6 +5,12 @@
 namespace smartbenchpsu::mqtt {
 namespace {
 
+bool fresh(const Reading& reading, std::uint64_t now_ms, std::uint64_t max_age_ms) {
+  return reading.valid && max_age_ms != 0 &&
+      reading.captured_ms <= now_ms && now_ms - reading.captured_ms <= max_age_ms &&
+      (reading.output == OutputReadback::On || reading.output == OutputReadback::Off);
+}
+
 const char* entity_name(Entity entity) {
   switch (entity) {
     case Entity::Voltage: return "voltage";
@@ -48,7 +54,7 @@ bool format_topic(const char* format, const char* device_id,
 }  // namespace
 
 bool valid_device_id(std::string_view device_id) {
-  if (device_id.empty() || device_id.size() > kMaxDeviceIdBytes) return false;
+  if (device_id.empty() || device_id == "simulator" || device_id.size() > kMaxDeviceIdBytes) return false;
   for (const char ch : device_id) {
     const bool allowed = (ch >= 'a' && ch <= 'z') ||
                          (ch >= '0' && ch <= '9') || ch == '-' || ch == '_';
@@ -119,6 +125,85 @@ bool allows_subscribe(std::string_view topic, std::string_view device_id) {
   return false;
 }
 
+void PublishSchedule::connected(std::uint64_t now_ms) {
+  connected_ = true;
+  initial_ = true;
+  online_ = false;
+  sent_ = false;
+  last_ms_ = after_ms_ = last_capture_ms_ = now_ms;
+}
+
+PublishPlan PublishSchedule::poll(const Reading& reading, std::uint64_t now_ms,
+                                  std::uint64_t max_age_ms) {
+  if (!connected_) return PublishPlan::None;
+  if (now_ms < last_ms_) {
+    disconnect();
+    return PublishPlan::Offline;
+  }
+  last_ms_ = now_ms;
+  if (initial_) {
+    initial_ = false;
+    return PublishPlan::Offline;
+  }
+  if (!fresh(reading, now_ms, max_age_ms) ||
+      reading.captured_ms <= after_ms_ || reading.captured_ms < last_capture_ms_) {
+    if (!online_) return PublishPlan::None;
+    online_ = false;
+    after_ms_ = now_ms;
+    return PublishPlan::Offline;
+  }
+  if (reading.captured_ms == last_capture_ms_ ||
+      (sent_ && now_ms - last_sent_ms_ < kIntervalMs)) return PublishPlan::None;
+  last_capture_ms_ = reading.captured_ms;
+  last_sent_ms_ = now_ms;
+  sent_ = true;
+  const bool was_online = online_;
+  online_ = true;
+  return was_online ? PublishPlan::State : PublishPlan::StateThenOnline;
+}
+
+bool prepare_discovery(Entity entity, std::string_view device_id, Discovery& result) {
+  result = {};
+  // The restricted ASCII identifier alphabet also excludes JSON metacharacters.
+  if (!valid_device_id(device_id)) return false;
+  const char* attributes = nullptr;
+  switch (entity) {
+    case Entity::Voltage:
+      attributes = R"("name":"Voltage","device_class":"voltage","unit_of_measurement":"V","state_class":"measurement")";
+      break;
+    case Entity::Current:
+      attributes = R"("name":"Current","device_class":"current","unit_of_measurement":"A","state_class":"measurement")";
+      break;
+    case Entity::Power:
+      attributes = R"("name":"Power","device_class":"power","unit_of_measurement":"W","state_class":"measurement")";
+      break;
+    case Entity::OutputState:
+      attributes = R"("name":"Output readback","payload_on":"ON","payload_off":"OFF")";
+      break;
+    default: return false;
+  }
+  char state[kMaxTopicBytes]{};
+  char availability[kMaxTopicBytes]{};
+  if (!build_state_topic(entity, device_id, state, sizeof(state)) ||
+      !build_state_topic(Entity::Availability, device_id, availability,
+                         sizeof(availability))) return false;
+  const auto length = static_cast<int>(device_id.size());
+  const int size = std::snprintf(
+      result.payload, sizeof(result.payload),
+      R"({%s,"unique_id":"smartbenchpsu_%.*s_%s","state_topic":"%s",)"
+      R"("availability_topic":"%s","payload_available":"online","payload_not_available":"offline",)"
+      R"("device":{"identifiers":["smartbenchpsu_%.*s"],"name":"SmartBenchPSU %.*s"}})",
+      attributes, length, device_id.data(), entity_name(entity), state, availability,
+      length, device_id.data(), length, device_id.data());
+  if (size <= 0 || static_cast<std::size_t>(size) >= sizeof(result.payload) ||
+      !build_discovery_topic(entity, device_id, result.topic, sizeof(result.topic))) {
+    result = {};
+    return false;
+  }
+  result.retain = true;
+  return true;
+}
+
 bool prepare_publication(Entity entity, std::string_view device_id,
                          const Reading& reading, std::uint64_t now_ms,
                          std::uint64_t max_age_ms, Publication& result) {
@@ -127,9 +212,7 @@ bool prepare_publication(Entity entity, std::string_view device_id,
   if (!build_state_topic(entity, device_id, candidate.topic,
                          sizeof(candidate.topic))) return false;
 
-  const bool available = reading.valid && max_age_ms != 0 &&
-      reading.captured_ms <= now_ms && now_ms - reading.captured_ms <= max_age_ms &&
-      (reading.output == OutputReadback::On || reading.output == OutputReadback::Off);
+  const bool available = fresh(reading, now_ms, max_age_ms);
   if (!available && entity != Entity::Availability) return false;
 
   const char* label = nullptr;

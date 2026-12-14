@@ -4,6 +4,13 @@ Updated: 2026-12-14 (Asia/Baghdad)
 
 This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restart sources for the autonomous campaign. Keep issue state and evidence current; a code build is not hardware qualification.
 
+## 2026-12-14 — telemetry-only MQTT and Home Assistant
+
+- Diagnostics baseline d887c3bd3653ad563515d2e89014cc992e5fb25c passed PR #1 Software 49307103085, Browser 49307103115 and Firmware 49307102942, including firmware byte checks, the Arabic/English loopback view and locked C++ fixture.
+- P2 discovery and publication preparation DONE in mqtt_policy, simulator templates, host tests and CI. Reserve the simulator ID. Firmware prepares four telemetry-only discovery records. Offline-first scheduling requires new readback after connection, enforces a one-second state interval and prioritizes offline transitions.
+- Linux 81 Python tests, 16 C++ suites plus the diagnostics fixture, three sanitizer runs (local leaks off), GCC analysis, strict Jinja rendering, discovery JSON checks and ESP-IDF 5.5.6 ESP32-S3 build/config passed. Check PR #1 for final SHA and CI. Revert batch to roll back. No Mac, hardware, broker or installed HA tests.
+- NEXT P1 secure identity lifecycle, credential storage, authenticated adapter binding and bounded RTOS ingress. Keep radio, OTA writes and physical drivers disabled until SEC-01 and corresponding hardware evidence. Fetch branch and compare HEAD, worktree, CI and PR before changes.
+
 ## 2026-12-14 — read-only diagnostics
 
 - Station owner 0df01e44ba2e4b1b855a04dfc20773bcc5773016 PASS on PR #1 Software 49306451871, Browser 49306451830, Firmware 49306451898. No live network.

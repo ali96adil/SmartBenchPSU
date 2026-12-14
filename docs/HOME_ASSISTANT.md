@@ -21,3 +21,19 @@ Before publishing any real-device discovery payload:
 4. Test broker loss/recovery without auto-enabling output.
 
 See [official Home Assistant MQTT documentation](https://www.home-assistant.io/integrations/mqtt/) for current discovery behavior. The generated simulator payloads are not evidence of a tested broker integration.
+
+## Firmware planning and host evidence
+
+Firmware prepares four discovery messages (V, A, W and binary output readback)
+using per-entity scalar state topics. The simulator keeps its own combined JSON
+topic, extra synthetic temperature and reserved identifier. See API.md.
+
+Register the retained offline Last Will before connecting. A future verified
+adapter calls connected with owner time, then polls even without fresh data.
+The first plan is retained offline. Only a confirmed reading captured after
+connection can produce StateThenOnline. Send all four non-retained states
+before retained online. Permit at most one state batch per second per connection.
+Lost or stale readback bypasses that interval for an immediate offline plan.
+After any failed delivery disconnect and discard pending work. Clock regression
+requires a new connection. This schedule is not a broker delivery guarantee.
+It does not implement the broker, TLS, transport retries or retained cleanup.

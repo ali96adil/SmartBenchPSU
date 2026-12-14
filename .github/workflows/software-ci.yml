@@ -58,6 +58,8 @@ jobs:
         run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/device_runtime/include firmware/components/device_runtime/provisioning_policy.cpp tests/cpp/test_provisioning_policy.cpp -o /tmp/smartbenchpsu-provisioning-test && /tmp/smartbenchpsu-provisioning-test
       - name: Build and run telemetry-only MQTT topic policy tests
         run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/device_runtime/include firmware/components/device_runtime/mqtt_policy.cpp tests/cpp/test_mqtt_policy.cpp -o /tmp/smartbenchpsu-mqtt-policy-test && /tmp/smartbenchpsu-mqtt-policy-test
+      - name: Validate firmware discovery JSON without a broker
+        run: python tests/check_discovery.py /tmp/smartbenchpsu-mqtt-policy-test
       - name: Build and run OTA policy state-machine tests
         run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/device_runtime/include firmware/components/device_runtime/ota_policy.cpp tests/cpp/test_ota_policy.cpp -o /tmp/smartbenchpsu-ota-policy-test && /tmp/smartbenchpsu-ota-policy-test
       - name: Build and run host device runtime transition tests
