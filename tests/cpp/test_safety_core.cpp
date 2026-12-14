@@ -157,6 +157,43 @@ void bad_configuration_and_self_test_fail_closed() {
 }  // namespace
 
 int main() {
+  SafetyCore gap(test_limits());
+  prepare(gap);
+  assert(gap.enable(1000));
+  assert(gap.observe({1, 1, 25, 3000, 2}, 3000));
+  assert(!gap.observe({1, 1, 25, 5001, 3}, 5001));
+  assert(gap.fault() == SafetyFault::StaleTelemetry);
+  assert(!gap.output_requested());
+  assert(!gap.clear_fault(true, 5001));
+
+  SafetyCore recovery(test_limits());
+  prepare(recovery);
+  recovery.communication(false);
+  assert(recovery.observe({1, 1, 25, 1010, 2}, 1010));
+  recovery.communication(true);
+  assert(!recovery.clear_fault(true, 1020));
+  assert(recovery.observe({1, 1, 25, 1030, 3}, 1030));
+  assert(recovery.clear_fault(true, 1030));
+  assert(!recovery.observe({1, 1, 25, 1029, 4}, 1031));
+  assert(recovery.fault() == SafetyFault::InvalidMeasurement);
+
+  SafetyCore delayed(test_limits());
+  prepare(delayed);
+  delayed.interlock(false, 1001);
+  delayed.interlock(true, 1100);
+  assert(!delayed.observe({1, 1, 25, 1099, 2}, 1110));
+  assert(!delayed.clear_fault(true, 1110));
+  assert(delayed.observe({1, 1, 25, 1111, 3}, 1111));
+  delayed.interlock(true, 1112);
+  assert(delayed.clear_fault(true, 1112));
+  assert(delayed.enable(1112));
+  delayed.startup(true, true, true);
+  assert(!delayed.output_requested());
+  assert(delayed.state() == SafetyState::FaultLatched);
+  delayed.watchdog_reset();
+  prepare(delayed, 1);
+  assert(delayed.enable(1));
+
   boot_requires_explicit_enable_and_fresh_reading();
   restart_is_safe_and_drops_setpoints();
   limits_reject_without_mutating_existing_request();

@@ -20,9 +20,13 @@ SafetyCore::SafetyCore(SafetyLimits limits) : limits_(limits) {
 
 void SafetyCore::startup(bool self_test_passed, bool interlock_closed,
                          bool communication_healthy) {
+  // Only a reset opens another startup epoch.
+  if (state_ != SafetyState::BootSafe) {
+    trip(SafetyFault::SelfTestFailed);
+    return;
+  }
+  has_measurement_ = false;
   output_requested_ = false;
-  fault_ = SafetyFault::None;
-  state_ = SafetyState::BootSafe;
   self_test_passed_ = self_test_passed;
   interlock_closed_ = interlock_closed;
   communication_healthy_ = communication_healthy;
@@ -45,6 +49,7 @@ void SafetyCore::watchdog_reset() {
   fault_ = SafetyFault::None;
   setpoints_ = {};
   has_measurement_ = false;
+  recovery_ms_ = 0;
   has_sequence_ = false;
   last_sequence_ = 0;
   interlock_closed_ = false;
@@ -72,6 +77,12 @@ bool SafetyCore::observe(const Measurement& measurement, std::uint64_t now_ms) {
     trip(SafetyFault::InvalidConfiguration);
     return false;
   }
+  // Check the previous deadline before replacing the sample. A late
+  // arrival between supervisor ticks cannot conceal an expired stream.
+  if (output_requested_ && !measurement_fresh(now_ms)) {
+    trip(SafetyFault::StaleTelemetry);
+    return false;
+  }
   if (!std::isfinite(measurement.voltage_v) ||
       !std::isfinite(measurement.current_a) ||
       !std::isfinite(measurement.temperature_c) || measurement.voltage_v < 0.0F ||
@@ -82,6 +93,11 @@ bool SafetyCore::observe(const Measurement& measurement, std::uint64_t now_ms) {
   }
   if (now_ms - measurement.captured_at_ms > limits_.max_measurement_age_ms) {
     trip(SafetyFault::StaleTelemetry);
+    return false;
+  }
+  if (measurement.captured_at_ms < recovery_ms_ ||
+      (has_sequence_ && measurement.captured_at_ms < measurement_.captured_at_ms)) {
+    trip(SafetyFault::InvalidMeasurement);
     return false;
   }
   if (measurement.voltage_v > limits_.max_voltage_v) {
@@ -132,14 +148,26 @@ void SafetyCore::disable() {
   }
 }
 
-void SafetyCore::interlock(bool closed) {
+void SafetyCore::interlock(bool closed, std::uint64_t now_ms) {
+  if (closed && !interlock_closed_) {
+    has_measurement_ = false;
+    if (now_ms > recovery_ms_) {
+      recovery_ms_ = now_ms;
+    }
+  }
   interlock_closed_ = closed;
   if (!closed) {
     trip(SafetyFault::InterlockOpen);
   }
 }
 
-void SafetyCore::communication(bool healthy) {
+void SafetyCore::communication(bool healthy, std::uint64_t now_ms) {
+  if (healthy && !communication_healthy_) {
+    has_measurement_ = false;
+    if (now_ms > recovery_ms_) {
+      recovery_ms_ = now_ms;
+    }
+  }
   communication_healthy_ = healthy;
   if (!healthy) {
     trip(SafetyFault::CommunicationLost);

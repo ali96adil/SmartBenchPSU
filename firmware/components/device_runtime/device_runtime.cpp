@@ -60,14 +60,14 @@ void DeviceRuntime::request_disable() {
 
 void DeviceRuntime::interlock(bool closed, std::uint64_t now_ms) {
   if (booted_) {
-    safety_.interlock(closed);
+    safety_.interlock(closed, now_ms);
     record_fault_transition(now_ms);
   }
 }
 
 void DeviceRuntime::communication(bool healthy, std::uint64_t now_ms) {
   if (booted_) {
-    safety_.communication(healthy);
+    safety_.communication(healthy, now_ms);
     record_fault_transition(now_ms);
   }
 }

@@ -1,15 +1,22 @@
 # SmartBenchPSU autonomous development backlog
 
-Updated: 2026-12-08 (Asia/Baghdad)
+Updated: 2026-12-14 (Asia/Baghdad)
 
 This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restart sources for the autonomous campaign. Keep issue state and evidence current; a code build is not hardware qualification.
 
-## Live state
+## 2026-12-14 — P0 telemetry continuity
+
+- Started clean at 05c5f7e on the campaign branch, Draft #1. Software 48313436200, browser 48313436122 and firmware 48313436272 passed there.
+- DONE locally in SafetyCore, DeviceRuntime and test_safety_core.cpp. Reproduced a late sample hiding an expired stream before poll. Check the old deadline first, reject regressing captures, invalidate samples on link/interlock recovery and require a reset for repeated startup. Recovery timestamps use the monotonic sample clock. Callers omitting time cannot exclude delayed pre-recovery frames by time.
+- Linux host 69 Python tests, strict C++ suites, sanitizer jobs (leak detection disabled locally), action pins and ESP-IDF 5.5.6 ESP32-S3 build/config passed. No hardware or Mac test. Verify new HEAD and CI on PR #1. Roll back by reverting the batch, never flash.
+- Next P1: bounded session lifetime and replay checks before dispatch. SEC-01 and HW-01..08 still gate live transports and hardware.
+
+## Earlier baseline
 
 - Repository: `ali96adil/SmartBenchPSU`
 - Branch: `codex/smartbenchpsu-autonomous-campaign`
 - Draft PR: #1, open and unmerged
-- Latest live HEAD: `5cbf12a0c35c8e4552b5c8ecd6bd156c83556d4b`, docs-only after code head `fb87c4f79da161ef43c82094df390d200666cc95`; Software CI #48158164481, Browser E2E #48158164539, and Firmware CI #48158164489 all passed. PR #1 remains open, Draft, mergeable and unmerged, based on `main`. Firmware CI built for ESP32-S3 and passed generated target/watchdog/FreeRTOS checks before packaging. Draft PR #1 remains open, mergeable, Draft and unmerged. On resume, verify the live branch ref before acting.
+- Historical HEAD: `5cbf12a0c35c8e4552b5c8ecd6bd156c83556d4b`, docs-only after code head `fb87c4f79da161ef43c82094df390d200666cc95`; Software CI #48158164481, Browser E2E #48158164539, and Firmware CI #48158164489 all passed. PR #1 remains open, Draft, mergeable and unmerged, based on `main`. Firmware CI built for ESP32-S3 and passed generated target/watchdog/FreeRTOS checks before packaging. Draft PR #1 remains open, mergeable, Draft and unmerged. On resume, verify the live branch ref before acting.
 - Base: `main` at `463029f0f547efe6287c51946de8b4212de8d960`
 - Firmware: ESP-IDF v5.5.6, ESP32-S3 target
 - Current code calls `DeviceRuntime::poll` once per FreeRTOS tick (100 Hz in the generated configuration) with monotonic time. Local ESP-IDF v5.5.6 ESP32-S3 build, strict C++ runtime transitions, 69 Python tests, workflow pin checker, target/watchdog config checker, `git diff --check`, and exact-head CI pass. A fresh clean local rebuild on 2026-12-08 produced a 0x347b0-byte app (SHA256 `097a60cf4b29db2d78c69002ecb07811c7918a9fd39374f2242702fa8fe1a459`); host was Linux x86_64, not macOS. This is safe-start scheduler integration only, not a hard real-time or physical cutoff guarantee.

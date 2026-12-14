@@ -1,6 +1,13 @@
 # SmartBenchPSU autonomous handoff
 
-Updated: 2026-12-08 (Asia/Baghdad)
+Updated: 2026-12-14 (Asia/Baghdad)
+
+## 2026-12-14 — P0 telemetry continuity
+
+- Started clean at 05c5f7e on the campaign branch, Draft #1. Software 48313436200, browser 48313436122 and firmware 48313436272 passed there.
+- DONE locally in SafetyCore, DeviceRuntime and test_safety_core.cpp. Reproduced a late sample hiding an expired stream before poll. Check the old deadline first, reject regressing captures, invalidate samples on link/interlock recovery and require a reset for repeated startup. Recovery timestamps use the monotonic sample clock. Callers omitting time cannot exclude delayed pre-recovery frames by time.
+- Linux host 69 Python tests, strict C++ suites, sanitizer jobs (leak detection disabled locally), action pins and ESP-IDF 5.5.6 ESP32-S3 build/config passed. No hardware or Mac test. Verify new HEAD and CI on PR #1. Roll back by reverting the batch, never flash.
+- Next P1: bounded session lifetime and replay checks before dispatch. SEC-01 and HW-01..08 still gate live transports and hardware.
 
 ## 2026-12-09 — live status, SWD/DPS source comparison, and CI
 

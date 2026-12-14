@@ -61,8 +61,8 @@ class SafetyCore final {
   void poll(std::uint64_t now_ms);
   bool enable(std::uint64_t now_ms);
   void disable();
-  void interlock(bool closed);
-  void communication(bool healthy);
+  void interlock(bool closed, std::uint64_t now_ms = 0);
+  void communication(bool healthy, std::uint64_t now_ms = 0);
   bool clear_fault(bool explicit_acknowledgement, std::uint64_t now_ms);
 
   SafetyState state() const { return state_; }
@@ -81,6 +81,7 @@ class SafetyCore final {
   SafetyState state_{SafetyState::BootSafe};
   SafetyFault fault_{SafetyFault::None};
   Setpoints setpoints_{};
+  std::uint64_t recovery_ms_{0};
   Measurement measurement_{};
   bool has_measurement_{false};
   bool has_sequence_{false};
