@@ -2,6 +2,12 @@
 
 Updated: 2026-12-15 (Asia/Baghdad)
 
+## 2026-12-15 — bilingual boot diagnostics
+
+- The home dashboard shows the running partition state and device settings load result. Unknown input clears the corresponding row. No credentials, telemetry or installation commands are exposed.
+- Firmware, software and browser checks passed on 70019e9. Both iOS builds passed on 2d9aa6e. The iOS job on 70019e9 was cancelled before steps ran and a retry was requested.
+- Check CI on this revision. Physical trials and the managed storage and event bindings remain outstanding. Revert this change to remove the two optional fields.
+
 ## 2026-12-15 — station trials and recovery audit
 
 - Corrected the iOS callback captures after Xcode rejected 6356fc2. Signed metadata is copied before reader callbacks. A communication fault now requires every input to be newer than the failure before recovery.

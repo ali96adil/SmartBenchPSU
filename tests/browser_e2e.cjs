@@ -95,10 +95,12 @@ async function main() {
     assert.equal(await diagnostics.locator("#v").textContent(), "—");
     assert.equal(await diagnostics.locator("#readback").textContent(), "Unknown");
     for (const [network, label] of [["station","Home Wi-Fi"],["private_ap","Private Wi-Fi"]]) {
-      reply = {...fixture, network, station_restarts:2, fallback_remaining_s:599, uptime_s:3661, free_heap_bytes:131072, min_heap_bytes:65536};
+      reply = {...fixture, network, boot_image:"pending", settings:"rejected", station_restarts:2, fallback_remaining_s:599, uptime_s:3661, free_heap_bytes:131072, min_heap_bytes:65536};
       await diagnostics.locator("#link").getByText(label).waitFor({timeout:5000});
       assert.equal(await diagnostics.locator("#fallbackRow").isVisible(), network === "private_ap");
       assert.equal(await diagnostics.locator("#fallback").textContent(), network === "private_ap" ? "09:59" : "—");
+      assert.equal(await diagnostics.locator("#image").textContent(), "Pending verification");
+      assert.equal(await diagnostics.locator("#settings").textContent(), "Rejected, using defaults");
       assert.equal(await diagnostics.locator("#restarts").textContent(), "2");
       assert.equal(await diagnostics.locator("#uptime").textContent(), "01:01:01");
       assert.equal(await diagnostics.locator("#heap").textContent(), "128.0 KiB");
@@ -106,10 +108,10 @@ async function main() {
       assert.equal(await diagnostics.locator("#readback").textContent(), "Unknown");
       assert.equal(await diagnostics.locator("#v").textContent(), "—");
     }
-    reply = {...fixture, network:"station", uptime_s:-2, free_heap_bytes:1, min_heap_bytes:8};
+    reply = {...fixture, network:"station", boot_image:"__proto__", settings:"on", uptime_s:-2, free_heap_bytes:1, min_heap_bytes:8};
     await diagnostics.locator("#link").getByText("Home Wi-Fi").waitFor({timeout:5000});
     assert.equal(await diagnostics.locator("#restartRow").isVisible(), false);
-    for (const id of ["restarts","fallback","uptime","heap","minimum"])
+    for (const id of ["image","settings","restarts","fallback","uptime","heap","minimum"])
       assert.equal(await diagnostics.locator("#"+id).textContent(), "—");
     reply = {...fixture, physical_output:false};
     await diagnostics.getByText("Data unavailable").waitFor({timeout:5000});

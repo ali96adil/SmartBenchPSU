@@ -49,6 +49,9 @@ int main() {
   auto timed = m;
   timed.fallback_seconds = 600;
   timed.station_restarts = UINT32_MAX;
+  timed.boot = {update::Image::Pending, home::Settings::StorageError};
+  const auto report = home::status(true, timed, buffer, sizeof(buffer));
+  assert(report.find(R"("boot_image":"pending","settings":"storage_error")") != std::string_view::npos);
   assert(home::status(true, timed, buffer, sizeof(buffer)).find(R"("station_restarts":4294967295)") != std::string_view::npos);
   assert(home::status(true, timed, buffer, sizeof(buffer)).find(R"("fallback_remaining_s":600)") != std::string_view::npos);
   assert(home::status(false, timed, buffer, sizeof(buffer)).empty());

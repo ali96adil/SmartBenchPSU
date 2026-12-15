@@ -138,3 +138,12 @@ The transport must recheck the session before sending a delayed response.
 Each nonempty reply ends with LF. Missing, stale, future or invalid readings
 give UNAVAILABLE for every query except identity. No serial or TCP listener
 is installed. These checks use injected measurements and a host session.
+
+### Development device diagnostics
+
+Home diagnostics add two optional fields to the locked snapshot. The boot_image
+values factory, valid, pending and unknown describe the running partition at
+startup. The settings values default, loaded, rejected, storage_error and
+unknown refer to the device configuration read at boot. Neither field confirms
+physical safety or enables installation. The dashboard hides absent and
+unrecognized values. Simulator data cannot supply these indicators.

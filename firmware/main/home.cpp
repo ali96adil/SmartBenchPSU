@@ -16,6 +16,7 @@
 
 namespace smartbenchpsu::home {
 namespace {
+BootInfo boot_info{};  // Set once before the server task starts.
 constexpr char tag[] = "home";
 // Emit only fixed event names. Never forward driver text or profile fields.
 void report(const char* event_name) {
@@ -90,14 +91,14 @@ esp_err_t serve(httpd_req_t* req) {
   }
   const auto target = route(req->method == HTTP_GET ? "GET" : "", req->uri, req->content_len);
   diagnostics::Asset file{};
-  char buffer[384]{};
+  char buffer[512]{};
   switch (target) {
     case Route::Page: file = diagnostics::lookup("/diagnostics"); break;
     case Route::Script: file = diagnostics::lookup("/diagnostics.js"); break;
     case Route::Style: file = diagnostics::lookup("/diagnostics.css"); break;
     case Route::Status: {
       const Metrics metrics{static_cast<std::uint64_t>(now / 1000000),
-                            esp_get_free_heap_size(), esp_get_minimum_free_heap_size(), remaining, station_restarts.load()};
+                            esp_get_free_heap_size(), esp_get_minimum_free_heap_size(), remaining, station_restarts.load(), boot_info};
       file = {"application/json", status(private_ap, metrics, buffer, sizeof(buffer))};
       break;
     }
@@ -333,8 +334,9 @@ void supervise(runtime::Snapshot snapshot) {
   if (!safe_snapshot(snapshot)) permitted.store(false);
 }
 
-void start(runtime::Snapshot snapshot) {
+void start(runtime::Snapshot snapshot, BootInfo boot) {
   if (!safe_snapshot(snapshot)) return;
+  boot_info = boot;
   permitted.store(true);
   if (xTaskCreate([](void*) { run(); vTaskDelete(nullptr); }, "home_view", 6144,
                   nullptr, 2, nullptr) != pdPASS) {

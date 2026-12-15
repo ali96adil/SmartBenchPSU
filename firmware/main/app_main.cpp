@@ -43,8 +43,9 @@ const char* ConfigStatusName(smartbenchpsu::config::LoadStatus status) {
 
 extern "C" void app_main() {
   const smartbenchpsu::update::EspBootPort boot_port;
+  const auto image = boot_port.running();
   ESP_LOGI(kTag, "OTA running image state=%s (inspection only)",
-           smartbenchpsu::update::image_name(boot_port.running()));
+           smartbenchpsu::update::image_name(image));
   // Persisted limits are only inputs to policy validation. There is no board
   // profile, self-test, interlock, telemetry or physical control path here.
   smartbenchpsu::config::NvsConfigStore config_store;
@@ -112,7 +113,16 @@ extern "C" void app_main() {
   ESP_LOGI(kTag, "SB1 %llu boot_locked",
            static_cast<unsigned long long>(esp_timer_get_time() / 1000));
   if (nvs_init_error == ESP_OK) {
-    smartbenchpsu::home::start(snapshot);
+    using smartbenchpsu::config::LoadStatus;
+    using smartbenchpsu::home::Settings;
+    Settings settings = Settings::Rejected;
+    switch (config_result.status) {
+      case LoadStatus::Valid: settings = Settings::Loaded; break;
+      case LoadStatus::Unconfigured: settings = Settings::Default; break;
+      case LoadStatus::StorageError: settings = Settings::StorageError; break;
+      default: break;
+    }
+    smartbenchpsu::home::start(snapshot, {image, settings});
   } else {
     ESP_LOGI(kTag, "SB1 %llu storage_failed",
              static_cast<unsigned long long>(esp_timer_get_time() / 1000));

@@ -76,3 +76,15 @@ are 00 idle, 01 testing, 02 verified and saved, 03 failed. The phone
 waits for 02 after the initial queue receipt. End the window on disconnect,
 revocation or expiry. The fixture transfers an Arabic network name encoded
 by Swift to the real C++ callback under a mock transport.
+
+### Station trial adapter
+
+The optional NimBLE build includes StationTrial. Use only with an idle,
+exclusive STA, automatic reconnect disabled and prior events drained.
+Pass the original trial generation and IP event to got_ip on the owner task.
+Never label queued events with the latest generation. The adapter rechecks
+the interface, IP, AP name and authentication mode before asking VerifiedStore
+to replace the profile atomically. It restores the idle RAM configuration on
+failure and blocks reuse on restore failure. The default image supplies no
+encrypted store or event dispatcher. The home diagnostics profile is separate.
+Run bash firmware/scripts/test_station_trial.sh for injected driver scenarios.

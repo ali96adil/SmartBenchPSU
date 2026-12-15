@@ -1,5 +1,6 @@
 "use strict";
 const labels = {
+  imageLabel:["نسخة الإقلاع","Boot image"], settingsLabel:["إعدادات الجهاز","Device settings"],
   restartLabel:["مرات إعادة تشغيل اتصال الجهاز بالراوتر","Station mode restarts"],
   fallbackLabel:["الوقت المتبقي للشبكة المؤقتة","Temporary Wi-Fi remaining"],
   uptimeLabel:["مدة التشغيل","Uptime"], heapLabel:["الذاكرة المتاحة","Free heap"],
@@ -12,6 +13,11 @@ const labels = {
   readback:["غير معروف","Unknown"],lang:["English","العربية"]
 };
 const states = {
+  factory:["قسم المصنع","Factory partition"], valid:["مؤكدة","Confirmed"],
+  pending:["بانتظار التحقق","Pending verification"], unknown:["غير معروفة","Unknown"],
+  default:["افتراضية","Defaults"], loaded:["تم تحميلها","Loaded"],
+  rejected:["مرفوضة، استُخدمت القيم الافتراضية","Rejected, using defaults"],
+  storage_error:["تعذرت القراءة","Storage read failed"],
   station:["شبكة المنزل","Home Wi-Fi"], private_ap:["شبكة الجهاز الخاصة","Private Wi-Fi"],
   offline:["غير متصل","Offline"], unavailable:["البيانات غير متاحة","Data unavailable"],
   simulated:["محاكاة فقط","Simulation only"], locked:["التحكم مقفل","Control locked"],
@@ -30,6 +36,10 @@ function render() {
   for (const id of ["origin","link","state"]) {
     byId(id).textContent = states[view[id] || "missing"][language];
   }
+  for (const id of ["image","settings"]) {
+    byId(id+"Row").hidden = !view[id];
+    byId(id).textContent = states[view[id] || "missing"][language];
+  }
   byId("fallbackRow").hidden = !view.fallback;
   byId("restartRow").hidden = view.restarts === undefined;
   for (const id of ["restarts","fallback","v","a","w","uptime","heap","minimum"]) byId(id).textContent = view[id] ?? "—";
@@ -42,6 +52,8 @@ function decode(data) {
     const result = {badge:"locked", origin:"firmware", link:data.network, state:"locked"};
     const bytes = n => Number.isSafeInteger(n) && n>=0 && n<=0xffffffff;
     if (data.network !== "offline") {
+      if (["factory","valid","pending","unknown"].includes(data.boot_image)) result.image = data.boot_image;
+      if (["default","loaded","rejected","storage_error","unknown"].includes(data.settings)) result.settings = data.settings;
       if (bytes(data.station_restarts)) result.restarts = String(data.station_restarts);
       const left = data.fallback_remaining_s;
       const pad = n => String(n).padStart(2,"0");
