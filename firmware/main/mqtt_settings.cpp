@@ -1,4 +1,5 @@
 #include "direct_mqtt.hpp"
+#include "mqtt_settings.hpp"
 #include "mqtt_profile.hpp"
 #include "cJSON.h"
 #include "mbedtls/x509_crt.h"

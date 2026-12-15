@@ -4,6 +4,7 @@
 #endif
 #ifdef CONFIG_SB_DIRECT_MQTT
 #include "direct_mqtt.hpp"
+#include "mqtt_settings.hpp"
 #endif
 
 #include <atomic>
@@ -143,9 +144,11 @@ httpd_handle_t listener(bool& cleanup_failed) {
   httpd_handle_t server = nullptr;
   httpd_config_t options = HTTPD_DEFAULT_CONFIG();
   options.lru_purge_enable = true;
-  options.stack_size = 8192;
   options.max_open_sockets = 3;
+#ifdef ESP_PLATFORM
+  options.stack_size = 8192;
   options.max_uri_handlers = 12;
+#endif
   options.recv_wait_timeout = 3;
   options.send_wait_timeout = 3;
   if (httpd_start(&server, &options) != ESP_OK) return nullptr;
