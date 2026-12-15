@@ -1,4 +1,5 @@
 #include "direct_mqtt.hpp"
+#include "mqtt_profile.hpp"
 #include "mqtt_client.h"
 #include "esp_netif_sntp.h"
 #include "nvs.h"
@@ -14,16 +15,12 @@
 
 namespace smartbenchpsu::home::direct {
 namespace {
-struct ProfileData {
-  unsigned char version, high, low;
-  char host[128], clock[128], id[33], user[65], password[129], ca[3073];
-};
-static_assert(sizeof(ProfileData)==3559);
 ProfileData profile{};
 esp_mqtt_client_handle_t client{};
 std::atomic<bool> connected{}, failed{};
 std::atomic<int> ack{};
 bool loaded{}, clock_started{}, announced{};
+std::atomic<bool> reload_requested{};
 std::atomic<const char*> state_name{"offline"};
 int pending{};
 unsigned index{};
@@ -148,9 +145,17 @@ int publish(Metrics m) {
 }  // namespace
 
 const char* phase() { return state_name.load(); }
+void request_reload() { reload_requested.store(true); }
 
 void tick(bool station, Metrics m) {
   const auto now=m.uptime_s;
+  if (reload_requested.exchange(false)) {
+    stop();
+    if (client) { reload_requested.store(true); state_name.store("retry"); return; }
+    if (clock_started) esp_netif_sntp_deinit();
+    clock_started=false; loaded=false; retry=0;
+    std::memset(&profile,0,sizeof(profile));
+  }
   if (!station) {
     state_name.store("offline");
     stop();

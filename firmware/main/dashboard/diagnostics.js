@@ -1,5 +1,12 @@
 "use strict";
 const labels = {
+  mqttTitle:["إعدادات MQTT","MQTT settings"],
+  mqttHint:["كلمة السر مخفية. الاتصال بهذه الصفحة عبر HTTP داخل الشبكة.","Password is hidden. This page uses HTTP on the local network."],
+  brokerLabel:["عنوان السيرفر","Broker address"],portLabel:["المنفذ","Port"],
+  clockLabel:["سيرفر الساعة","Time server"],idLabel:["معرّف الجهاز","Device ID"],
+  userLabel:["اسم حساب MQTT","MQTT username"],passLabel:["كلمة السر","Password"],
+  caLabel:["شهادة CA (ملف PEM عند الحاجة)","CA certificate (PEM if needed)"],
+  saveMqtt:["حفظ وربط","Save and connect"],
   imageLabel:["نسخة الإقلاع","Boot image"], settingsLabel:["إعدادات الجهاز","Device settings"],
   restartLabel:["مرات إعادة تشغيل اتصال الجهاز بالراوتر","Station mode restarts"],
   fallbackLabel:["الوقت المتبقي للشبكة المؤقتة","Temporary Wi-Fi remaining"],
@@ -108,3 +115,36 @@ async function refresh() {
 byId("lang").onclick = () => { language = 1-language; render(); };
 render();
 refresh();
+
+const mqttForm=byId("mqttForm");
+fetch("/api/v1/mqtt-settings",{cache:"no-store",redirect:"error"})
+  .then(r=>r.ok ? r.json() : null)
+  .then(data=>{
+    if (!data || typeof data.configured!=="boolean") return;
+    if (data.configured) for (const key of ["host","port","clock","id","user"])
+      if (data[key] !== undefined) mqttForm.elements[key].value=data[key];
+    byId("mqttSettings").hidden=false;
+  })
+  .catch(()=>{});
+mqttForm.onsubmit=async event=>{
+  event.preventDefault();
+  const result=byId("saveResult"), button=byId("saveMqtt");
+  const f=new FormData(mqttForm);
+  button.disabled=true;
+  result.textContent=language ? "Saving…" : "جارٍ الحفظ…";
+  try {
+    const file=f.get("ca");
+    if (file.size>3072) throw new Error("size");
+    const payload={host:f.get("host"),port:Number(f.get("port")),clock:f.get("clock"),
+      id:f.get("id"),user:f.get("user"),password:f.get("password"),
+      ca:file.size ? await file.text() : ""};
+    const r=await fetch("/api/v1/mqtt-settings",{method:"POST",redirect:"error",
+      headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    if (!r.ok || !(await r.json()).saved) throw new Error("save");
+    mqttForm.elements.password.value="";
+    mqttForm.elements.ca.value="";
+    result.textContent=language ? "Saved. Connecting…" : "انحفظت الإعدادات، جارٍ الربط…";
+  } catch {
+    result.textContent=language ? "Could not save. Check fields and CA certificate." : "ما انحفظت. راجع الحقول وشهادة CA.";
+  } finally { button.disabled=false; }
+};

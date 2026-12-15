@@ -34,6 +34,21 @@
 <div><dt id="heapLabel">الذاكرة المتاحة</dt><dd dir="ltr" id="heap">—</dd></div>
 <div><dt id="minimumLabel">أدنى ذاكرة متاحة</dt><dd dir="ltr" id="minimum">—</dd></div>
 </dl>
+<details id="mqttSettings" hidden>
+<summary id="mqttTitle">إعدادات MQTT</summary>
+<p id="mqttHint">كلمة السر مخفية. الاتصال بهذه الصفحة عبر HTTP داخل الشبكة.</p>
+<form id="mqttForm" autocomplete="off">
+<label><span id="brokerLabel">عنوان السيرفر</span><input name="host" dir="ltr" required maxlength="127" value="192.168.3.217"></label>
+<label><span id="portLabel">المنفذ</span><input name="port" type="number" min="1" max="65535" required value="8883"></label>
+<label><span id="clockLabel">سيرفر الساعة</span><input name="clock" dir="ltr" required maxlength="127" value="pool.ntp.org"></label>
+<label><span id="idLabel">معرّف الجهاز</span><input name="id" dir="ltr" required pattern="[a-z0-9_]{1,32}" maxlength="32" value="bench"></label>
+<label><span id="userLabel">اسم حساب MQTT</span><input name="user" dir="ltr" required maxlength="64" autocomplete="username"></label>
+<label><span id="passLabel">كلمة السر</span><input name="password" dir="ltr" type="password" required maxlength="128" autocomplete="new-password"></label>
+<label><span id="caLabel">شهادة CA (ملف PEM عند الحاجة)</span><input name="ca" type="file" accept=".pem,.crt,.cer"></label>
+<button id="saveMqtt" type="submit">حفظ وربط</button>
+<p id="saveResult" role="status"></p>
+</form>
+</details>
 <footer dir="ltr">ESP32-S3 &nbsp; / &nbsp; SmartBenchPSU &nbsp; · &nbsp; DEV</footer>
 </main>
 </body>

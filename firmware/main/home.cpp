@@ -143,7 +143,9 @@ httpd_handle_t listener(bool& cleanup_failed) {
   httpd_handle_t server = nullptr;
   httpd_config_t options = HTTPD_DEFAULT_CONFIG();
   options.lru_purge_enable = true;
+  options.stack_size = 8192;
   options.max_open_sockets = 3;
+  options.max_uri_handlers = 12;
   options.recv_wait_timeout = 3;
   options.send_wait_timeout = 3;
   if (httpd_start(&server, &options) != ESP_OK) return nullptr;
@@ -158,6 +160,23 @@ httpd_handle_t listener(bool& cleanup_failed) {
       return nullptr;
     }
   }
+#ifdef CONFIG_SB_DIRECT_MQTT
+  for (auto method : {HTTP_GET, HTTP_POST}) {
+    httpd_uri_t endpoint{};
+    endpoint.uri = "/api/v1/mqtt-settings";
+    endpoint.method = method;
+    endpoint.handler = [](httpd_req_t* req) -> esp_err_t {
+      if (!serving.load() || !permitted.load() || !online()) return ESP_FAIL;
+      if (fallback_start >= 0 && (esp_timer_get_time() < fallback_start ||
+          esp_timer_get_time() - fallback_start >= kFallbackUs)) return ESP_FAIL;
+      return req->method == HTTP_GET ? direct::settings_get(req) : direct::settings_post(req);
+    };
+    if (httpd_register_uri_handler(server, &endpoint) != ESP_OK) {
+      cleanup_failed = httpd_stop(server) != ESP_OK;
+      return nullptr;
+    }
+  }
+#endif
   return server;
 }
 

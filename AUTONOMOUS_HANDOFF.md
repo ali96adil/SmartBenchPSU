@@ -521,3 +521,13 @@ Updated: 2026-12-15 (Asia/Baghdad)
 ## Rollback and next steps
 
 The change set is isolated on the campaign branch. Revert software work only with a normal follow-up commit; never force-update main. Continue with host-testable firmware architecture and review before physical work. Complete the BOM only after component identities and ratings have evidence. Defer physical connection, flash, output enable, enclosure dimensions, and final protection values until the exact parts can be inspected and the gates in `docs/SAFETY.md` and `docs/TEST_PLAN.md` are satisfied.
+
+## Local MQTT settings form
+
+Added a collapsed Arabic/English MQTT settings form to the diagnostics
+firmware. Passwords are write only; the device validates the profile and CA
+before committing to separate MQTT NVS and reloading the client. The LAN HTTP
+form has the limitations documented in docs/BRINGUP_STATUS.md. The initial CA
+may be seeded in private NVS or uploaded through the form. No output control
+is enabled. Rollback: restore the saved bootloader, partition table and app
+from the pre-flash backup; preserve Wi-Fi NVS.

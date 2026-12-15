@@ -10,5 +10,6 @@ if(CONFIG_BT_NIMBLE_ENABLED AND CONFIG_ESP_PROTOCOMM_SUPPORT_SECURITY_VERSION_2)
 endif()
 
 if(CONFIG_SB_DIRECT_MQTT)
-    target_sources(${COMPONENT_LIB} PRIVATE "direct_mqtt.cpp")
+    target_sources(${COMPONENT_LIB} PRIVATE "direct_mqtt.cpp" "mqtt_settings.cpp")
+    target_link_libraries(${COMPONENT_LIB} PRIVATE idf::json idf::mbedtls)
 endif()

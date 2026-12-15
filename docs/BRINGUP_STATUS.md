@@ -133,3 +133,19 @@ and the ESP-IDF NVS generator. The partition is unencrypted; protect physical
 access to the board. The client needs reachable NTP to verify TLS time.
 The MQTT build enables `CONFIG_MBEDTLS_HAVE_TIME_DATE`; compilation fails if
 date validation is disabled. The local build with this setting is 0xe7d20 bytes.
+
+## MQTT settings on the local diagnostics page
+
+The MQTT diagnostics variant exposes a collapsed settings form on the device's
+numeric LAN address. It accepts the broker, port, time server, device ID and
+dedicated MQTT credentials. The password is never returned by the API. Saving
+restarts the MQTT client without restarting Wi-Fi. A first setup needs a PEM
+CA file unless the separate NVS partition already contains the public
+`mqtt_ca` blob; subsequent saves reuse the stored CA when no file is selected.
+The existing Wi-Fi partition is not changed.
+
+The page uses HTTP on the LAN: credentials are unencrypted in transit and in
+NVS, and any LAN client that can reach the device can change these settings.
+Use a dedicated, limited MQTT account and a trusted network. The POST handler
+requires a same-origin JSON request to a numeric private address. Broker TLS
+certificate and date verification remain enabled. No output control is added.
