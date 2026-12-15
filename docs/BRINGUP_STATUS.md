@@ -105,3 +105,16 @@ Status reported station mode, zero station restarts, increasing uptime
 (202 to 212 seconds), and 2,353,287 bytes free heap. Control remained
 locked; physical output and independent protection status were unknown.
 MQTT was disabled in this image. No power or configuration commands were sent.
+
+## MQTT diagnostics candidate
+
+An 8 MB Wi-Fi plus direct MQTT build completed with ESP-IDF v5.5.6.
+The app is 0xe78f0 bytes, with 70% of its 0x300000 slot free. Add
+`SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.bench-diagnostics;sdkconfig.wifi-diagnostics;sdkconfig.mqtt-diagnostics`
+to a clean build with a separate SDKCONFIG. The candidate has not been flashed.
+
+Home Assistant already has an MQTT integration. The LAN TLS listener served
+an expired certificate during the read-only check; the client requires a valid
+certificate, trusted CA, broker identity and private credentials. No settings
+were changed. Renew the listener certificate before provisioning and verify
+the hostname resolves to the intended broker. No plaintext fallback is enabled.

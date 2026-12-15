@@ -2,6 +2,12 @@
 
 Updated: 2026-12-15 (Asia/Baghdad)
 
+## MQTT diagnostics candidate
+
+- Home Assistant already lists MQTT integration. A read-only TLS handshake check found the LAN listener certificate expired. No HA settings changed.
+- Built an 8 MB ESP32-S3 MQTT diagnostics candidate with ESP-IDF v5.5.6: app 0xe78f0, 70% free in its slot. Artifacts are local under the private MQTT build directory; no device write. Added reproducible defaults.
+- Before connection: renew the broker certificate, provision private credentials and trusted CA, and review the specific device write. No power control is enabled. Rollback: revert this configuration and documentation commit.
+
 ## Read-only LAN verification after user reset
 
 - Dashboard assets, status, preflight and two read-only SCPI queries returned HTTP 200. Station status reported zero restarts and increasing uptime (202 to 212 seconds). Control locked, physical output unknown, MQTT disabled. No configuration or power commands sent.
