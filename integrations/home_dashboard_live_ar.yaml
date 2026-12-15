@@ -1,0 +1,55 @@
+title: مختبر الطاقة
+views:
+  - title: الرئيسية
+    path: main
+    icon: mdi:lightning-bolt
+    cards:
+      - type: markdown
+        content: |
+          ## مختبر الطاقة
+          التحكم هنا للمحاكاة فقط. الخرج الكهربائي الفعلي مقفل وحالته غير معروفة.
+      - type: entities
+        title: التحكم بالمحاكاة
+        show_header_toggle: false
+        entities:
+          - entity: number.sbsim_bench_voltage
+            name: الجهد المحاكى
+            icon: mdi:flash
+          - entity: number.sbsim_bench_current
+            name: التيار المحاكى
+            icon: mdi:current-dc
+          - entity: switch.sbsim_bench_output
+            name: خرج المحاكاة
+            icon: mdi:toggle-switch
+      - type: markdown
+        title: حالة الاتصال
+        content: >
+          {% if has_value('sensor.sbdiag_bench_uptime_s') %}
+          🟢 الجهاز متصل عبر MQTT والوايفاي.
+          {% else %}
+          🔴 بيانات الجهاز غير متاحة. حالة الخرج الفعلي غير معروفة.
+          {% endif %}
+      - type: entities
+        title: تشخيص الجهاز
+        show_header_toggle: false
+        entities:
+          - entity: sensor.sbdiag_bench_uptime_s
+            name: مدة التشغيل
+          - entity: sensor.sbdiag_bench_station_restarts
+            name: مرات إعادة اتصال الوايفاي
+          - entity: sensor.sbdiag_bench_boot_image
+            name: نسخة الإقلاع
+          - entity: sensor.sbdiag_bench_settings
+            name: حالة الإعدادات
+          - entity: sensor.sbdiag_bench_free_heap_bytes
+            name: الذاكرة المتاحة
+          - entity: sensor.sbdiag_bench_min_heap_bytes
+            name: أدنى ذاكرة متاحة
+      - type: history-graph
+        title: الذاكرة خلال 6 ساعات
+        hours_to_show: 6
+        entities:
+          - entity: sensor.sbdiag_bench_free_heap_bytes
+            name: المتاحة
+          - entity: sensor.sbdiag_bench_min_heap_bytes
+            name: الأدنى
