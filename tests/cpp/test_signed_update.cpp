@@ -16,10 +16,12 @@ Bytes bytes(const Buffer& v) { return {v.data(), v.size()}; }
 struct Reader final : ImageReader {
   Buffer data;
   bool fail{};
+  Buffer* reused{};
   std::size_t length() const override { return data.size(); }
   bool read(std::size_t offset, std::uint8_t* buffer, std::size_t count) override {
     assert(count <= 512 && offset + count <= data.size());
     if (fail) return false;
+    if (reused) (*reused)[7] = 1;
     std::memcpy(buffer, data.data()+offset, count);
     return true;
   }
@@ -43,6 +45,10 @@ int main(int argc, char** argv) {
   VerifiedImage out{};
   auto check = [&] { return verify_image(t, bytes(h), bytes(sig), r, out); };
   assert(check() == Verification::DevelopmentOnly && !out.length);
+  r.reused = &h;
+  assert(check() == Verification::DevelopmentOnly && !out.length && h[7] == 1);
+  r.reused = nullptr;
+  h[7] = 0;
   Sink sink;
   Staging stage(sink);
   assert(!begin_signed(stage,t,bytes(h),bytes(sig),r,true,true,true,0,10));

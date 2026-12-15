@@ -76,7 +76,12 @@ Verification verify_image(const Trust& trust, Bytes h, Bytes sig, ImageReader& i
                           VerifiedImage& out) {
   out = {};
   const auto key = trust.public_key_der;
-  if (!h.data || h.size != 88 || std::memcmp(h.data, "SBPSU01", 7) || h.data[7] > 1 ||
+  std::uint8_t snapshot[88];
+  if (!h.data || h.size != sizeof(snapshot)) return Verification::BadMetadata;
+  // Reader callbacks may reuse the caller's metadata buffer.
+  std::memcpy(snapshot, h.data, sizeof(snapshot));
+  h = {snapshot, sizeof(snapshot)};
+  if (std::memcmp(h.data, "SBPSU01", 7) || h.data[7] > 1 ||
       std::memcmp(h.data + 8, "esp32s3", 8)) return Verification::BadMetadata;
   if (trust.board.empty() || trust.board.size() > 32 ||
       trust.board.find('\0') != std::string_view::npos) return Verification::WrongBoard;
