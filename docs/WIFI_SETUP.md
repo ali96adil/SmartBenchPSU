@@ -34,3 +34,35 @@ The test covers 99 split points for each transport, invalid and repeated
 chunks, stale callbacks, replay, failed trial and storage operations, time
 regression, expiry and lost authorization. The fake port does not establish
 physical rollback, encryption, BLE compatibility or persistent storage safety.
+
+## BLE adapter
+
+The separate ESP32-S3 NimBLE compile job builds ble_setup.cpp with ESP-IDF
+protocomm Security 2. It does not distribute a second firmware image.
+The development app does not advertise. Its unencrypted home store cannot
+authorize this service. The standard Wi-Fi provisioning manager would select
+flash storage during configuration, so this adapter uses a custom endpoint
+and leaves the existing trial policy in charge.
+
+One serialized owner supplies local authorization, independently verified
+output-off, device identity and encrypted storage status. Supply per-device
+SRP salt and verifier buffers whose lifetime extends through successful
+close. Never use the host test's dummy values. After authenticated session
+establishment, the owner passes trusted session status to tick, closes on
+disconnect and keeps retrying close if the transport fails to stop. The
+instance must remain alive while callbacks can run. Do not start another
+transport or client until teardown succeeds.
+
+The test service UUID is 4253ff50-82aa-46b4-8bbf-b5298434e112. Its
+prov-session and sb-wifi characteristics replace ff50 with ff51 and ff52.
+Use protocomm Security 2 on prov-session. The decrypted sb-wifi request
+contains ASCII SBW1, one byte each of SSID and password byte lengths,
+then exactly those bytes in order. The encrypted response contains 01
+for queued only. One request is accepted per window. This is a custom
+endpoint requiring client integration. It is not a claim of compatibility
+with a stock mobile app. The device still needs event wiring, key
+provisioning, encrypted storage, a qualified radio owner and phone testing.
+
+Host test: `bash firmware/scripts/test_ble_setup.sh`. It injects the decoded
+message after a simulated security provider. It exercises cancellation and
+expiry, but does not perform a BLE handshake or test radio behavior.

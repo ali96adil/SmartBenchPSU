@@ -4,6 +4,12 @@ Updated: 2026-12-15 (Asia/Baghdad)
 
 This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restart sources for the autonomous campaign. Keep issue state and evidence current; a code build is not hardware qualification.
 
+## 2026-12-15 — opt-in BLE setup adapter
+
+- Parent 21bfaaa. Added a separate NimBLE build and a Security 2 credential endpoint. No advertising in the development app. See WIFI_SETUP.md.
+- Fake transport to station trial tests passed. Verify the dedicated ESP32-S3 compile job on this commit. No real smartphone, radio or credential-store qualification. Revert this batch for rollback.
+- NEXT verify remaining integration and default-off behavior.
+
 ## 2026-12-15 — read-only monitor integration
 
 - Parent 9699cd8 passed five GitHub runs including both signature backends against the linked development app.

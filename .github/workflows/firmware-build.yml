@@ -61,3 +61,20 @@ jobs:
             ci-artifacts/smartbenchpsu-development-only/*.sha256
           if-no-files-found: error
           retention-days: 7
+
+  ble-compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: idf
+        run: echo "version=$(tr -d '[:space:]' < firmware/IDF_VERSION)" >> "$GITHUB_OUTPUT"
+      - name: Compile NimBLE variant without distributing an image
+        uses: espressif/esp-idf-ci-action@e6f5c74232b1ccd4c97ed641f1e48553853f1fd5
+        with:
+          esp_idf_version: ${{ steps.idf.outputs.version }}
+          target: esp32s3
+          path: firmware
+          command: idf.py -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.ble-test" build
+      - name: Confirm adapter object was built
+        run: test -n "$(find firmware/build -name 'ble_setup.cpp.obj' -print -quit)"
