@@ -1,0 +1,7 @@
+menu "SmartBenchPSU"
+config SB_DIRECT_MQTT
+    bool "Direct read-only home diagnostics over MQTT with TLS"
+    default n
+    help
+        Requires a station profile and sb_home/mqtt_v1. No command subscriptions.
+endmenu

@@ -1,0 +1,175 @@
+#include "direct_mqtt.hpp"
+#include "mqtt_client.h"
+#include "esp_netif_sntp.h"
+#include "nvs.h"
+#include <atomic>
+#include <cstring>
+#include <ctime>
+
+namespace smartbenchpsu::home::direct {
+namespace {
+struct ProfileData {
+  unsigned char version, high, low;
+  char host[128], clock[128], id[33], user[65], password[129], ca[3073];
+};
+static_assert(sizeof(ProfileData)==3559);
+ProfileData profile{};
+esp_mqtt_client_handle_t client{};
+std::atomic<bool> connected{}, failed{};
+std::atomic<int> ack{};
+bool loaded{}, clock_started{};
+int pending{};
+unsigned index{};
+std::uint64_t deadline{}, retry{}, next_sample{};
+char state[96]{}, availability[96]{}, client_id[64]{};
+
+template<std::size_t N>
+bool field(const char (&s)[N], const char* permitted=nullptr) {
+  const auto* end=static_cast<const char*>(std::memchr(s,0,N));
+  if (!end || end==s) return false;
+  for (auto p=s;p<end;++p)
+    if (permitted ? !std::strchr(permitted,*p) : (*p<32 || *p>126)) return false;
+  return true;
+}
+
+bool load() {
+  nvs_handle_t h{};
+  if (nvs_open("sb_home",NVS_READONLY,&h)!=ESP_OK) return false;
+  std::size_t size=sizeof(profile);
+  const auto result=nvs_get_blob(h,"mqtt_v1",&profile,&size);
+  nvs_close(h);
+  constexpr auto dns="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-";
+  return result==ESP_OK && size==sizeof(profile) && profile.version==1 &&
+         (profile.high || profile.low) && field(profile.host,dns) && field(profile.clock,dns) &&
+         field(profile.id,"abcdefghijklmnopqrstuvwxyz0123456789_") &&
+         field(profile.user) && field(profile.password) && !profile.ca[sizeof(profile.ca)-1] &&
+         !std::strncmp(profile.ca,"-----BEGIN CERTIFICATE-----",27) &&
+         std::strstr(profile.ca,"-----END CERTIFICATE-----");
+}
+
+void event(void*,esp_event_base_t,std::int32_t id,void* data) {
+  if (id==MQTT_EVENT_CONNECTED) connected.store(true);
+  else if (id==MQTT_EVENT_PUBLISHED && data)
+    ack.store(static_cast<esp_mqtt_event_handle_t>(data)->msg_id);
+  else if (id==MQTT_EVENT_DISCONNECTED || id==MQTT_EVENT_ERROR) failed.store(true);
+}
+
+bool start() {
+  std::snprintf(client_id,sizeof(client_id),"sbdiag_%s",profile.id);
+  std::snprintf(state,sizeof(state),"smartbenchpsu/diag/%s/state",profile.id);
+  std::snprintf(availability,sizeof(availability),"smartbenchpsu/diag/%s/availability",profile.id);
+  esp_mqtt_client_config_t c{};
+  c.broker.address.hostname=profile.host;
+  c.broker.address.port=profile.high*256+profile.low;
+  c.broker.address.transport=MQTT_TRANSPORT_OVER_SSL;
+  c.broker.verification.certificate=profile.ca;
+  c.credentials.client_id=client_id;
+  c.credentials.username=profile.user;
+  c.credentials.authentication.password=profile.password;
+  c.session.last_will.topic=availability;
+  c.session.last_will.msg="offline";
+  c.session.last_will.qos=1;
+  c.session.last_will.retain=1;
+  c.session.keepalive=15;
+  c.network.disable_auto_reconnect=true;
+  c.network.timeout_ms=4000;
+  client=esp_mqtt_client_init(&c);
+  return client && esp_mqtt_client_register_event(client,MQTT_EVENT_ANY,event,nullptr)==ESP_OK &&
+         esp_mqtt_client_start(client)==ESP_OK;
+}
+
+void stop() {
+  if (client) {
+    if (esp_mqtt_client_destroy(client)!=ESP_OK) { failed.store(true); return; }
+    client=nullptr;
+  }
+  connected.store(false);
+  failed.store(false);
+  ack.store(0);
+  index=0;
+  pending=0;
+  next_sample=0;
+}
+
+struct Sensor { const char* key; const char* name; const char* unit; };
+constexpr Sensor sensors[]={
+  {"uptime_s","Uptime","s"},{"free_heap_bytes","Free memory","B"},
+  {"min_heap_bytes","Minimum free memory","B"},{"station_restarts","WiFi restarts",""},
+  {"boot_image","Boot image",""},{"settings","Settings",""}
+};
+constexpr unsigned count=sizeof(sensors)/sizeof(sensors[0]);
+int publish(Metrics m) {
+  char topic[160]{}, buffer[768]{};
+  const char* destination=availability;
+  const char* payload="offline";
+  bool retain=true;
+  if (index && index<=count) {
+    const auto& sensor=sensors[index-1];
+    char uid[100]{};
+    std::snprintf(uid,sizeof(uid),"%s_%s",client_id,sensor.key);
+    std::snprintf(topic,sizeof(topic),"homeassistant/sensor/%s/config",uid);
+    char unit[64]{};
+    if (*sensor.unit) std::snprintf(unit,sizeof(unit),R"("unit_of_measurement":"%s",)",sensor.unit);
+    const int n=std::snprintf(buffer,sizeof(buffer),
+        R"({"name":"%s","unique_id":"%s","default_entity_id":"sensor.%s",)"
+        R"("state_topic":"%s","availability_topic":"%s","expire_after":30,)"
+        R"("value_template":"{{ value_json.%s }}",%s"device":{"identifiers":["%s"],"name":"SmartBenchPSU %s"}})",
+        sensor.name,uid,uid,state,availability,sensor.key,unit,client_id,profile.id);
+    if (n<=0 || static_cast<std::size_t>(n)>=sizeof(buffer)) return -1;
+    destination=topic;
+    payload=buffer;
+  } else if (index==count+1) {
+    if (status(false,m,buffer,sizeof(buffer)).empty()) return -1;
+    destination=state;
+    payload=buffer;
+    retain=false;
+  } else if (index==count+2) {
+    payload="online";
+    retain=false;
+  }
+  return esp_mqtt_client_enqueue(client,destination,payload,0,1,retain,true);
+}
+}  // namespace
+
+void tick(bool station, Metrics m) {
+  const auto now=m.uptime_s;
+  if (!station) {
+    stop();
+    if (clock_started) esp_netif_sntp_deinit();
+    clock_started=false;
+    retry=0;
+    return;
+  }
+  if (now<retry) return;
+  if (!loaded) {
+    loaded=load();
+    if (!loaded) { std::memset(&profile,0,sizeof(profile)); retry=now+60; return; }
+  }
+  if (!clock_started) {
+    esp_sntp_config_t cfg=ESP_NETIF_SNTP_DEFAULT_CONFIG(profile.clock);
+    if (esp_netif_sntp_init(&cfg)!=ESP_OK) { retry=now+30; return; }
+    clock_started=true;
+  }
+  if (failed.load() || (client && (!connected.load() || pending) && now>=deadline)) {
+    stop();
+    retry=now+10;
+    return;
+  }
+  if (!client) {
+    if (std::time(nullptr)<1704067200) return;
+    deadline=now+20;
+    if (!start()) { stop(); retry=now+10; }
+    return;
+  }
+  if (!connected.load()) return;
+  if (pending) {
+    if (ack.exchange(0)!=pending) return;
+    pending=0;
+    if (++index>count+2) { index=count+1; next_sample=now+3; }
+  }
+  if (now<next_sample) return;
+  pending=publish(m);
+  deadline=now+8;
+  if (pending<=0) { stop(); retry=now+10; }
+}
+}  // namespace smartbenchpsu::home::direct

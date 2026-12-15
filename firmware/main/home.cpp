@@ -1,4 +1,10 @@
 #include "home.hpp"
+#ifdef ESP_PLATFORM
+#include "sdkconfig.h"
+#endif
+#ifdef CONFIG_SB_DIRECT_MQTT
+#include "direct_mqtt.hpp"
+#endif
 
 #include <atomic>
 #include <cstring>
@@ -235,6 +241,12 @@ void run() {
   unsigned retry_delay = 0;
   unsigned listener_delay = 0;
   while (permitted.load()) {
+#ifdef CONFIG_SB_DIRECT_MQTT
+    const auto elapsed = static_cast<std::uint64_t>(esp_timer_get_time()/1000000);
+    direct::tick(!private_ap.load() && link.load()==Link::Station,
+                 {elapsed,esp_get_free_heap_size(),esp_get_minimum_free_heap_size(),
+                  0,station_restarts.load(),boot_info});
+#endif
     if (restoring) {
       if (retry_delay) {
         --retry_delay;
@@ -319,6 +331,9 @@ void run() {
     }
     vTaskDelay(pdMS_TO_TICKS(1000));
   }
+#ifdef CONFIG_SB_DIRECT_MQTT
+  direct::tick(false, {});
+#endif
   const bool revoked = !permitted.load();
   serving.store(false);
   permitted.store(false);
