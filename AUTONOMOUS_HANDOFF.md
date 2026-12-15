@@ -2,6 +2,27 @@
 
 Updated: 2026-12-15 (Asia/Baghdad)
 
+## Local MQTT certificate candidate
+
+- Built the 8 MB read-only MQTT variant with a separate `mqttnvs` partition.
+  The Wi-Fi NVS remains at its existing offset. Two reads of the new region
+  matched and contained only erased bytes; backups remain outside Git.
+- Prepared a local CA and signed a CSR generated on Home Assistant. The server
+  key stays on Home Assistant and the CA key stays private on the Mac. The
+  public server certificate is staged in `/ssl`; the broker still uses its old
+  configuration until the user saves the reviewed settings.
+- A dedicated MQTT login and private board profile require local credential
+  entry. The browser was handed to the user for that step. No firmware or NVS
+  has been written in this batch. Existing TLS clients will need the new CA if
+  the broker certificate is switched.
+- The candidate uses an IP address for the broker and can use a numeric NTP
+  server. After credential entry, verify broker TLS and discovery, then flash
+  only the listed bootloader, partition table, app and separate MQTT NVS.
+  Rollback uses the private original backups and the previous broker filenames.
+- Found that ESP-IDF defaults to ignoring certificate dates. Enabled date checks
+  and added a compile guard. Clean ESP-IDF v5.5.6 build PASS: app 0xe7d20,
+  70% free in its slot. No board write was performed.
+
 ## MQTT diagnostics candidate
 
 - Home Assistant already lists MQTT integration. A read-only TLS handshake check found the LAN listener certificate expired. No HA settings changed.

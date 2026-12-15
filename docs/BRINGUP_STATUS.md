@@ -118,3 +118,18 @@ an expired certificate during the read-only check; the client requires a valid
 certificate, trusted CA, broker identity and private credentials. No settings
 were changed. Renew the listener certificate before provisioning and verify
 the hostname resolves to the intended broker. No plaintext fallback is enabled.
+
+## Local CA and separate MQTT storage
+
+An offline LAN deployment can use a private CA and a server certificate with
+the broker IP as a subject alternative name. Keep the CA private key off the
+board and broker. Configure Mosquitto with the server certificate and its key;
+the board receives only the CA certificate. Existing TLS clients must trust
+the new CA if the broker certificate changes. Use a dedicated MQTT login.
+
+The separate `mqttnvs` partition at 0x406000 preserves Wi-Fi NVS at
+0x400000. Generate its private CSV with `scripts/mqtt_partition_profile.py`
+and the ESP-IDF NVS generator. The partition is unencrypted; protect physical
+access to the board. The client needs reachable NTP to verify TLS time.
+The MQTT build enables `CONFIG_MBEDTLS_HAVE_TIME_DATE`; compilation fails if
+date validation is disabled. The local build with this setting is 0xe7d20 bytes.

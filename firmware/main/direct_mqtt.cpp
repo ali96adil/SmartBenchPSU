@@ -2,9 +2,15 @@
 #include "mqtt_client.h"
 #include "esp_netif_sntp.h"
 #include "nvs.h"
+#include "nvs_flash.h"
+#include "sdkconfig.h"
 #include <atomic>
 #include <cstring>
 #include <ctime>
+
+#ifndef CONFIG_MBEDTLS_HAVE_TIME_DATE
+#error "Direct MQTT requires X.509 certificate date verification"
+#endif
 
 namespace smartbenchpsu::home::direct {
 namespace {
@@ -35,7 +41,12 @@ bool field(const char (&s)[N], const char* permitted=nullptr) {
 
 bool load() {
   nvs_handle_t h{};
+#ifdef CONFIG_SB_MQTT_SEPARATE_NVS
+  if (nvs_flash_init_partition("mqttnvs")!=ESP_OK ||
+      nvs_open_from_partition("mqttnvs","sb_home",NVS_READONLY,&h)!=ESP_OK) return false;
+#else
   if (nvs_open("sb_home",NVS_READONLY,&h)!=ESP_OK) return false;
+#endif
   std::size_t size=sizeof(profile);
   const auto result=nvs_get_blob(h,"mqtt_v1",&profile,&size);
   nvs_close(h);

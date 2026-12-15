@@ -4,4 +4,11 @@ config SB_DIRECT_MQTT
     default n
     help
         Requires a station profile and sb_home/mqtt_v1. No command subscriptions.
+
+config SB_MQTT_SEPARATE_NVS
+    bool "Keep MQTT credentials in a separate NVS partition"
+    depends on SB_DIRECT_MQTT
+    default n
+    help
+        Read MQTT credentials from mqttnvs without modifying the Wi-Fi NVS.
 endmenu

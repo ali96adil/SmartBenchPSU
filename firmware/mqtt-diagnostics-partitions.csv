@@ -1,0 +1,6 @@
+# Name, Type, SubType, Offset, Size, Flags
+phy_init, data, phy, 0xf000, 0x1000,
+factory, app, factory, 0x10000, 0x300000,
+# Preserve the existing Wi-Fi NVS and keep MQTT credentials separate.
+nvs, data, nvs, 0x400000, 0x6000,
+mqttnvs, data, nvs, 0x406000, 0x6000,
