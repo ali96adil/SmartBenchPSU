@@ -6,5 +6,5 @@ idf_component_register(
 )
 
 if(CONFIG_BT_NIMBLE_ENABLED AND CONFIG_ESP_PROTOCOMM_SUPPORT_SECURITY_VERSION_2)
-    target_sources(${COMPONENT_LIB} PRIVATE "ble_setup.cpp")
+    target_sources(${COMPONENT_LIB} PRIVATE "ble_setup.cpp" "station_trial.cpp")
 endif()

@@ -70,13 +70,14 @@ bool BenchMonitor::accept(const Observation& s, std::uint64_t now) {
   const auto oldest = std::min({s.started_ms, s.temperature.captured_at_ms, s.independent_ms});
   if ((seen_ && s.started_ms <= last_start_) || s.started_ms > now ||
       s.temperature.captured_at_ms > now || s.independent_ms > now ||
-      now - oldest > config_.max_age_ms)
+      (link_lost_ && oldest <= loss_ms_) || now - oldest > config_.max_age_ms)
     return reject(SafetyFault::StaleTelemetry, now);
   seen_ = true;
   last_start_ = s.started_ms;
   if (s.dps.status != dps5005::ReadStatus::kOk ||
       s.dps.decode_status != dps5005::DecodeStatus::kOk) {
     link_lost_ = true;
+    loss_ms_ = now;
     device_.communication(false, now);
     return reject(SafetyFault::InvalidMeasurement, now);
   }

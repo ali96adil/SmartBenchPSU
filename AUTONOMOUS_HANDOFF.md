@@ -2,6 +2,13 @@
 
 Updated: 2026-12-15 (Asia/Baghdad)
 
+## 2026-12-15 — station trials and recovery audit
+
+- Corrected the iOS callback captures after Xcode rejected 6356fc2. Signed metadata is copied before reader callbacks. A communication fault now requires every input to be newer than the failure before recovery.
+- The optional ESP-IDF station adapter uses the idle, exclusively owned STA in RAM. It checks the trial ID, interface, assigned IPv4, actual SSID and authentication mode. On failure it restores the previous idle configuration. A failed restore blocks reuse. Test with bash firmware/scripts/test_station_trial.sh (13 injected cases).
+- The owner must drain old Wi-Fi events, preserve the originating generation, dispatch got_ip on its serialized task and provide an atomic encrypted VerifiedStore. No default store, new advertising, shared home connection takeover, physical output or OTA installation. app_main still runs the locked supervisor and optional home diagnostics.
+- Check both firmware variants and iOS CI before using the branch. Revert this batch to remove the trial adapter. Remaining device gates are SEC-01 and HW-01 through HW-07.
+
 ## 2026-12-15 — Arabic iPhone setup client
 
 - Parent ad8d8bc passed branch and PR builds including the NimBLE variant. Added protocol version, encrypted status polling, an unsigned iOS 17 SwiftUI client and a Swift-to-C++ packet test.

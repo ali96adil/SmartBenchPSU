@@ -78,7 +78,7 @@ class BenchMonitor final {
   hardware::GuardedBoardServices board_;
   MonitorConfig config_;
   bool enabled_{}, seen_{}, link_lost_{};
-  std::uint64_t last_start_{}, sequence_{}, last_now_{};
+  std::uint64_t last_start_{}, loss_ms_{}, sequence_{}, last_now_{};
   hardware::FanRequest fan_{hardware::FanRequest::NoChange};
   readback::Reading current_{};
 };

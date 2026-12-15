@@ -143,6 +143,17 @@ int main() {
   assert(!r.valid && !mqtt::prepare_publication(mqtt::Entity::Power,"bench",r,121,100,msg));
   assert(scpi::query(gate,{1,2,121},"OUTP?",verified,r,100).line == "UNAVAILABLE\n"sv);
 
+  Test reconnect;
+  reconnect.f.corrupt = true;
+  assert(!reconnect.monitor.accept(reconnect.sample(10),20));
+  reconnect.f.corrupt = false;
+  auto queued = reconnect.sample(21);
+  queued.independent_ms = 20;
+  assert(!reconnect.monitor.accept(queued,21));
+  assert(!reconnect.device.acknowledge_fault(21));
+  assert(reconnect.monitor.accept(reconnect.sample(22),22));
+  assert(reconnect.device.acknowledge_fault(22) && !reconnect.device.snapshot().output_requested);
+
   Test fan;
   for (auto pair : {std::pair<int,float>{1,25},{2,40},{3,35},{4,30}}) {
     assert(fan.monitor.accept(fan.sample(pair.first,pair.second),pair.first));

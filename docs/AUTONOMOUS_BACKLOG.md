@@ -4,6 +4,13 @@ Updated: 2026-12-15 (Asia/Baghdad)
 
 This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restart sources for the autonomous campaign. Keep issue state and evidence current; a code build is not hardware qualification.
 
+## 2026-12-15 — station trials and recovery audit
+
+- Corrected the iOS callback captures after Xcode rejected 6356fc2. Signed metadata is copied before reader callbacks. A communication fault now requires every input to be newer than the failure before recovery.
+- The optional ESP-IDF station adapter uses the idle, exclusively owned STA in RAM. It checks the trial ID, interface, assigned IPv4, actual SSID and authentication mode. On failure it restores the previous idle configuration. A failed restore blocks reuse. Test with bash firmware/scripts/test_station_trial.sh (13 injected cases).
+- The owner must drain old Wi-Fi events, preserve the originating generation, dispatch got_ip on its serialized task and provide an atomic encrypted VerifiedStore. No default store, new advertising, shared home connection takeover, physical output or OTA installation. app_main still runs the locked supervisor and optional home diagnostics.
+- Check both firmware variants and iOS CI before using the branch. Revert this batch to remove the trial adapter. Remaining device gates are SEC-01 and HW-01 through HW-07.
+
 ## 2026-12-15 — Arabic iPhone setup client
 
 - Parent ad8d8bc passed branch and PR builds including the NimBLE variant. Added protocol version, encrypted status polling, an unsigned iOS 17 SwiftUI client and a Swift-to-C++ packet test.
@@ -244,9 +251,9 @@ This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restar
 | Simulator, local PWA, presets/sequences, CSV, telemetry views | Implemented as simulator-only behavior with host/browser tests | Must not be described as device control or real telemetry |
 | Safety Core, DeviceRuntime, WDT, versioned NVS config, hardware profile, telemetry/fault history | Firmware safe-start scaffold and host-testable policies implemented; no peripheral is registered | Exact-board and physical qualification before any output path |
 | DPS5005 UART/Modbus | Generic/provisional parser and injected read-only client tested on host | Exact V1.4 pinout/map/isolation and read-only physical qualification (HW-02/HW-03) |
-| Local controls, emergency cutoff, ATX/PS_ON, standby, fan/thermal | HAL abstractions and capability gates only; no concrete drivers | Board/power schematic and independent protection evidence (HW-01/HW-04..HW-06) |
-| BLE, Setup AP, REST/SSE, mDNS, MQTT broker, SCPI transport | Host policies/parser only; no live network service | SEC-01 per-device identity, key recovery, encrypted NVS and authenticated transport |
-| OTA, rollback and backup/recovery | Host state policy, app-only dev artifact and documentation; no verifier/partition writer | Exact flash/partition/security state and tested recovery path (HW-07) |
+| Local controls, emergency cutoff, ATX/PS_ON, standby, fan/thermal | Injected panel and thermal logic, guarded HAL, no live peripheral drivers | Board/power schematic and independent protection evidence (HW-01/HW-04..HW-06) |
+| BLE, Setup AP, REST/SSE, mDNS, MQTT broker, SCPI transport | Home profile enables read-only HTTP diagnostics. Optional BLE and station trial adapters, Swift client and host protocol tests. No active managed services | SEC-01 per-device identity, key recovery, encrypted NVS and authenticated transport |
+| OTA, rollback and backup/recovery | Signed header and payload verification, staging and trial policies, conditional boot adapter. No production installation | Exact flash/partition/security state and tested recovery path (HW-07) |
 | Adaptive boost, factory firmware replacement, battery charging, electronic load | Deferred or excluded | Outside software release; requires separate hardware design/qualification |
 
 ## Hardware-blocked items

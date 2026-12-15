@@ -71,6 +71,8 @@ jobs:
         run: bash firmware/scripts/test_bench_monitor.sh
       - name: Exercise BLE credential handoff with a fake transport
         run: bash firmware/scripts/test_ble_setup.sh
+      - name: Exercise STA trial and rollback with injected driver failures
+        run: bash firmware/scripts/test_station_trial.sh
       - name: Build and run host device runtime transition tests
         run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/safety_core/include -Ifirmware/components/device_config/include -Ifirmware/components/device_runtime/include firmware/components/safety_core/safety_core.cpp firmware/components/device_config/config_codec.cpp firmware/components/device_config/hardware_profile.cpp firmware/components/device_runtime/runtime_history.cpp firmware/components/device_runtime/device_runtime.cpp firmware/components/device_runtime/authorization_policy.cpp firmware/components/device_runtime/status_queue.cpp tests/cpp/test_device_runtime.cpp -o /tmp/smartbenchpsu-runtime-test && /tmp/smartbenchpsu-runtime-test
       - name: Test guarded local controls and timing
