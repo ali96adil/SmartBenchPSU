@@ -81,3 +81,10 @@ physical output control remain disabled. The original backup is retained.
 Private station provisioning requires the user to enter and confirm the
 credential locally. The new NVS partition is unencrypted; use a test network
 and review its exposure before provisioning. Never commit credentials.
+
+## Station connection observed
+
+After local provisioning, the board logged `station_start` and `station_http`
+and received a DHCP address. The Mac was on a different subnet, so HTTP access
+from the Mac could not be verified. Connect the Mac to the same LAN to check
+the read-only dashboard and REST endpoints. MQTT remains disabled.

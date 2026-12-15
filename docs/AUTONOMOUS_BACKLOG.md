@@ -2,6 +2,11 @@
 
 Updated: 2026-12-15 (Asia/Baghdad)
 
+## Station connection observed
+
+- Station DHCP and HTTP listener started on the board. Mac and board were on
+  different subnets; browser and REST access remain to be verified on the LAN.
+
 ## Wi-Fi firmware boot
 
 - Wi-Fi variant programmed and verified. Boot passed; no station profile is

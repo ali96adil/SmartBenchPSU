@@ -2,6 +2,12 @@
 
 Updated: 2026-12-15 (Asia/Baghdad)
 
+## Station connection observed
+
+- User provisioned the private station profile locally. The board logged
+  `station_http` and received DHCP. The Mac was on another subnet, so HTTP
+  checks could not reach it. Recheck dashboard and REST from the same LAN.
+
 ## Authorized Wi-Fi firmware boot
 
 - Programmed and verified the Wi-Fi diagnostics variant. Normal boot and PSRAM
