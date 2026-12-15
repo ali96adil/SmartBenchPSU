@@ -28,8 +28,8 @@ development-only; its 1 MB app slot has about 9% free.
 The first-boot package is created locally with `firmware/bringup/package.py`.
 It contains bootloader at 0x0, partition table at 0x8000 and app at 0x10000,
 plus hashes and a manifest marked `flash_approved: false`. Build files are not
-committed. No programming, erase, eFuse change, charging or Home Assistant
-deployment occurred.
+committed. Preparation involved no programming, erase, eFuse change, charging
+or Home Assistant deployment.
 
 ## Verification and remaining gates
 
@@ -39,8 +39,22 @@ embedded dashboard assets and action pins were checked. The macOS host tests
 used Clang with the unused private field warning suppressed for the disabled
 OTA adapter. The shell tests were adjusted for macOS Bash and Homebrew OpenSSL.
 
-Actual boot stability, PSRAM operation, Wi-Fi, broker/TLS, discovery, dashboard,
-REST/SCPI and persistence require a future authorized device run. The first
-probe only checks boot diagnostics. Confirm USB-only power, original backup
-integrity and recovery access before any first write. Independent cutoff and
-reverse-current protection remain unverified; keep all power stages disconnected.
+The first probe checks boot diagnostics only. Wi-Fi, broker/TLS, discovery,
+dashboard, REST/SCPI, persistence and OTA require separate authorized device
+runs. Independent cutoff and reverse-current protection remain unverified;
+keep all power stages disconnected.
+
+## First authorized boot
+
+The approved probe was programmed with the three files listed above. The tool
+verified each written hash. No full-chip erase or eFuse operation was performed.
+After a watchdog reset to exit download mode, a normal SPI boot was captured:
+ESP-IDF v5.5.6 loaded the factory app, detected 2 MB PSRAM at 40 MHz, passed
+the SPI SRAM memory test and reported 8 MB flash. A subsequent 15-second
+capture showed increasing uptime and stable free heap (2,481,799 bytes), with
+no observed panic or watchdog error. This is a short observation, not a
+long-duration or forced watchdog qualification.
+
+The probe has no network service. Wi-Fi, MQTT, discovery, dashboard,
+REST/SCPI, persistence and OTA have not been exercised on this device.
+The original full-flash backups and boot logs remain private outside Git.

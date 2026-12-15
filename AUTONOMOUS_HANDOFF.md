@@ -2,6 +2,16 @@
 
 Updated: 2026-12-15 (Asia/Baghdad)
 
+## First authorized probe boot
+
+- The approved first-boot probe was written and all three file hashes verified.
+  A normal SPI boot reported 8 MB flash, 2 MB PSRAM and a passing PSRAM memory
+  test. The 15-second capture showed stable heap and increasing uptime.
+- No full-chip erase, eFuse change, power control, network connection or Home
+  Assistant change occurred. See [bring-up evidence](docs/BRINGUP_STATUS.md).
+- Next: prepare a separately reviewed network diagnostics run. The first probe
+  has no Wi-Fi service; any further flash requires authorization for that image.
+
 ## Local read-only inspection and first-boot preparation
 
 - The local branch matched `2c1c5fe` and Draft #1. ROM inspection identified

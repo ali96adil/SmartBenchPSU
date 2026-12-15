@@ -2,6 +2,13 @@
 
 Updated: 2026-12-15 (Asia/Baghdad)
 
+## First authorized probe boot
+
+- Three files programmed and hashes verified. Normal boot, 8 MB flash, 2 MB
+  PSRAM memory test and short uptime observation passed. See
+  [bring-up evidence](BRINGUP_STATUS.md).
+- Device network tests remain pending; the first probe contains no Wi-Fi.
+
 ## Local first-boot preparation
 
 - Read-only inspection and matching full-flash backups completed. See
