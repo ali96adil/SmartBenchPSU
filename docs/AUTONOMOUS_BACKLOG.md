@@ -4,6 +4,13 @@ Updated: 2026-12-15 (Asia/Baghdad)
 
 This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restart sources for the autonomous campaign. Keep issue state and evidence current; a code build is not hardware qualification.
 
+## 2026-12-15 — guarded local panel
+
+- Draft #1 parent 01396fec passed branch and PR builds including Mosquitto retained offline delivery.
+- Implemented LocalPanel for the guarded board interface and serialized runtime. See LOCAL_PANEL.md for provisional timing, fault behavior and the host test. Revert this batch to remove it.
+- No GPIO assignment or board task enabled. No flash, physical output, cutoff or hardware test. Check CI for the latest build.
+- NEXT identify actual carrier, controls, input polarity and sampling characteristics before adding a physical driver. Preserve the independent cutoff.
+
 ## 2026-12-15 — MQTT broker integration test
 
 - Parent 388f749 on Draft #1. Added an isolated loopback Mosquitto CI job using only synthetic messages. See HOME_ASSISTANT.md. The test client is host-only.
