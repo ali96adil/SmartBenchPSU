@@ -531,3 +531,20 @@ form has the limitations documented in docs/BRINGUP_STATUS.md. The initial CA
 may be seeded in private NVS or uploaded through the form. No output control
 is enabled. Rollback: restore the saved bootloader, partition table and app
 from the pre-flash backup; preserve Wi-Fi NVS.
+
+### Physical settings build, 2026-12-15
+
+Source 61ed607 was built with ESP-IDF 5.5.6 for ESP32-S3 and flashed locally.
+The detected chip was revision 0.2 with 8 MB flash; secure boot and flash
+encryption were disabled. Two full pre-flash reads matched SHA-256 and are
+stored privately outside Git. Bootloader, partition table, app and the previously
+empty MQTT NVS partition were written and verified. MQTT NVS contains only the
+public local CA; Wi-Fi NVS was preserved. The app was 0xefb30 bytes in a
+0x300000-byte slot (69% free). The dashboard responded over station Wi-Fi,
+reported control locked and showed MQTT profile missing. Broker TLS still failed
+verification against the new CA; no MQTT login or discovery was verified.
+The user can enter the dedicated account in the collapsed MQTT settings form.
+The broker must serve the matching certificate before connection can succeed.
+
+Recovery: use the private full backups to restore the original bootloader,
+partition table and application at their original offsets. Preserve Wi-Fi NVS.
