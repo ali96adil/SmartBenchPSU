@@ -4,6 +4,7 @@ __pycache__/
 venv/
 .pytest_cache/
 firmware/build/
+firmware/build-bench/
 firmware/sdkconfig
 firmware/managed_components/
 

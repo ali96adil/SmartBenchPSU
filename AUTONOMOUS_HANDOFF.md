@@ -2,6 +2,20 @@
 
 Updated: 2026-12-15 (Asia/Baghdad)
 
+## Local read-only inspection and first-boot preparation
+
+- The local branch matched `2c1c5fe` and Draft #1. ROM inspection identified
+  ESP32-S3 revision 0.2, 8 MB flash and 2 MB embedded PSRAM. Secure Boot and
+  flash encryption are disabled. Two complete flash reads matched by SHA256.
+- Private backup and recovery notes are outside Git. See
+  [bring-up evidence](docs/BRINGUP_STATUS.md) for layout, limits and test results.
+- Built the full application, an 8 MB bench variant and a separate locked
+  first-boot probe with ESP-IDF v5.5.6 on macOS. Host tests passed. No chip write
+  or physical network test was performed. The carrier identity is unconfirmed.
+- Next: review the local first-boot package and obtain explicit approval for
+  the first write with only USB power connected. No power control is enabled.
+  Revert this batch to remove the probe and bench build profiles.
+
 ## 2026-12-15 — direct MQTT diagnostics
 
 - Parent 939ee92 compiled the direct variant. The default development build now includes the station-only TLS publisher gated by a private broker profile. Six direct diagnostics and eight simulator entities are separated. See integrations/README.md for configuration, the Arabic dashboard and outage alert.

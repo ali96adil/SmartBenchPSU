@@ -25,7 +25,7 @@ int esp_ota_set_boot_partition(Part);
 int esp_ota_abort(unsigned);
 HEADER
 for mode in locked enabled; do
-  flags=()
+  flags=(-UCONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE)
   if [[ "$mode" == enabled ]]; then flags+=(-DCONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=1); fi
   g++ -std=c++17 -Wall -Wextra -Werror -pedantic "${flags[@]}" -I"$tmp" -Ifirmware/main \
     -Ifirmware/components/device_runtime/include firmware/main/ota_partition.cpp \

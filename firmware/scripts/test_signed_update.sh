@@ -6,6 +6,13 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 umask 077
 backend=(-lcrypto)
+if [[ $(uname -s) == Darwin ]] && command -v brew >/dev/null; then
+  openssl_prefix=$(brew --prefix openssl@3 2>/dev/null || true)
+  if [[ -f "$openssl_prefix/include/openssl/evp.h" ]]; then
+    export PATH="$openssl_prefix/bin:$PATH"
+    backend=(-I"$openssl_prefix/include" -L"$openssl_prefix/lib" -lcrypto)
+  fi
+fi
 if [[ ${SBPSU_MBEDTLS:-0} == 1 ]]; then backend=(-DSBPSU_MBEDTLS -lmbedcrypto); fi
 g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/device_runtime/include \
     firmware/components/device_runtime/{signed_update,ota_stage,ota_policy}.cpp \

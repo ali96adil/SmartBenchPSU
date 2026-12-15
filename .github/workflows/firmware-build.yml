@@ -17,6 +17,28 @@ permissions:
   contents: read
 
 jobs:
+  bringup-compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: idf
+        run: echo "version=$(tr -d '[:space:]' < firmware/IDF_VERSION)" >> "$GITHUB_OUTPUT"
+      - name: Compile isolated first-boot diagnostics without programming hardware
+        uses: espressif/esp-idf-ci-action@e6f5c74232b1ccd4c97ed641f1e48553853f1fd5 # v1.2.0
+        with:
+          esp_idf_version: ${{ steps.idf.outputs.version }}
+          target: esp32s3
+          path: firmware/bringup
+      - name: Check bring-up configuration and generated files
+        run: |
+          grep -qx CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y firmware/bringup/sdkconfig
+          grep -qx CONFIG_SPIRAM_MODE_QUAD=y firmware/bringup/sdkconfig
+          grep -qx CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y firmware/bringup/sdkconfig
+          test -s firmware/bringup/build/bootloader/bootloader.bin
+          test -s firmware/bringup/build/partition_table/partition-table.bin
+          test -s firmware/bringup/build/smartbenchpsu_bringup.bin
+
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30

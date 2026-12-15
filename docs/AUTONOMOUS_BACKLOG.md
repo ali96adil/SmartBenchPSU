@@ -2,6 +2,13 @@
 
 Updated: 2026-12-15 (Asia/Baghdad)
 
+## Local first-boot preparation
+
+- Read-only inspection and matching full-flash backups completed. See
+  [bring-up evidence](BRINGUP_STATUS.md). The carrier identity remains unknown.
+- Built the isolated first-boot probe and the 8 MB bench diagnostics variant.
+  First programming and all live network checks await explicit approval.
+
 This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restart sources for the autonomous campaign. Keep issue state and evidence current; a code build is not hardware qualification.
 
 ## 2026-12-15 — direct MQTT diagnostics

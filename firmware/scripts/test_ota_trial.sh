@@ -17,7 +17,7 @@ int esp_ota_mark_app_valid_cancel_rollback();
 int esp_ota_mark_app_invalid_rollback_and_reboot();
 HEADER
 for mode in default rollback anti; do
-  flags=()
+  flags=(-UCONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE -UCONFIG_BOOTLOADER_APP_ANTI_ROLLBACK)
   if [[ "$mode" != default ]]; then flags+=(-DCONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=1); fi
   if [[ "$mode" == anti ]]; then flags+=(-DCONFIG_BOOTLOADER_APP_ANTI_ROLLBACK=1); fi
   g++ -std=c++17 -Wall -Wextra -Werror -pedantic "${flags[@]}" \

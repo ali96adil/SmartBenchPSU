@@ -1,0 +1,46 @@
+# ESP32-S3 bring-up evidence — 2026-12-15
+
+## Read-only device inspection
+
+- ROM identified an ESP32-S3 revision 0.2 over USB Serial/JTAG. The carrier
+  manufacturer and exact board model remain unconfirmed.
+- Flash ID 684017, 8 MB, quad interface, 3.3 V. eFuse reports 2 MB embedded
+  AP_3v3 PSRAM. Quad PSRAM initialization is a candidate until a boot confirms it.
+- Secure Boot and flash encryption are disabled. Download mode is enabled.
+  eFuses were read only.
+- The original image is an ESP-IDF `bridge` build. Its partition table at
+  0x8000 has NVS, PHY and a 1 MB factory app at 0x10000. Replacing it may
+  remove bridge functionality until the original image is restored.
+- Two complete 8 MB reads matched byte for byte and by SHA256. The dumps,
+  hashes, eFuse report and recovery plan are stored privately outside Git.
+  The physical restore procedure has not been exercised.
+
+## Local builds
+
+ESP-IDF v5.5.6 was used on macOS for the default application, the 8 MB bench
+diagnostics variant and the separate first-boot probe in `firmware/bringup`.
+The probe uses USB Serial/JTAG, a 5-second task watchdog, DIO flash at 80 MHz,
+and a 3 MB factory partition. It contains no power control or network service.
+The bench application uses a 3 MB factory slot with NVS and optional private
+network profiles. Neither layout supports OTA. The default application remains
+development-only; its 1 MB app slot has about 9% free.
+
+The first-boot package is created locally with `firmware/bringup/package.py`.
+It contains bootloader at 0x0, partition table at 0x8000 and app at 0x10000,
+plus hashes and a manifest marked `flash_approved: false`. Build files are not
+committed. No programming, erase, eFuse change, charging or Home Assistant
+deployment occurred.
+
+## Verification and remaining gates
+
+105 Python tests and host tests for station trials, MQTT, diagnostics, home
+adapter, bench monitor, OTA and signatures passed. Firmware configuration,
+embedded dashboard assets and action pins were checked. The macOS host tests
+used Clang with the unused private field warning suppressed for the disabled
+OTA adapter. The shell tests were adjusted for macOS Bash and Homebrew OpenSSL.
+
+Actual boot stability, PSRAM operation, Wi-Fi, broker/TLS, discovery, dashboard,
+REST/SCPI and persistence require a future authorized device run. The first
+probe only checks boot diagnostics. Confirm USB-only power, original backup
+integrity and recovery access before any first write. Independent cutoff and
+reverse-current protection remain unverified; keep all power stages disconnected.
