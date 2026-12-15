@@ -35,6 +35,12 @@ jobs:
         run: python3 firmware/scripts/check_firmware_config.py firmware/sdkconfig
       - name: Verify embedded diagnostics in the linked image
         run: python3 firmware/scripts/check_dashboard.py firmware/build/smartbenchpsu_firmware.bin
+      - name: Verify detached P-256 signatures on synthetic and development images
+        run: |
+          bash firmware/scripts/test_signed_update.sh firmware/build/smartbenchpsu_firmware.bin
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libmbedtls-dev
+          SBPSU_MBEDTLS=1 bash firmware/scripts/test_signed_update.sh firmware/build/smartbenchpsu_firmware.bin
       - name: Package development-only image and SHA256 manifest
         env:
           SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}

@@ -4,6 +4,12 @@ Updated: 2026-12-15 (Asia/Baghdad)
 
 This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restart sources for the autonomous campaign. Keep issue state and evidence current; a code build is not hardware qualification.
 
+## 2026-12-15 — signed OTA input verification
+
+- Draft #1 parent aa80203. Added detached ECDSA P-256 verification and bounded SHA-256 reads. Development signatures are rejected by the staging entry point. See RECOVERY.md for format and exclusions.
+- OpenSSL synthetic checks and GCC analysis passed locally. CI runs OpenSSL and Mbed TLS on the linked app with a temporary test key. Check the run before claiming success. No flash or device key.
+- NEXT review live integration gaps and simulation-only behavior. Revert this batch to remove the verifier.
+
 ## 2026-12-15 — OTA staging and boot trial
 
 - Draft #1 parent 2f72bad. Added inactive transfer and boot trial coordinators, an ESP-IDF boot adapter and read-only boot inspection. See RECOVERY.md for prerequisites. Development firmware has no active installer or boot mutation.

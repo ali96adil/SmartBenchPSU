@@ -37,7 +37,7 @@ rollback support, excludes anti-rollback configurations and defaults to
 inspection only. The host suite uses substitute partition calls and a fake
 inactive store. It does not validate signing, partition writes, bootloader
 selection after power loss, or physical recovery. A real transfer source,
-signature verifier, inactive partition writer, trial owner and exact board
+trusted public key, inactive partition writer, trial owner and exact board
 evidence remain outstanding. Never treat the synthetic digest as a real hash.
 
 Run `bash firmware/scripts/test_ota_trial.sh` on a host. Reference the
@@ -55,3 +55,24 @@ Before any future flash or firmware replacement:
 - Write a recovery procedure with exact commands, expected prompts and success checks before allowing installation.
 
 If a future update fails, isolate the power output, preserve logs, identify the boot state, and use only the verified board-specific procedure. Do not experiment with DPS5005 internal firmware or calibration settings.
+
+## Detached verification
+
+The 88-byte signed header contains seven ASCII bytes SBPSU01, a purpose
+byte (0 development, 1 release), the NUL-padded target esp32s3 (8 bytes),
+a NUL-padded board ID (32 bytes), big-endian unsigned version and length
+(4 bytes each), then the 32-byte SHA-256 of the exact application.
+ECDSA P-256 signs the header using SHA-256. Signature and public key use DER.
+The key is an independent trusted input in uncompressed SPKI form. Never
+accept a key, board identity, capacity or installed version from the package.
+
+Run `bash firmware/scripts/test_signed_update.sh` for local verification.
+The test uses disposable keys in a private temporary directory. Only random
+bytes are signed with the release-purpose flag. The actual linked development
+app is exercised in CI with purpose zero. No key or signature is uploaded.
+The release-purpose path has no production signer or trust anchor in this repo.
+
+The shared verifier streams the image in 512-byte blocks. Use begin_signed
+on a worker with a stable input and independent safety supervision. Recheck
+the stored digest before slot selection. Never use injected policy facts
+from a client. A detached signature does not implement ESP Secure Boot.
