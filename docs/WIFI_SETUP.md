@@ -66,3 +66,13 @@ provisioning, encrypted storage, a qualified radio owner and phone testing.
 Host test: `bash firmware/scripts/test_ble_setup.sh`. It injects the decoded
 message after a simulated security provider. It exercises cancellation and
 expiry, but does not perform a BLE handshake or test radio behavior.
+
+## iPhone wire contract
+
+The SwiftUI project is under ios. Characteristic ff53 serves proto-ver
+with Security 2 patch 1 and the sb-wifi-v1 capability. The encrypted
+sb-status characteristic ff54 accepts a single 01 query byte. Responses
+are 00 idle, 01 testing, 02 verified and saved, 03 failed. The phone
+waits for 02 after the initial queue receipt. End the window on disconnect,
+revocation or expiry. The fixture transfers an Arabic network name encoded
+by Swift to the real C++ callback under a mock transport.

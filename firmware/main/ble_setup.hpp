@@ -20,6 +20,9 @@ class BleSetup final {
  private:
   static esp_err_t receive(std::uint32_t session, const std::uint8_t* data, ssize_t size,
                            std::uint8_t** out, ssize_t* length, void* opaque);
+  static esp_err_t status(std::uint32_t session, const std::uint8_t* data, ssize_t size,
+                          std::uint8_t** out, ssize_t* length, void* opaque);
+  std::atomic<unsigned char> reply_{0};
   enum class Slot { Closed, Empty, Writing, Full, Consumed };
   std::atomic<Slot> state_{Slot::Closed};
   std::atomic<bool> accepting_{false};

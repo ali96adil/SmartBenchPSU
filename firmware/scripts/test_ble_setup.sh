@@ -18,6 +18,8 @@ struct protocomm_ble_config_t {
 using Handler = int(*)(std::uint32_t,const std::uint8_t*,ssize_t,std::uint8_t**,ssize_t*,void*);
 protocomm_t* protocomm_new();
 void protocomm_delete(protocomm_t*);
+int protocomm_get_sec_version(protocomm_t*,int*,std::uint8_t*);
+int protocomm_set_version(protocomm_t*,const char*,const char*);
 int protocomm_set_security(protocomm_t*,const char*,const int*,const void*);
 int protocomm_add_endpoint(protocomm_t*,const char*,Handler,void*);
 int protocomm_ble_start(protocomm_t*,const protocomm_ble_config_t*);
@@ -36,4 +38,4 @@ g++ -std=c++17 -Wall -Wextra -Werror -pedantic -I"$tmp" -Ifirmware/main \
     -Ifirmware/components/device_runtime/include \
     firmware/components/device_runtime/{network_owner,provisioning_policy,wifi_setup}.cpp \
     firmware/main/ble_setup.cpp tests/cpp/test_ble_setup.cpp -o "$tmp/test"
-"$tmp/test"
+"$tmp/test" "$@"

@@ -1,0 +1,27 @@
+name: iPhone setup client
+on:
+  push:
+    branches: [main, "codex/**"]
+    paths: ["ios/**", "firmware/main/ble_setup.*", ".github/workflows/ios-setup.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["ios/**", "firmware/main/ble_setup.*", ".github/workflows/ios-setup.yml"]
+permissions:
+  contents: read
+jobs:
+  client:
+    runs-on: macos-15
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Send a synthetic Swift packet through the C++ adapter
+        run: |
+          swiftc ios/SmartBenchSetup/Packet.swift ios/Tests/main.swift -o "$RUNNER_TEMP/wire"
+          "$RUNNER_TEMP/wire" "$RUNNER_TEMP/request.bin"
+          bash firmware/scripts/test_ble_setup.sh "$RUNNER_TEMP/request.bin"
+      - name: Build iPhone application without signing
+        run: |
+          xcodebuild -quiet -project ios/SmartBenchSetup.xcodeproj -scheme SmartBenchSetup \
+            -destination "generic/platform=iOS Simulator" -configuration Debug \
+            -derivedDataPath "$RUNNER_TEMP/derived" CODE_SIGNING_ALLOWED=NO build
+          test -f "$RUNNER_TEMP/derived/Build/Products/Debug-iphonesimulator/SmartBenchSetup.app/SmartBenchSetup"

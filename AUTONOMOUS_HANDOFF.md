@@ -2,6 +2,12 @@
 
 Updated: 2026-12-15 (Asia/Baghdad)
 
+## 2026-12-15 — Arabic iPhone setup client
+
+- Parent ad8d8bc passed branch and PR builds including the NimBLE variant. Added protocol version, encrypted status polling, an unsigned iOS 17 SwiftUI client and a Swift-to-C++ packet test.
+- Check iPhone setup client and both firmware CI jobs. No phone installation, device secrets, enabled advertising or physical tests. See ios/README.md. Revert this batch for rollback.
+- NEXT audit software paths against live app_main and outstanding board-specific bindings.
+
 ## 2026-12-15 — opt-in BLE setup adapter
 
 - Parent 21bfaaa. Added a separate NimBLE build and a Security 2 credential endpoint. No advertising in the development app. See WIFI_SETUP.md.

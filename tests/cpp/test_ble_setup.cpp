@@ -3,10 +3,12 @@
 #include <cstdlib>
 #include <cstring>
 #include <iostream>
+#include <fstream>
+#include <vector>
 
 using namespace smartbenchpsu;
 using namespace smartbenchpsu::wifi;
-static Handler callback;
+static Handler callback, status_callback;
 static void* context;
 static int failure, deletes;
 static std::int64_t clock_ms;
@@ -19,14 +21,24 @@ int protocomm_set_security(protocomm_t*,const char* name,const int* version,cons
   secure = failure != 1;
   return secure ? ESP_OK : ESP_FAIL;
 }
+int protocomm_get_sec_version(protocomm_t*, int* v, std::uint8_t* p) {
+  *v = 2;
+  *p = failure == 6 ? 0 : 1;
+  return ESP_OK;
+}
+int protocomm_set_version(protocomm_t*, const char* name, const char* info) {
+  assert(!std::strcmp(name, "proto-ver") && std::strstr(info, "sb-wifi-v1"));
+  return ESP_OK;
+}
 int protocomm_add_endpoint(protocomm_t*,const char* name,Handler fn,void* arg) {
+  if (!std::strcmp(name, "sb-status")) { status_callback = fn; return ESP_OK; }
   assert(secure && !std::strcmp(name,"sb-wifi"));
   callback = fn;
   context = arg;
   return failure == 2 ? ESP_FAIL : ESP_OK;
 }
 int protocomm_ble_start(protocomm_t*,const protocomm_ble_config_t* config) {
-  assert(secure && config->nu_lookup_count == 2 && config->nu_lookup[1].uuid == 0xff52);
+  assert(secure && config->nu_lookup_count == 4 && config->nu_lookup[1].uuid == 0xff52);
   return failure == 3 ? ESP_FAIL : ESP_OK;
 }
 int protocomm_ble_stop(protocomm_t*) { return failure == 4 ? ESP_FAIL : ESP_OK; }
@@ -35,6 +47,8 @@ struct Radio final : TrialPort {
   unsigned trials{}, restores{}, commits{};
   bool try_station(std::uint64_t, const Profile& p) override {
     ++trials;
+    if (p[2] == 8)
+      return valid(p) && !std::memcmp(&p[4],"بيتي",8) && !std::memcmp(&p[36],"12345678",8);
     return valid(p) && p[2] == 1 && p[4] == 'X' && p[3] == 8;
   }
   bool commit_verified(std::uint64_t) override { ++commits; return true; }
@@ -50,7 +64,7 @@ bool send(ssize_t size = 15) {
   std::free(out);
   return result == ESP_OK;
 }
-int main() {
+int main(int argc, char** argv) {
   const char salt[16]{}, verifier[384]{};
   protocomm_security2_params_t srp{salt,16,verifier,384};
   const Conditions c{{true,true},true,true,1};
@@ -59,7 +73,9 @@ int main() {
   assert(!ble.open(true,c,100,{}));
   assert(!ble.open(true,{},100,srp));
   for (failure=1; failure<=3; ++failure) assert(!ble.open(true,c,100,srp));
-  assert(deletes == 3);
+  failure = 6;
+  assert(!ble.open(true,c,100,srp));
+  assert(deletes == 4);
   failure = 0;
   for (int i = 0; i < 6; ++i) {
     Radio radio;
@@ -82,13 +98,38 @@ int main() {
       failure = 0;
     } else if (i == 0 || i == 5) {
       assert(ble.tick(setup,owner,now) && radio.trials == 1 && !radio.commits);
-      if (i == 0) assert(setup.connected(owner.status().generation,true,now));
+      if (i == 0) {
+        assert(setup.connected(owner.status().generation,true,now));
+        assert(ble.tick(setup,owner,now));
+        std::uint8_t op = 1;
+        std::uint8_t* out = nullptr;
+        ssize_t size = 0;
+        assert(status_callback(1,&op,1,&out,&size,context) == ESP_OK);
+        assert(size == 1 && *out == 2);
+        std::free(out);
+      }
     } else assert(!ble.tick(setup,owner,now));
     assert(ble.close(setup));
     assert(radio.commits == (i == 0 ? 1U : 0U));
     assert(radio.restores == (i == 5 ? 1U : 0U));
     if (i != 0 && i != 5) assert(!radio.trials);
   }
-  assert(deletes == 9);
+  assert(deletes == 10);
+  if (argc == 2) {
+    std::ifstream input(argv[1],std::ios::binary);
+    const std::vector<std::uint8_t> wire{std::istreambuf_iterator<char>(input), {}};
+    assert(wire.size() == 22);
+    Radio radio;
+    network::NetworkOwner owner;
+    owner.start(false,c.security,0);
+    Setup setup(owner,radio);
+    assert(ble.open(true,c,100,srp));
+    std::uint8_t* out = nullptr;
+    ssize_t size = 0;
+    assert(callback(1,wire.data(),wire.size(),&out,&size,context) == ESP_OK);
+    std::free(out);
+    assert(ble.tick(setup,owner,c) && radio.trials == 1);
+    assert(ble.close(setup));
+  }
   std::cout << "BLE credentials passed through simulated transport to Wi-Fi trial\n";
 }

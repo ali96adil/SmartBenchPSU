@@ -1,0 +1,33 @@
+// !$*UTF8*$!
+{
+ archiveVersion = 1;
+ classes = {};
+ objectVersion = 56;
+ objects = {
+ ABC000000000000000000001 = {isa = PBXProject; buildConfigurationList = ABC000000000000000000002; compatibilityVersion = "Xcode 14.0"; developmentRegion = ar; knownRegions = (ar,en,Base,); mainGroup = ABC000000000000000000003; productRefGroup = ABC000000000000000000004; projectDirPath = ""; projectRoot = ""; packageReferences = (ABC000000000000000000005,); targets = (ABC000000000000000000006,); };
+ ABC000000000000000000002 = {isa = XCConfigurationList; buildConfigurations = (ABC000000000000000000007,ABC000000000000000000008,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+ ABC000000000000000000003 = {isa = PBXGroup; children = (ABC000000000000000000009,ABC000000000000000000004,); sourceTree = "<group>"; };
+ ABC000000000000000000004 = {isa = PBXGroup; children = (ABC00000000000000000000A,); name = Products; sourceTree = "<group>"; };
+ ABC000000000000000000005 = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/espressif/esp-idf-provisioning-ios.git"; requirement = {kind = revision; revision = "78e58f010f8539f800bce063a26d3e4c4ac596b9"; }; };
+ ABC000000000000000000006 = {isa = PBXNativeTarget; buildConfigurationList = ABC00000000000000000000B; buildPhases = (ABC00000000000000000000C,ABC00000000000000000000D,ABC00000000000000000000E,); buildRules = (); dependencies = (); name = SmartBenchSetup; packageProductDependencies = (ABC00000000000000000000F,); productName = SmartBenchSetup; productReference = ABC00000000000000000000A; productType = "com.apple.product-type.application"; };
+ ABC000000000000000000007 = {isa = XCBuildConfiguration; buildSettings = {SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; }; name = Debug; };
+ ABC000000000000000000008 = {isa = XCBuildConfiguration; buildSettings = {SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.0; }; name = Release; };
+ ABC000000000000000000009 = {isa = PBXGroup; path = SmartBenchSetup; children = (ABC000000000000000000010,ABC000000000000000000011,ABC000000000000000000012,); sourceTree = "<group>"; };
+ ABC00000000000000000000A = {isa = PBXFileReference; explicitFileType = wrapper.application; path = SmartBenchSetup.app; sourceTree = BUILT_PRODUCTS_DIR; };
+ ABC00000000000000000000B = {isa = XCConfigurationList; buildConfigurations = (ABC000000000000000000013,ABC000000000000000000014,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+ ABC00000000000000000000C = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (ABC000000000000000000015,ABC000000000000000000016,ABC000000000000000000017,); runOnlyForDeploymentPostprocessing = 0; };
+ ABC00000000000000000000D = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (ABC000000000000000000018,); runOnlyForDeploymentPostprocessing = 0; };
+ ABC00000000000000000000E = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+ ABC00000000000000000000F = {isa = XCSwiftPackageProductDependency; package = ABC000000000000000000005; productName = ESPProvision; };
+ ABC000000000000000000010 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Packet.swift; sourceTree = "<group>"; };
+ ABC000000000000000000011 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pairing.swift; sourceTree = "<group>"; };
+ ABC000000000000000000012 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartBenchSetupApp.swift; sourceTree = "<group>"; };
+ ABC000000000000000000013 = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = "SmartBench"; INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "يستخدم التطبيق البلوتوث لإعداد شبكة جهاز SmartBenchPSU القريب."; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES; INFOPLIST_KEY_UILaunchScreen_Generation = YES; MARKETING_VERSION = 0.1; CURRENT_PROJECT_VERSION = 1; PRODUCT_NAME = "$(TARGET_NAME)"; PRODUCT_BUNDLE_IDENTIFIER = com.aliadil.smartbenchsetup; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 1; }; name = Debug; };
+ ABC000000000000000000014 = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = "SmartBench"; INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "يستخدم التطبيق البلوتوث لإعداد شبكة جهاز SmartBenchPSU القريب."; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES; INFOPLIST_KEY_UILaunchScreen_Generation = YES; MARKETING_VERSION = 0.1; CURRENT_PROJECT_VERSION = 1; PRODUCT_NAME = "$(TARGET_NAME)"; PRODUCT_BUNDLE_IDENTIFIER = com.aliadil.smartbenchsetup; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 1; }; name = Release; };
+ ABC000000000000000000015 = {isa = PBXBuildFile; fileRef = ABC000000000000000000010; };
+ ABC000000000000000000016 = {isa = PBXBuildFile; fileRef = ABC000000000000000000011; };
+ ABC000000000000000000017 = {isa = PBXBuildFile; fileRef = ABC000000000000000000012; };
+ ABC000000000000000000018 = {isa = PBXBuildFile; productRef = ABC00000000000000000000F; };
+ };
+ rootObject = ABC000000000000000000001;
+}
