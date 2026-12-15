@@ -113,3 +113,47 @@ A fake clock and IDF substitutes tested expiry, return to station, no repeated
 window during one outage, stale station disconnect during AP use, key reuse
 rejection and service recovery. On a board, Wi-Fi driver event ordering,
 power consumption and AP teardown still need verification.
+
+## Recovery after a failed transition
+
+The network task consumes the outage window on the first AP attempt. If
+the interface, mode or configuration fails, it returns to station setup.
+A failed radio start also requires a successful stop before retrying.
+At expiry it closes access and stops the AP before reading station settings.
+A missing, malformed or changed-to-AP primary leaves the radio stopped.
+Station setup retries every 15 seconds while the supervisor permits it.
+Only a fresh station connection makes another fallback eligible. The
+station_restarts counter reports station mode starts after a transition
+during this boot. It does not count DHCP successes or router restarts.
+
+The listener accepts requests only after all five routes register. Startup
+failure with successful cleanup retries after 15 seconds. Failure to stop a
+listener or radio ends the task with access revoked. Boot without a valid
+profile still stays offline. The host tests inject driver errors, stale
+IP events during recovery, missing data, revocation and listener errors.
+Actual stop results and event timing remain unverified on the ESP32-S3.
+
+## Offline console summary
+
+Run `python3 firmware/scripts/home_log.py capture.log` locally or pipe an
+existing ESP-IDF text log into the same command without a filename. No
+serial device is opened. This uses the existing INFO console and changes no
+USB or UART settings. Keep raw logs private because other components may
+print network details. The parser accepts fixed SB1 event names and uptime
+in milliseconds from the home and smartbenchpsu tags, with optional standard
+ESP-IDF timestamps and ANSI colors. Added monitor prefixes are unsupported.
+
+The JSON contains counts and at most 32 recent events from the last observed
+boot. A partial capture lacks the boot marker. A decreasing timestamp without
+a boot marker is discarded and counted. These are historical messages.
+Neither the last event nor the absence of an error proves current availability.
+
+| Event | Interpretation |
+| --- | --- |
+| boot_locked | Software startup checks found control locked. Physical output remains unknown. |
+| storage_failed / profile_unavailable | NVS initialization failed or the home record could not be used. |
+| station_backoff / station_lost | Waiting before another connection group or closing HTTP after link loss. |
+| fallback_start / fallback_end / fallback_failed | Temporary AP started, reached its limit or could not start. |
+| station_retry / station_restart | Retrying station setup or restarted the driver. IP is still required. |
+| http_retry / station_http / ap_http | Listener retry or routes registered in the specified mode. |
+| revoked / service_failed | Supervisor revoked access or the network task stopped after failure. |

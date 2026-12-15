@@ -40,7 +40,7 @@ int main() {
   s.output_requested = false;
   s.state = SafetyState::Ready;
   assert(!safe_snapshot(s));
-  char buffer[320]{};
+  char buffer[384]{};
   const home::Metrics m{UINT64_MAX, UINT32_MAX, UINT32_MAX};
   assert(home::status(true, m, buffer, sizeof(buffer)).find("private_ap") != std::string_view::npos);
   assert(home::status(false, m, buffer, sizeof(buffer)).find("station") != std::string_view::npos);
@@ -48,6 +48,8 @@ int main() {
   assert(home::status(false, m, nullptr, 0).empty());
   auto timed = m;
   timed.fallback_seconds = 600;
+  timed.station_restarts = UINT32_MAX;
+  assert(home::status(true, timed, buffer, sizeof(buffer)).find(R"("station_restarts":4294967295)") != std::string_view::npos);
   assert(home::status(true, timed, buffer, sizeof(buffer)).find(R"("fallback_remaining_s":600)") != std::string_view::npos);
   assert(home::status(false, timed, buffer, sizeof(buffer)).empty());
   timed.fallback_seconds++;

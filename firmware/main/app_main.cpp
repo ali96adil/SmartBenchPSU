@@ -105,7 +105,14 @@ extern "C" void app_main() {
   // long-running task so a stalled supervisor causes the configured panic and
   // restart. This is a software liveness check, not a physical output cutoff.
   ESP_ERROR_CHECK(esp_task_wdt_add(nullptr));
-  if (nvs_init_error == ESP_OK) smartbenchpsu::home::start(snapshot);
+  ESP_LOGI(kTag, "SB1 %llu boot_locked",
+           static_cast<unsigned long long>(esp_timer_get_time() / 1000));
+  if (nvs_init_error == ESP_OK) {
+    smartbenchpsu::home::start(snapshot);
+  } else {
+    ESP_LOGI(kTag, "SB1 %llu storage_failed",
+             static_cast<unsigned long long>(esp_timer_get_time() / 1000));
+  }
   ESP_LOGI(kTag, "Task Watchdog subscribed; policy poll runs each RTOS tick");
 
   for (;;) {

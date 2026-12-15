@@ -17,8 +17,20 @@
 namespace smartbenchpsu::home {
 namespace {
 constexpr char tag[] = "home";
+// Emit only fixed event names. Never forward driver text or profile fields.
+void report(const char* event_name) {
+  ESP_LOGI(tag, "SB1 %llu %s", static_cast<unsigned long long>(esp_timer_get_time() / 1000),
+           event_name);
+}
 std::atomic<bool> permitted{false};
-std::atomic<bool> ready{false};
+enum class Link { Down, Connecting, Station, AccessPoint };
+std::atomic<Link> link{Link::Down};
+std::atomic<unsigned> station_restarts{0};
+std::atomic<bool> serving{false};
+bool online() {
+  const auto state = link.load();
+  return state == Link::Station || state == Link::AccessPoint;
+}
 std::atomic<bool> private_ap{false};
 constexpr std::int64_t kFallbackUs = 600LL * 1000000;
 
@@ -69,7 +81,7 @@ bool load(wifi_config_t& config, bool fallback, bool& ap) {
 }
 
 esp_err_t serve(httpd_req_t* req) {
-  if (!permitted.load() || !ready.load()) return ESP_FAIL;
+  if (!serving.load() || !permitted.load() || !online()) return ESP_FAIL;
   const auto now = esp_timer_get_time();
   unsigned remaining = 0;
   if (fallback_start >= 0) {
@@ -78,14 +90,14 @@ esp_err_t serve(httpd_req_t* req) {
   }
   const auto target = route(req->method == HTTP_GET ? "GET" : "", req->uri, req->content_len);
   diagnostics::Asset file{};
-  char buffer[320]{};
+  char buffer[384]{};
   switch (target) {
     case Route::Page: file = diagnostics::lookup("/diagnostics"); break;
     case Route::Script: file = diagnostics::lookup("/diagnostics.js"); break;
     case Route::Style: file = diagnostics::lookup("/diagnostics.css"); break;
     case Route::Status: {
       const Metrics metrics{static_cast<std::uint64_t>(now / 1000000),
-                            esp_get_free_heap_size(), esp_get_minimum_free_heap_size(), remaining};
+                            esp_get_free_heap_size(), esp_get_minimum_free_heap_size(), remaining, station_restarts.load()};
       file = {"application/json", status(private_ap, metrics, buffer, sizeof(buffer))};
       break;
     }
@@ -100,7 +112,7 @@ esp_err_t serve(httpd_req_t* req) {
   return httpd_resp_send(req, file.bytes.data(), file.bytes.size());
 }
 
-httpd_handle_t listener() {
+httpd_handle_t listener(bool& cleanup_failed) {
   httpd_handle_t server = nullptr;
   httpd_config_t options = HTTPD_DEFAULT_CONFIG();
   options.lru_purge_enable = true;
@@ -115,7 +127,7 @@ httpd_handle_t listener() {
     endpoint.method = HTTP_GET;
     endpoint.handler = serve;
     if (httpd_register_uri_handler(server, &endpoint) != ESP_OK) {
-      httpd_stop(server);
+      cleanup_failed = httpd_stop(server) != ESP_OK;
       return nullptr;
     }
   }
@@ -123,10 +135,16 @@ httpd_handle_t listener() {
 }
 
 void event(void*, esp_event_base_t base, int32_t id, void*) {
-  if (private_ap.load()) return;
-  if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) ready.store(true);
+  // A delayed station event must never mark a stopped radio or AP ready.
+  if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
+    auto expected = Link::Connecting;
+    link.compare_exchange_strong(expected, Link::Station);
+  }
   if ((base == WIFI_EVENT && id == WIFI_EVENT_STA_DISCONNECTED) ||
-      (base == IP_EVENT && id == IP_EVENT_STA_LOST_IP)) ready.store(false);
+      (base == IP_EVENT && id == IP_EVENT_STA_LOST_IP)) {
+    auto expected = Link::Station;
+    link.compare_exchange_strong(expected, Link::Connecting);
+  }
 }
 
 esp_err_t initialize(wifi_config_t& config) {
@@ -157,71 +175,118 @@ void run() {
   wifi_config_t config{};
   bool direct = false;
   if (!load(config, false, direct)) {
-    ESP_LOGI(tag, "Home profile missing or invalid; offline");
+    report("profile_unavailable");
     return;
   }
+  link.store(Link::Down);
   private_ap.store(direct);
   const bool started = permitted.load() && initialize(config) == ESP_OK;
   wipe(&config, sizeof(config));
   if (!started) {
-    ESP_LOGW(tag, "Home network unavailable");
+    report("init_failed");
     return;
   }
-  if (direct) ready.store(true);
+  report(direct ? "direct_ap" : "station_start");
+  if (direct) link.store(Link::AccessPoint);
   bool ap_created = direct;
   bool fallback_allowed = !direct;
   fallback_start = -1;
   httpd_handle_t server = nullptr;
   unsigned wait_ticks = 0;
   unsigned failures = 0;
-  // Only one radio mode and one listener at a time. Never bridge networks.
-  auto switch_mode = [&](bool to_ap) {
+  // Do not load station credentials until the temporary service is down.
+  // Failure to stop either service is terminal. Never start a second one.
+  auto stop_mode = [&]() {
+    serving.store(false);
+    link.store(Link::Down);
     if (server) {
       if (httpd_stop(server) != ESP_OK) return false;
       server = nullptr;
     }
-    ready.store(false);
     if (esp_wifi_stop() != ESP_OK) return false;
-    if (to_ap && !ap_created) {
-      if (!esp_netif_create_default_wifi_ap()) return false;
-      ap_created = true;
-    }
     fallback_start = -1;
-    private_ap.store(to_ap);
-    ready.store(false);
-    if (!permitted.load() ||
-        esp_wifi_set_mode(to_ap ? WIFI_MODE_AP : WIFI_MODE_STA) != ESP_OK ||
-        esp_wifi_set_config(to_ap ? WIFI_IF_AP : WIFI_IF_STA, &config) != ESP_OK ||
-        esp_wifi_start() != ESP_OK) return false;
-    if (to_ap) {
-      fallback_allowed = false;
-      fallback_start = esp_timer_get_time();
-      ready.store(true);
-    }
-    failures = wait_ticks = 0;
     return true;
   };
+  enum class Start { Running, Retry, Abort };
+  auto activate = [&](bool to_ap) {
+    if (!permitted.load()) return Start::Abort;
+    if (to_ap && !ap_created) {
+      if (!esp_netif_create_default_wifi_ap()) return Start::Retry;
+      ap_created = true;
+    }
+    private_ap.store(to_ap);
+    if (esp_wifi_set_mode(to_ap ? WIFI_MODE_AP : WIFI_MODE_STA) != ESP_OK ||
+        esp_wifi_set_config(to_ap ? WIFI_IF_AP : WIFI_IF_STA, &config) != ESP_OK)
+      return Start::Retry;
+    if (!permitted.load()) return Start::Abort;
+    if (esp_wifi_start() != ESP_OK) {
+      // A failed start can leave a partially initialized driver.
+      return esp_wifi_stop() == ESP_OK ? Start::Retry : Start::Abort;
+    }
+    if (to_ap) {
+      fallback_start = esp_timer_get_time();
+      link.store(Link::AccessPoint);
+    }
+    failures = wait_ticks = 0;
+    return Start::Running;
+  };
+  bool restoring = false;
+  unsigned retry_delay = 0;
+  unsigned listener_delay = 0;
   while (permitted.load()) {
+    if (restoring) {
+      if (retry_delay) {
+        --retry_delay;
+        vTaskDelay(pdMS_TO_TICKS(1000));
+        continue;
+      }
+      bool ap = false;
+      const auto result = load(config, false, ap) && !ap ? activate(false) : Start::Retry;
+      wipe(&config, sizeof(config));
+      if (result == Start::Abort) break;
+      if (result == Start::Retry) {
+        report("station_retry");
+        retry_delay = network::NetworkOwner::kAttemptMs / 1000;
+        continue;
+      }
+      restoring = false;
+      ++station_restarts;
+      report("station_restart");
+    }
     if (!direct && private_ap.load()) {
       const auto now = esp_timer_get_time();
       if (now < fallback_start || now - fallback_start >= kFallbackUs) {
-        bool ap = false;
-        const bool restored = load(config, false, ap) && !ap && switch_mode(false);
-        wipe(&config, sizeof(config));
-        if (!restored) break;
+        report("fallback_end");
+        if (!stop_mode()) break;
+        restoring = true;
         continue;
       }
     }
-    if (ready.load()) {
+    if (online()) {
       if (!server) {
-        server = listener();
-        if (!server) break;
-        ESP_LOGI(tag, "Read-only diagnostics available");
+        if (listener_delay) {
+          --listener_delay;
+          vTaskDelay(pdMS_TO_TICKS(1000));
+          continue;
+        }
+        bool cleanup_failed = false;
+        server = listener(cleanup_failed);
+        if (cleanup_failed) break;
+        if (!server) {
+          report("http_retry");
+          listener_delay = network::NetworkOwner::kAttemptMs / 1000;
+          continue;
+        }
+        serving.store(true);
+        report(private_ap.load() ? "ap_http" : "station_http");
       }
       if (!private_ap.load()) fallback_allowed = true;
       wait_ticks = failures = 0;
     } else {
+      listener_delay = 0;
+      serving.store(false);
       if (server) {
+        report("station_lost");
         if (httpd_stop(server) != ESP_OK) break;
         server = nullptr;
       }
@@ -229,17 +294,23 @@ void run() {
         if (failures == network::NetworkOwner::kAttempts) {
           bool ap = false;
           if (fallback_allowed && load(config, true, ap)) {
-            const bool switched = ap && switch_mode(true);
+            // Consume the single outage window even when AP startup fails.
+            fallback_allowed = false;
+            const auto result = ap && stop_mode() ? activate(true) : Start::Abort;
             wipe(&config, sizeof(config));
-            if (!switched) break;
+            if (result == Start::Abort) break;
+            restoring = result == Start::Retry;
+            report(restoring ? "fallback_failed" : "fallback_start");
             continue;
           }
-          // No explicit private fallback. Stay in station mode.
+          report("station_backoff");
           failures = 0;
           wait_ticks = 60;
         } else {
           ++failures;
-          esp_wifi_connect();
+          auto down = Link::Down;
+          link.compare_exchange_strong(down, Link::Connecting);
+          if (link.load() == Link::Connecting) esp_wifi_connect();
           wait_ticks = network::NetworkOwner::kAttemptMs / 1000;
         }
       }
@@ -247,11 +318,14 @@ void run() {
     }
     vTaskDelay(pdMS_TO_TICKS(1000));
   }
+  const bool revoked = !permitted.load();
+  serving.store(false);
   permitted.store(false);
-  ready.store(false);
+  link.store(Link::Down);
   if (server) httpd_stop(server);
   esp_wifi_stop();
   esp_wifi_deinit();
+  report(revoked ? "revoked" : "service_failed");
 }
 }  // namespace
 
@@ -265,7 +339,7 @@ void start(runtime::Snapshot snapshot) {
   if (xTaskCreate([](void*) { run(); vTaskDelete(nullptr); }, "home_view", 6144,
                   nullptr, 2, nullptr) != pdPASS) {
     permitted.store(false);
-    ESP_LOGW(tag, "No diagnostics task");
+    report("task_failed");
   }
 }
 }  // namespace smartbenchpsu::home

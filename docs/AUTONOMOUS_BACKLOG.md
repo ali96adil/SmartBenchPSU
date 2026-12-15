@@ -1,8 +1,15 @@
 # SmartBenchPSU autonomous development backlog
 
-Updated: 2026-12-14 (Asia/Baghdad)
+Updated: 2026-12-15 (Asia/Baghdad)
 
 This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restart sources for the autonomous campaign. Keep issue state and evidence current; a code build is not hardware qualification.
+
+## 2026-12-15 — recover station and diagnostic listener
+
+- Draft #1 parent b10b069 passed five GitHub checks including both development builds. Local profile validation and recovery are described in HOME_NETWORK.md.
+- Added station restoration with a 15-second retry after transition errors, single-window fallback, partial HTTP registration cleanup and bilingual station restart count. Failed teardown revokes access. Revert this batch for software rollback.
+- Host adapter, diagnostics and 93 Python tests passed on Linux with synthetic inputs. Check CI for the linked assets and browser tests. No flash, hardware, actual network or output claims.
+- Implemented fixed console events and offline home_log.py summaries. NEXT verify captures from a qualified board and review remaining transport work. Keep physical I/O disabled pending hardware evidence.
 
 ## 2026-12-14 — home network expiry and recovery
 

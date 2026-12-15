@@ -1,5 +1,6 @@
 "use strict";
 const labels = {
+  restartLabel:["مرات إعادة تشغيل اتصال الجهاز بالراوتر","Station mode restarts"],
   fallbackLabel:["الوقت المتبقي للشبكة المؤقتة","Temporary Wi-Fi remaining"],
   uptimeLabel:["مدة التشغيل","Uptime"], heapLabel:["الذاكرة المتاحة","Free heap"],
   minimumLabel:["أدنى ذاكرة متاحة","Minimum free heap"],
@@ -30,7 +31,8 @@ function render() {
     byId(id).textContent = states[view[id] || "missing"][language];
   }
   byId("fallbackRow").hidden = !view.fallback;
-  for (const id of ["fallback","v","a","w","uptime","heap","minimum"]) byId(id).textContent = view[id] ?? "—";
+  byId("restartRow").hidden = view.restarts === undefined;
+  for (const id of ["restarts","fallback","v","a","w","uptime","heap","minimum"]) byId(id).textContent = view[id] ?? "—";
 }
 function decode(data) {
   if (data.schema !== 1) return {};
@@ -40,6 +42,7 @@ function decode(data) {
     const result = {badge:"locked", origin:"firmware", link:data.network, state:"locked"};
     const bytes = n => Number.isSafeInteger(n) && n>=0 && n<=0xffffffff;
     if (data.network !== "offline") {
+      if (bytes(data.station_restarts)) result.restarts = String(data.station_restarts);
       const left = data.fallback_remaining_s;
       const pad = n => String(n).padStart(2,"0");
       if (data.network === "private_ap" && Number.isInteger(left) && left > 0 && left <= 600)

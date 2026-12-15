@@ -17,7 +17,12 @@ enum { ESP_OK = 0, ESP_FAIL = -1, NVS_READONLY = 1, HTTP_GET, WIFI_MODE_AP,
        WIFI_STORAGE_RAM, WPA3_SAE_PWE_BOTH, WIFI_EVENT, IP_EVENT,
        IP_EVENT_STA_GOT_IP, IP_EVENT_STA_LOST_IP, WIFI_EVENT_STA_DISCONNECTED,
        ESP_EVENT_ANY_ID, pdPASS };
-#define ESP_LOGI(tag,msg) ((void)(tag))
+static std::map<std::string, unsigned> events;
+void log_event(const char* component, const char* format, unsigned long long, const char* name) {
+  assert(component == "home"sv && format == "SB1 %llu %s"sv);
+  ++events[name];
+}
+#define ESP_LOGI(tag,msg,...) log_event(tag,msg,__VA_ARGS__)
 #define ESP_LOGW(tag,msg) ((void)(tag))
 #define HTTPD_DEFAULT_CONFIG() {}
 #define WIFI_INIT_CONFIG_DEFAULT() {}
@@ -36,6 +41,14 @@ static home::Profile record{}, fallback{};
 static size_t primary_size = 100, fallback_size = 100;
 static int mode, ticks, attempts, servers, stops, radio_stops;
 static bool fail_register;
+enum class Failure { None, Interface, Mode, Config, Start, Stop };
+static Failure failure;
+static int ap_starts;
+bool fail_once(Failure kind) {
+  if (failure != kind) return false;
+  failure = Failure::None;
+  return true;
+}
 static std::map<std::string,httpd_uri_t> routes;
 static std::string response;
 static void (*on_event)(void*,int,int32_t,void*);
@@ -66,11 +79,16 @@ uint32_t esp_get_minimum_free_heap_size() { return 64*1024; }
 int esp_netif_init() { return ESP_OK; }
 int esp_event_loop_create_default() { return ESP_OK; }
 int* esp_netif_create_default_wifi_sta() { return &mode; }
-int* esp_netif_create_default_wifi_ap() { return &mode; }
+int* esp_netif_create_default_wifi_ap() { return fail_once(Failure::Interface) ? nullptr : &mode; }
 int esp_wifi_init(wifi_init_config_t* init) { assert(!init->nvs_enable); return ESP_OK; }
 int esp_wifi_set_storage(int storage) { assert(storage == WIFI_STORAGE_RAM); return ESP_OK; }
-int esp_wifi_set_mode(int value) { mode = value; return ESP_OK; }
+int esp_wifi_set_mode(int value) {
+  if (fail_once(Failure::Mode)) return ESP_FAIL;
+  mode = value;
+  return ESP_OK;
+}
 int esp_wifi_set_config(int iface, wifi_config_t* c) {
+  if (fail_once(Failure::Config)) return ESP_FAIL;
   if (mode == WIFI_MODE_AP) {
     assert(iface == WIFI_IF_AP && c->ap.authmode == WIFI_AUTH_WPA2_PSK);
     assert(c->ap.max_connection == 1 && c->ap.ssid_len == 1);
@@ -85,9 +103,13 @@ int esp_event_handler_register(int, int, decltype(on_event) fn, void*) {
   on_event = fn;
   return ESP_OK;
 }
-int esp_wifi_start() { return ESP_OK; }
+int esp_wifi_start() {
+  if (fail_once(Failure::Start)) return ESP_FAIL;
+  if (mode == WIFI_MODE_AP) ++ap_starts;
+  return ESP_OK;
+}
 int esp_wifi_connect() { ++attempts; return ESP_OK; }
-int esp_wifi_stop() { ++radio_stops; return ESP_OK; }
+int esp_wifi_stop() { ++radio_stops; return fail_once(Failure::Stop) ? ESP_FAIL : ESP_OK; }
 void esp_wifi_deinit() {}
 int httpd_start(void** server, httpd_config_t* cfg) {
   assert(cfg->max_open_sockets == 3);
@@ -211,9 +233,18 @@ int main() {
   };
   home::start(locked);
   assert(ticks == 1 && stops == 3 && radio_stops == 2);
+  ticks = 0;
   fail_register = true;
+  step = [] {
+    if (ticks <= 15) assert(routes.empty() && stops == 4);
+    if (ticks == 2) fail_register = false;
+    if (ticks == 16) {
+      assert(get_status() == ESP_OK);
+      home::supervise({});
+    }
+  };
   home::start(locked);
-  assert(stops == 4 && routes.empty() && radio_stops == 3);
+  assert(ticks == 16 && stops == 5 && routes.empty() && radio_stops == 3);
 
   fail_register = false;
   fallback = record;
@@ -240,7 +271,7 @@ int main() {
     if (ticks == 46) assert(response.find(R"("fallback_remaining_s":599)") != std::string::npos);
     if (ticks == 644) {
       assert(get_status() == ESP_OK);
-      assert(response.find(R"("fallback_remaining_s":1})") != std::string::npos);
+      assert(response.find(R"("fallback_remaining_s":1,)") != std::string::npos);
     }
     if (ticks == 645) assert(mode == WIFI_MODE_AP && get_status() == ESP_FAIL);
     if (ticks == 646) assert(mode == WIFI_MODE_STA && routes.empty());
@@ -256,6 +287,64 @@ int main() {
   home::start(locked);
   assert(ticks == 701 && routes.empty());
 
+  // Failed AP transitions must recover station mode without another window.
+  static Failure inject;
+  for (auto kind : {Failure::Interface, Failure::Mode, Failure::Config, Failure::Start,
+                    Failure::Stop}) {
+    inject = kind;
+    ticks = attempts = ap_starts = 0;
+    step = [] {
+      if (ticks == 45) failure = inject;
+      if (ticks == 46) assert(mode == WIFI_MODE_STA && attempts == 4);
+      if (ticks == 95) {
+        assert(!ap_starts && routes.empty());
+        on_event(nullptr, IP_EVENT, IP_EVENT_STA_GOT_IP, nullptr);
+      }
+      if (ticks == 96) {
+        assert(get_status() == ESP_OK && response.find("station_restarts") != std::string::npos);
+        home::supervise({});
+      }
+    };
+    home::start(locked);
+    assert(ticks == (kind == Failure::Stop ? 45 : 96));
+    assert(routes.empty() && !ap_starts && failure == Failure::None);
+  }
+
+  // Shut down AP first, even when the station record cannot be reloaded.
+  for (auto kind : {Failure::Mode, Failure::Config, Failure::Start, Failure::None}) {
+    inject = kind;
+    ticks = attempts = ap_starts = 0;
+    step = [] {
+      if (ticks == 645) {
+        failure = inject;
+        if (inject == Failure::None) primary_size = 99;
+      }
+      if (ticks >= 646 && ticks <= 660) {
+        assert(routes.empty() && attempts == 3 && ap_starts == 1);
+        on_event(nullptr, IP_EVENT, IP_EVENT_STA_GOT_IP, nullptr);
+        assert(!home::online());
+        primary_size = record.size();
+      }
+      if (ticks == 661) {
+        assert(attempts == 4 && routes.empty() && mode == WIFI_MODE_STA);
+        on_event(nullptr, IP_EVENT, IP_EVENT_STA_GOT_IP, nullptr);
+      }
+      if (ticks == 662) {
+        assert(get_status() == ESP_OK && response.find("station") != std::string::npos);
+        home::supervise({});
+      }
+    };
+    home::start(locked);
+    assert(ticks == 662 && routes.empty() && ap_starts == 1);
+  }
+  ticks = attempts = 0;
+  step = [] {
+    if (ticks == 645) failure = Failure::Start;
+    if (ticks == 647) home::supervise({});
+  };
+  home::start(locked);
+  assert(ticks == 647 && routes.empty() && attempts == 3);
+
   ticks = 0;
   const int before = servers;
   step = [] {
@@ -269,4 +358,17 @@ int main() {
   };
   home::start(locked);
   assert(ticks == 2 && servers == before + 1 && get_status() == ESP_FAIL);
+
+  // Even an incomplete listener whose teardown failed cannot serve data.
+  routes.clear();
+  ticks = 0;
+  record[1] = 2;
+  fail_register = true;
+  home::start(locked);
+  assert(ticks == 0 && routes.size() == 2 && !home::serving.load());
+  httpd_req_t page{HTTP_GET, "/", 0};
+  assert(routes.at("/").handler(&page) == ESP_FAIL);
+  assert(events["profile_unavailable"] == 1 && events["http_retry"] == 1);
+  assert(events["fallback_failed"] == 4 && events["station_retry"] == 5);
+  assert(events["station_restart"] == 9 && events["service_failed"] == 3);
 }

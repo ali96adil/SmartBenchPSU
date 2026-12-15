@@ -2,6 +2,13 @@
 
 Updated: 2026-12-15 (Asia/Baghdad)
 
+## 2026-12-15 — recover station and diagnostic listener
+
+- Draft #1 parent b10b069 passed five GitHub checks including both development builds. Local profile validation and recovery are described in HOME_NETWORK.md.
+- Added station restoration with a 15-second retry after transition errors, single-window fallback, partial HTTP registration cleanup and bilingual station restart count. Failed teardown revokes access. Revert this batch for software rollback.
+- Host adapter, diagnostics and 93 Python tests passed on Linux with synthetic inputs. Check CI for the linked assets and browser tests. No flash, hardware, actual network or output claims.
+- Implemented fixed console events and offline home_log.py summaries. NEXT verify captures from a qualified board and review remaining transport work. Keep physical I/O disabled pending hardware evidence.
+
 ## 2026-12-15 — local profile validation and recovery
 
 - Draft #1 parent 22f3e9d93256b0dd9df524078c7f937e9349fcb4 passed Software 49392250870, Browser 49392251535 and Firmware 49392250891.
