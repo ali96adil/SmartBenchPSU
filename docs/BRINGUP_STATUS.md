@@ -96,3 +96,12 @@ availability, retained will, packet replay and timer behavior. This is host
 simulation evidence; the connected board still runs the Wi-Fi diagnostics
 image with MQTT disabled. No live Home Assistant instance was modified.
 The host test now uses the active Python interpreter from PATH on macOS.
+
+## Read-only LAN verification after user reset
+
+The Mac and board were on the same LAN. The diagnostics page, CSS, JS,
+status, preflight and two read-only SCPI queries returned HTTP 200.
+Status reported station mode, zero station restarts, increasing uptime
+(202 to 212 seconds), and 2,353,287 bytes free heap. Control remained
+locked; physical output and independent protection status were unknown.
+MQTT was disabled in this image. No power or configuration commands were sent.

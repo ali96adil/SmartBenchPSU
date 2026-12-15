@@ -2,6 +2,11 @@
 
 Updated: 2026-12-15 (Asia/Baghdad)
 
+## Read-only LAN verification after user reset
+
+- Dashboard assets, status, preflight and two read-only SCPI queries returned HTTP 200. Station status reported zero restarts and increasing uptime (202 to 212 seconds). Control locked, physical output unknown, MQTT disabled. No configuration or power commands sent.
+- Next: device MQTT remains a separate qualified transport step. Rollback remains the private original flash backup and documented recovery process.
+
 ## 2026-12-15 — macOS MQTT loopback verification
 
 - Isolated Mosquitto loopback suite PASS on macOS: QoS 1, discovery, availability, retained will, packet replay and timer behavior. Updated the test script to use Python from PATH. Local Clang used system include handling for Homebrew headers.
