@@ -102,6 +102,26 @@ esp_err_t serve(httpd_req_t* req) {
     case Route::Page: file = diagnostics::lookup("/diagnostics"); break;
     case Route::Script: file = diagnostics::lookup("/diagnostics.js"); break;
     case Route::Style: file = diagnostics::lookup("/diagnostics.css"); break;
+    case Route::Identify:
+      file = {"text/plain", "SmartBenchPSU,Development,UNKNOWN,1\n"};
+      break;
+    case Route::ScpiStatus:
+      file = {"text/plain", "UNAVAILABLE\n"};
+      break;
+    case Route::Preflight: {
+      const char* mqtt = "disabled";
+#ifdef CONFIG_SB_DIRECT_MQTT
+      mqtt = direct::phase();
+#endif
+      const int n = std::snprintf(buffer,sizeof(buffer),
+          R"({"schema":1,"source":"development","control_locked":true,)"
+          R"("mqtt":"%s","network":"%s","ota_install":false,"physical_output":null,)"
+          R"("independent_cutoff":null,"reverse_current_protection":null,"dps_readback":null})",
+          mqtt,private_ap.load() ? "private_ap" : "station");
+      if (n<=0 || static_cast<std::size_t>(n)>=sizeof(buffer)) return ESP_FAIL;
+      file = {"application/json",buffer};
+      break;
+    }
     case Route::Status: {
       const Metrics metrics{static_cast<std::uint64_t>(now / 1000000),
                             esp_get_free_heap_size(), esp_get_minimum_free_heap_size(), remaining, station_restarts.load(), boot_info};
@@ -128,7 +148,7 @@ httpd_handle_t listener(bool& cleanup_failed) {
   options.send_wait_timeout = 3;
   if (httpd_start(&server, &options) != ESP_OK) return nullptr;
   for (auto path : {"/", "/diagnostics", "/diagnostics.css", "/diagnostics.js",
-                    "/api/v1/diagnostics"}) {
+                    "/api/v1/diagnostics", "/api/v1/preflight", "/api/v1/scpi"}) {
     httpd_uri_t endpoint{};
     endpoint.uri = path;
     endpoint.method = HTTP_GET;

@@ -3,5 +3,6 @@
 
 namespace smartbenchpsu::home::direct {
 // Owned by the home task. Never run on the safety supervisor or MQTT callback.
+const char* phase();
 void tick(bool station, Metrics metrics);
 }  // namespace smartbenchpsu::home::direct

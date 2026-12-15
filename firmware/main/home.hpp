@@ -12,7 +12,7 @@ namespace smartbenchpsu::home {
 using wifi::Profile;
 using wifi::valid;
 
-enum class Route { Reject, Page, Script, Style, Status };
+enum class Route { Reject, Page, Script, Style, Status, Preflight, Identify, ScpiStatus };
 
 inline Route route(std::string_view method, std::string_view uri,
                    std::size_t body_size) {
@@ -21,6 +21,9 @@ inline Route route(std::string_view method, std::string_view uri,
   if (uri == "/diagnostics.css") return Route::Style;
   if (uri == "/diagnostics.js") return Route::Script;
   if (uri == "/api/v1/diagnostics") return Route::Status;
+  if (uri == "/api/v1/preflight") return Route::Preflight;
+  if (uri == "/api/v1/scpi?cmd=*IDN%3F") return Route::Identify;
+  if (uri == "/api/v1/scpi?cmd=SYST%3ASTAT%3F") return Route::ScpiStatus;
   return Route::Reject;
 }
 

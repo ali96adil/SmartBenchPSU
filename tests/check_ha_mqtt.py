@@ -1,5 +1,7 @@
 """Run only against the throwaway loopback broker in test_mqtt_broker.sh."""
 import json
+import os
+from pathlib import Path
 import multiprocessing
 import threading
 import time
@@ -29,6 +31,11 @@ if __name__ == "__main__":
                     history.pop(index)
                     return data
         raise AssertionError(topic)
+    if os.getenv("SB_PACKETS"):
+        for topic, payload, retain in json.loads(Path(os.environ["SB_PACKETS"]).read_text()):
+            peer.publish(topic, payload, qos=1, retain=bool(int(retain)))
+            wait(topic, payload.encode())
+        print("Direct device packet replay passed through Mosquitto")
     worker.start()
     try:
         for item in b.discover():

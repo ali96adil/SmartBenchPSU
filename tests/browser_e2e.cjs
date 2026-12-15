@@ -100,6 +100,10 @@ async function main() {
     await diagnostics.getByRole("button", {name:"English"}).click();
     assert.equal(await diagnostics.locator("html").getAttribute("dir"), "ltr");
     const fixture = JSON.parse(execFileSync("bash", ["firmware/scripts/test_diagnostics.sh"], {encoding:"utf8"}));
+    await diagnostics.route("**/api/v1/preflight", route=>route.fulfill({json:{
+      schema:1,network:"station",source:"development",control_locked:true,physical_output:null,
+      ota_install:false,mqtt:"publishing"
+    }}));
     let reply = fixture;
     await diagnostics.route("**/api/v1/diagnostics", route => route.fulfill({json:reply}));
     await diagnostics.locator("#state").getByText("Control locked").waitFor({timeout:5000});
@@ -108,6 +112,7 @@ async function main() {
     for (const [network, label] of [["station","Home Wi-Fi"],["private_ap","Private Wi-Fi"]]) {
       reply = {...fixture, network, boot_image:"pending", settings:"rejected", station_restarts:2, fallback_remaining_s:599, uptime_s:3661, free_heap_bytes:131072, min_heap_bytes:65536};
       await diagnostics.locator("#link").getByText(label).waitFor({timeout:5000});
+      assert.equal(await diagnostics.locator("#mqtt").textContent(), network==="station" ? "Publish acknowledged" : "—");
       assert.equal(await diagnostics.locator("#fallbackRow").isVisible(), network === "private_ap");
       assert.equal(await diagnostics.locator("#fallback").textContent(), network === "private_ap" ? "09:59" : "—");
       assert.equal(await diagnostics.locator("#image").textContent(), "Pending verification");

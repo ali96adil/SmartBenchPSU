@@ -69,3 +69,45 @@ The simulator bridge exposes session_wh, session_ah and session_status on
 its usual telemetry topic. Totals represent the active or last recording.
 No profile identifiers are published. Invalid source data takes the bridge
 offline. The locked board diagnostics mode is unchanged.
+
+## Direct ESP32-S3 monitoring
+
+The normal development configuration includes ESP-MQTT. No broker connection
+is attempted without a station profile and a valid mqtt_v1 blob. No host
+bridge is needed for the six direct diagnostic sensors. Use the simulated
+bridge separately for the simulator tab. The alternate CI layout with two
+OTA slots is compile-only. Never assume it matches a physical board.
+
+Prepare secrets offline on a private computer, from the repository root.
+Use a new directory outside the checkout at each step. The example domain
+names must be replaced. Use a broker hostname matching its TLS certificate
+and an accessible time server. Prefer a local time server for offline use.
+
+```sh
+python3 firmware/scripts/home_profile.py station ~/private-wifi
+python3 firmware/scripts/mqtt_profile.py ~/private-wifi/home-private.csv ~/private-bench --broker mqtt.home.example --ntp time.home.example --ca ~/broker-ca.pem
+```
+
+The combined mqtt-private.csv contains recoverable Wi-Fi and broker secrets.
+Do not upload or commit it. Keep the original Wi-Fi input for recovery.
+The generator does not install the profile or encrypt flash. Installation
+requires a verified layout and credential storage plan. Use a dedicated
+publish-only user restricted to smartbenchpsu/diag/bench/state,
+smartbenchpsu/diag/bench/availability and the six matching discovery topics
+under homeassistant/sensor/sbdiag_bench_FIELD/config. No command subscriptions.
+Use a unique --device value for each additional board. Restrict the broker
+to trusted clients. The direct profile supports one PEM CA up to 3072 bytes.
+
+In a new HA dashboard use home_dashboard_ar.yaml as the raw configuration.
+Match the registered entity IDs if HA has renamed them or --device differs
+from bench. Add ha_diagnostics_alert_ar.yaml separately as one automation
+after confirming the uptime sensor. It manages a persistent notification,
+never a switch. The simulator stop button requires the --sim-timer bridge.
+The time automation remains a separate disabled simulator example.
+
+GET /api/v1/preflight reports a locked output, unverified hardware checks
+and the current publisher phase. publishing means QoS 1 was acknowledged
+by the broker. It cannot confirm Home Assistant consumption. For exact
+read-only SCPI queries use GET /api/v1/scpi?cmd=*IDN%3F or
+/api/v1/scpi?cmd=SYST%3ASTAT%3F. Development readback is UNAVAILABLE.
+REST diagnostics use HTTP on a trusted home LAN. Do not expose them publicly.

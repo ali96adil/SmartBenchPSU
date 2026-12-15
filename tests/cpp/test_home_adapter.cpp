@@ -202,11 +202,22 @@ int main() {
       on_event(nullptr, IP_EVENT, IP_EVENT_STA_GOT_IP, nullptr);
     }
     if (ticks == 107) {
-      assert(routes.size() == 5 && get_status() == ESP_OK);
+      assert(routes.size() == 7 && get_status() == ESP_OK);
       assert(response.find("station") != std::string::npos);
       assert(response.find("\"uptime_s\":107,") != std::string::npos);
       assert(response.find("\"free_heap_bytes\":131072") != std::string::npos);
       assert(response.find("\"min_heap_bytes\":65536") != std::string::npos);
+      auto query=[](const char* path) {
+        httpd_req_t req{HTTP_GET,path,0};
+        return home::serve(&req);
+      };
+      assert(query("/api/v1/preflight")==ESP_OK);
+      assert(response.find(R"("mqtt":"disabled")")!=std::string::npos);
+      assert(response.find(R"("independent_cutoff":null)")!=std::string::npos);
+      assert(query("/api/v1/scpi?cmd=*IDN%3F")==ESP_OK && response.find("Development")!=std::string::npos);
+      assert(query("/api/v1/scpi?cmd=SYST%3ASTAT%3F")==ESP_OK && response=="UNAVAILABLE\n");
+      assert(query("/api/v1/scpi?cmd=OUTP%20ON")==404);
+      assert(query("/api/v1/scpi?cmd=SYST%3ASTAT%3F&cmd=OUTP")==404);
       on_event(nullptr, WIFI_EVENT, WIFI_EVENT_STA_DISCONNECTED, nullptr);
       assert(get_status() == ESP_FAIL);
     }
@@ -228,7 +239,7 @@ int main() {
     assert(mode == WIFI_MODE_AP && get_status() == ESP_OK);
     assert(response.find(R"("fallback_remaining_s":null)") != std::string::npos);
     assert(response.find("private_ap") != std::string::npos);
-    assert(routes.count("/api/v1/output") == 0 && routes.size() == 5);
+    assert(routes.count("/api/v1/output") == 0 && routes.size() == 7);
     home::supervise({});
   };
   home::start(locked);
@@ -264,7 +275,7 @@ int main() {
   step = [] {
     if (ticks == 45) assert(mode == WIFI_MODE_STA && attempts == 3);
     if (ticks == 46) {
-      assert(mode == WIFI_MODE_AP && routes.size() == 5);
+      assert(mode == WIFI_MODE_AP && routes.size() == 7);
       on_event(nullptr, WIFI_EVENT, WIFI_EVENT_STA_DISCONNECTED, nullptr);
       assert(get_status() == ESP_OK && response.find("private_ap") != std::string::npos);
     }

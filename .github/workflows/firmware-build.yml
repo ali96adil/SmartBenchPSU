@@ -33,6 +33,10 @@ jobs:
           path: firmware
       - name: Verify watchdog and FreeRTOS configuration
         run: python3 firmware/scripts/check_firmware_config.py firmware/sdkconfig
+      - name: Check direct MQTT inclusion in the default application
+        run: |
+          grep -qx CONFIG_SB_DIRECT_MQTT=y firmware/sdkconfig
+          grep -aq 'smartbenchpsu/diag/' firmware/build/smartbenchpsu_firmware.bin
       - name: Verify embedded diagnostics in the linked image
         run: python3 firmware/scripts/check_dashboard.py firmware/build/smartbenchpsu_firmware.bin
       - name: Verify detached P-256 signatures on synthetic and development images
@@ -94,4 +98,7 @@ jobs:
           path: firmware
           command: idf.py -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.mqtt-test" build
       - name: Confirm adapter object was built
-        run: test -n "$(find firmware/build -name 'direct_mqtt.cpp.obj' -print -quit)"
+        run: |
+          test -n "$(find firmware/build -name 'direct_mqtt.cpp.obj' -print -quit)"
+          grep -qx CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y firmware/sdkconfig
+          grep -qx CONFIG_PARTITION_TABLE_TWO_OTA=y firmware/sdkconfig

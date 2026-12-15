@@ -18,6 +18,7 @@ esp_mqtt_client_handle_t client{};
 std::atomic<bool> connected{}, failed{};
 std::atomic<int> ack{};
 bool loaded{}, clock_started{};
+std::atomic<const char*> state_name{"offline"};
 int pending{};
 unsigned index{};
 std::uint64_t deadline{}, retry{}, next_sample{};
@@ -131,9 +132,12 @@ int publish(Metrics m) {
 }
 }  // namespace
 
+const char* phase() { return state_name.load(); }
+
 void tick(bool station, Metrics m) {
   const auto now=m.uptime_s;
   if (!station) {
+    state_name.store("offline");
     stop();
     if (clock_started) esp_netif_sntp_deinit();
     clock_started=false;
@@ -143,33 +147,36 @@ void tick(bool station, Metrics m) {
   if (now<retry) return;
   if (!loaded) {
     loaded=load();
-    if (!loaded) { std::memset(&profile,0,sizeof(profile)); retry=now+60; return; }
+    if (!loaded) { state_name.store("profile_missing_or_invalid"); std::memset(&profile,0,sizeof(profile)); retry=now+60; return; }
   }
   if (!clock_started) {
+    state_name.store("waiting_clock");
     esp_sntp_config_t cfg=ESP_NETIF_SNTP_DEFAULT_CONFIG(profile.clock);
     if (esp_netif_sntp_init(&cfg)!=ESP_OK) { retry=now+30; return; }
     clock_started=true;
   }
   if (failed.load() || (client && (!connected.load() || pending) && now>=deadline)) {
+    state_name.store("retry");
     stop();
     retry=now+10;
     return;
   }
   if (!client) {
     if (std::time(nullptr)<1704067200) return;
+    state_name.store("connecting");
     deadline=now+20;
-    if (!start()) { stop(); retry=now+10; }
+    if (!start()) { state_name.store("retry"); stop(); retry=now+10; }
     return;
   }
   if (!connected.load()) return;
   if (pending) {
     if (ack.exchange(0)!=pending) return;
     pending=0;
-    if (++index>count+2) { index=count+1; next_sample=now+3; }
+    if (++index>count+2) { state_name.store("publishing"); index=count+1; next_sample=now+3; }
   }
   if (now<next_sample) return;
   pending=publish(m);
   deadline=now+8;
-  if (pending<=0) { stop(); retry=now+10; }
+  if (pending<=0) { state_name.store("retry"); stop(); retry=now+10; }
 }
 }  // namespace smartbenchpsu::home::direct

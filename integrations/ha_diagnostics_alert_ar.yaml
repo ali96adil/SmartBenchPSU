@@ -1,0 +1,32 @@
+alias: "مختبر الطاقة • تنبيه انقطاع التشخيص"
+mode: single
+triggers:
+  - trigger: state
+    entity_id: sensor.sbdiag_bench_uptime_s
+    to: "unavailable"
+    for: "00:01:00"
+    id: lost
+  - trigger: template
+    value_template: "{{ is_number(states('sensor.sbdiag_bench_uptime_s')) }}"
+    id: restored
+  - trigger: homeassistant
+    event: start
+    id: startup
+actions:
+  - if:
+      - condition: trigger
+        id: startup
+    then:
+      - delay: "00:01:30"
+  - choose:
+      - conditions: "{{ is_number(states('sensor.sbdiag_bench_uptime_s')) }}"
+        sequence:
+          - action: persistent_notification.dismiss
+            data:
+              notification_id: smartbench_link
+    default:
+      - action: persistent_notification.create
+        data:
+          notification_id: smartbench_link
+          title: "مختبر الطاقة"
+          message: "انقطعت بيانات المزوّد. حالة الخرج غير معروفة. افحص الجهاز محلياً."

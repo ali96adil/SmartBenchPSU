@@ -2,6 +2,12 @@
 
 Updated: 2026-12-15 (Asia/Baghdad)
 
+## 2026-12-15 — direct MQTT diagnostics
+
+- Parent 939ee92 compiled the direct variant. The default development build now includes the station-only TLS publisher gated by a private broker profile. Six direct diagnostics and eight simulator entities are separated. See integrations/README.md for configuration, the Arabic dashboard and outage alert.
+- Test the driver with bash firmware/scripts/test_direct_mqtt.sh and check broker replay, embedded preflight, read-only HTTP SCPI and alternate OTA compilation in CI. No board provisioning, real TLS handshake, Home Assistant import, output control or OTA installation has occurred.
+- Hardware integration still requires a board-qualified profile, recovery test, independent cutoff and reverse-current protection. Revert this batch then 939ee92 to remove the direct publisher.
+
 ## 2026-12-15 — simulated supply startup and trip
 
 - PowerSequence requires explicit local reset, new start and separate ATX and boost feedback. It withdraws permission and clears timed output requests on emergency, bad feedback or timeout. Tests cover eight synthetic fault paths and the integrated timer trip. No GPIO or physical protection claim.

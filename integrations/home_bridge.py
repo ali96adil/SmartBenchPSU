@@ -54,6 +54,9 @@ class Bridge:
                 if unit:
                     payload["unit_of_measurement"] = unit
                 items.append({"topic": "homeassistant/sensor/" + uid + "/config", "payload": payload})
+            for item in items:
+                domain = item["topic"].split("/")[1]
+                item["payload"]["default_entity_id"] = domain + "." + item["payload"]["unique_id"]
             return items
         items = []
         for field, name, unit in (("uptime_s", "Uptime", "s"), ("free_heap_bytes", "Free memory", "B"),

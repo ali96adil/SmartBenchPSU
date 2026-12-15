@@ -13,6 +13,10 @@ const labels = {
   readback:["غير معروف","Unknown"],lang:["English","العربية"]
 };
 const states = {
+  waiting_clock:["بانتظار ضبط الساعة","Waiting for clock"],
+  profile_missing_or_invalid:["ملف MQTT مفقود أو غير صالح","Missing or invalid MQTT profile"],
+  disabled:["غير مفعّل","Disabled"], connecting:["جارٍ الاتصال","Connecting"],
+  publishing:["تم تأكيد النشر","Publish acknowledged"], retry:["بانتظار إعادة المحاولة","Waiting to retry"],
   factory:["قسم المصنع","Factory partition"], valid:["مؤكدة","Confirmed"],
   pending:["بانتظار التحقق","Pending verification"], unknown:["غير معروفة","Unknown"],
   default:["افتراضية","Defaults"], loaded:["تم تحميلها","Loaded"],
@@ -36,7 +40,7 @@ function render() {
   for (const id of ["origin","link","state"]) {
     byId(id).textContent = states[view[id] || "missing"][language];
   }
-  for (const id of ["image","settings"]) {
+  for (const id of ["image","settings","mqtt"]) {
     byId(id+"Row").hidden = !view[id];
     byId(id).textContent = states[view[id] || "missing"][language];
   }
@@ -86,7 +90,18 @@ async function refresh() {
   const timeout = setTimeout(()=>abort.abort(), 2500);
   try {
     const r = await fetch("/api/v1/diagnostics", {cache:"no-store",redirect:"error",signal:abort.signal});
-    view = r.ok ? decode(await r.json()) : {};
+    const next = r.ok ? decode(await r.json()) : {};
+    if (next.origin === "firmware" && next.link === "station") {
+      try {
+        const check = await fetch("/api/v1/preflight", {cache:"no-store",redirect:"error",signal:abort.signal});
+        const info = check.ok ? await check.json() : {};
+        if (info.schema===1 && info.network==="station" && info.source==="development" &&
+            info.control_locked===true && info.physical_output===null && info.ota_install===false &&
+            ["disabled","offline","waiting_clock","connecting","publishing","retry","profile_missing_or_invalid"].includes(info.mqtt))
+          next.mqtt = info.mqtt;
+      } catch { /* Older firmware can omit the optional report. */ }
+    }
+    view = next;
   } catch { view = {}; }
   finally { clearTimeout(timeout); render(); setTimeout(refresh,1000); }
 }
