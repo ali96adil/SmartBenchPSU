@@ -102,7 +102,7 @@ jobs:
           sudo apt-get update -qq
           mkdir -p "$RUNNER_TEMP/debs/partial"
           sudo apt-get -y --no-install-recommends --download-only \
-            -o Dir::Cache::archives="$RUNNER_TEMP/debs" install mosquitto libmosquitto-dev python3-paho-mqtt
+            -o Dir::Cache::archives="$RUNNER_TEMP/debs" install mosquitto libmosquitto-dev python3-paho-mqtt python3-jinja2 python3-yaml
           for deb in "$RUNNER_TEMP"/debs/*.deb; do
             dpkg-deb -x "$deb" "$RUNNER_TEMP/mqtt"
           done
@@ -113,4 +113,5 @@ jobs:
           export LIBRARY_PATH="$root/lib/x86_64-linux-gnu"
           export LD_LIBRARY_PATH="$LIBRARY_PATH"
           export PYTHONPATH="$root/lib/python3/dist-packages"
+          /usr/bin/python3 tests/check_ha_template.py
           bash firmware/scripts/test_mqtt_broker.sh

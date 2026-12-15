@@ -1,3 +1,4 @@
+#include "smartbenchpsu/power_sequence.hpp"
 #include "smartbenchpsu/setpoint_encoder.hpp"
 #include "smartbenchpsu/local_panel.hpp"
 
@@ -63,6 +64,59 @@ struct Fixture {
 };
 
 int main() {
+  using Input = PowerSequence::Input;
+  using Phase = PowerSequence::State;
+  auto profile = synthetic();
+  profile.capabilities.ps_on_control = true;
+  profile.ps_on_polarity_verified = profile.ps_on_reset_inactive_verified = true;
+  SupplyFeedback cold{1,true,true,false,false,true};
+  PowerSequence locked(profile,false,10,50);
+  locked.step(Input::LocalReset,cold,1);
+  assert(locked.state()==Phase::Locked);
+  for (int i=0;i<8;++i) {
+    PowerSequence power(profile,true,10,50);
+    auto feedback = cold;
+    auto step = [&](Input command, unsigned now) {
+      feedback.captured_ms = now;
+      return power.step(command,feedback,now);
+    };
+    assert(!step(Input::Start,1).atx_run);
+    assert(!step(Input::LocalReset,2).atx_run);
+    assert(step(Input::Start,3).atx_run);
+    if (i==0) step(Input::Observe,53);
+    else if (i==1) { feedback.boost_good=true; step(Input::Observe,4); }
+    else {
+      feedback.atx_good=true;
+      const auto boost=step(Input::Observe,4);
+      assert(boost.boost_run && !boost.permit_output);
+      feedback.boost_good=true;
+      assert(step(Input::Observe,5).permit_output);
+      if (i==2) feedback.interlock_closed=false;
+      if (i==3) feedback.atx_good=false;
+      if (i==4) feedback.boost_good=false;
+      if (i==5) feedback.valid=false;
+      const auto off=power.step(i==6 ? Input::Emergency : Input::Observe,feedback,i==7 ? 16 : 6);
+      assert(!off.permit_output && !off.atx_run && !off.boost_run);
+    }
+    assert(power.state()==Phase::Tripped);
+    feedback=cold;
+    assert(!step(Input::Start,60).atx_run && power.state()==Phase::Tripped);
+    assert(!step(Input::LocalReset,61).atx_run && power.state()==Phase::Standby);
+    assert(!step(Input::Observe,62).atx_run);
+  }
+  Fixture safety;
+  PowerSequence supervisor(profile,true,10,50);
+  safety.tick(0);
+  supervisor.supervise(safety.device,Input::LocalReset,{10,true,true,false,false,true},10);
+  supervisor.supervise(safety.device,Input::Start,{11,true,true,false,false,true},11);
+  supervisor.supervise(safety.device,Input::Observe,{12,true,true,true,false,true},12);
+  assert(supervisor.supervise(safety.device,Input::Observe,{13,true,true,true,true,true},13).permit_output);
+  assert(!safety.device.snapshot().output_requested);
+  assert(safety.device.request_timed_enable(14,100));
+  assert(!supervisor.supervise(safety.device,Input::Emergency,{15,true,true,true,true,false},15).atx_run);
+  assert(!safety.device.snapshot().output_requested);
+  assert(safety.device.snapshot().state==SafetyState::FaultLatched);
+  assert(!safety.device.request_timed_enable(16,100));
   Fixture edit;
   SetpointEncoder dial(edit.device);
   using Axis = SetpointEncoder::Axis;

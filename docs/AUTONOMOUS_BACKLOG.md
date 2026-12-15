@@ -4,6 +4,11 @@ Updated: 2026-12-15 (Asia/Baghdad)
 
 This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restart sources for the autonomous campaign. Keep issue state and evidence current; a code build is not hardware qualification.
 
+## 2026-12-15 — simulated supply startup and trip
+
+- PowerSequence requires explicit local reset, new start and separate ATX and boost feedback. It withdraws permission and clears timed output requests on emergency, bad feedback or timeout. Tests cover eight synthetic fault paths and the integrated timer trip. No GPIO or physical protection claim.
+- CI renders the inactive example schedule with synthetic states. No deployment to a home instance. Check software CI and ESP builds. Revert this batch to remove the supervisor helper and template test.
+
 ## 2026-12-15 — HA automation and device timer
 
 - Home Assistant takes priority over BLE. See integrations/README.md. Revision 4b1b23b passed real loopback Mosquitto discovery, replay rejection, forced bridge outage and timed simulator OFF. No connection to a home broker. The only hardware mode is locked diagnostics.
