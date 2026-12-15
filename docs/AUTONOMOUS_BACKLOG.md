@@ -4,6 +4,12 @@ Updated: 2026-12-15 (Asia/Baghdad)
 
 This file and [`AUTONOMOUS_HANDOFF.md`](../AUTONOMOUS_HANDOFF.md) are the restart sources for the autonomous campaign. Keep issue state and evidence current; a code build is not hardware qualification.
 
+## 2026-12-15 — phone Wi-Fi setup transaction
+
+- Draft #1 parent 3d296af. Added a serialized Setup component over NetworkOwner with a shared Wi-Fi record validator and a temporary station trial. See WIFI_SETUP.md.
+- Tested with fake storage and radio ports including 198 split cases and failed restoration. Existing diagnostics and home adapter tests passed. Check CI for current builds. Revert this batch for rollback.
+- NEXT integrate a qualified phone transport and encrypted store. No actual BLE, AP credential endpoint, GPIO, power writes or flash enabled.
+
 ## 2026-12-15 — guarded local panel
 
 - Draft #1 parent 01396fec passed branch and PR builds including Mosquitto retained offline delivery.
