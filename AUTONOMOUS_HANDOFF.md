@@ -578,3 +578,17 @@ Assistant persistent notification automation source. All commands remain
 isolated from physical drivers. The ESP32-S3 build completed with 68% of the
 application slot free. Deployment requires preserving the existing NVS and
 backing up the current image; restore the prior app at 0x10000 for rollback.
+
+### Telemetry deployment, 2026-12-15
+
+Source 453a8e0 was built with ESP-IDF 5.5.6 and the application alone was
+flashed at 0x10000. Two full flash reads matched SHA-256; backups are private
+outside Git. Wi-Fi and MQTT settings were preserved. Home Assistant showed
+the simulation measurements, fault status, empty event log and MQTT connection.
+The Arabic dashboard and persistent notification automation were saved in HA.
+The application slot has 68% free. Firmware build, software CI and browser E2E
+passed on the source commit. Physical output remains locked.
+
+Reverse current was previously observed. Independent disconnection and reverse
+current protection remain unverified; no powered qualification is approved.
+Rollback: restore the prior application at 0x10000 from the private backup.
