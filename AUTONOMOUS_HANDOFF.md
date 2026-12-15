@@ -22,6 +22,9 @@ Updated: 2026-12-15 (Asia/Baghdad)
 - Found that ESP-IDF defaults to ignoring certificate dates. Enabled date checks
   and added a compile guard. Clean ESP-IDF v5.5.6 build PASS: app 0xe7d20,
   70% free in its slot. No board write was performed.
+- Fixed the host CI stubs for both NVS layouts. MQTT now retains online
+  availability and sends offline before a graceful stop when connected;
+  subsequent samples do not republish online. Host loopback passed locally.
 
 ## MQTT diagnostics candidate
 

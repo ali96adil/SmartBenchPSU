@@ -23,7 +23,7 @@ struct esp_mqtt_client_config_t {
 };
 using esp_sntp_config_t=const char*;
 #define ESP_NETIF_SNTP_DEFAULT_CONFIG(name) name
-static int clocks, starts, sent, destroyed;
+static int clocks, starts, sent, destroyed, offline_sent;
 static bool confirm=true;
 static std::string bytes;
 using Callback=void(*)(void*,esp_event_base_t,std::int32_t,void*);
@@ -31,6 +31,13 @@ static Callback callback;
 int esp_netif_sntp_init(const char** host) { assert(!std::strcmp(*host,"time.home")); ++clocks; return 0; }
 void esp_netif_sntp_deinit() { --clocks; }
 int nvs_open(const char* name,int,int*) { assert(!std::strcmp(name,"sb_home")); return 0; }
+static bool partition_ready=true;
+int nvs_flash_init_partition(const char* name) {
+  assert(!std::strcmp(name,"mqttnvs")); return partition_ready ? 0 : -1;
+}
+int nvs_open_from_partition(const char* partition,const char* name,int,int*) {
+  assert(!std::strcmp(partition,"mqttnvs") && !std::strcmp(name,"sb_home")); return 0;
+}
 void nvs_close(int) {}
 int nvs_get_blob(int,const char* key,void* data,std::size_t* n) {
   assert(!std::strcmp(key,"mqtt_v1") && *n>=bytes.size());
@@ -50,6 +57,11 @@ void* esp_mqtt_client_init(const esp_mqtt_client_config_t* cfg) {
 int esp_mqtt_client_register_event(void*,int,Callback fn,void*) { callback=fn; return 0; }
 int esp_mqtt_client_start(void*) { ++starts; callback(nullptr,nullptr,MQTT_EVENT_CONNECTED,nullptr); return 0; }
 int esp_mqtt_client_destroy(void*) { ++destroyed; return 0; }
+int esp_mqtt_client_publish(void*,const char* topic,const char* data,int,int qos,int retain) {
+  assert(!std::strcmp(topic,"smartbenchpsu/diag/bench/availability"));
+  assert(!std::strcmp(data,"offline") && qos==1 && retain==1);
+  return ++offline_sent;
+}
 int esp_mqtt_client_enqueue(void*,const char* topic,const char* data,int,int qos,int retain,bool) {
   assert(qos==1);
   std::cout<<topic<<'\t'<<data<<'\t'<<retain<<'\n';
@@ -60,6 +72,11 @@ int esp_mqtt_client_enqueue(void*,const char* topic,const char* data,int,int qos
 #include "direct_mqtt.cpp"
 int main() {
   using namespace smartbenchpsu::home;
+#ifdef CONFIG_SB_MQTT_SEPARATE_NVS
+  partition_ready=false;
+  assert(!direct::load());
+  partition_ready=true;
+#endif
   bytes="broken";
   auto run=[](unsigned n) { direct::tick(true,{n,70000,50000,0,1}); };
   run(0);
@@ -70,19 +87,22 @@ int main() {
   assert(!starts);
   for(unsigned i=60;i<=70;++i) run(i);
   assert(sent==9 && starts==1 && !std::strcmp(direct::phase(),"publishing"));
-  confirm=false;
   run(73);
-  assert(sent==10);
-  run(81);
-  assert(destroyed==1 && !std::strcmp(direct::phase(),"retry"));
-  run(90);
+  run(74);
+  assert(sent==10);  // Only state is sent after the initial online announcement.
+  confirm=false;
+  run(77);
+  assert(sent==11);
+  run(85);
+  assert(destroyed==1 && offline_sent==1 && !std::strcmp(direct::phase(),"retry"));
+  run(94);
   assert(starts==1);
-  run(91);
+  run(95);
   assert(starts==2);
-  run(92);
+  run(96);
   callback(nullptr,nullptr,MQTT_EVENT_DISCONNECTED,nullptr);
-  run(93);
-  assert(destroyed==2 && sent==11);
+  run(97);
+  assert(destroyed==2 && sent==12);
   direct::tick(false,{});
   assert(!clocks);
 }

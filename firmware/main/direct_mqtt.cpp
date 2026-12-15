@@ -23,7 +23,7 @@ ProfileData profile{};
 esp_mqtt_client_handle_t client{};
 std::atomic<bool> connected{}, failed{};
 std::atomic<int> ack{};
-bool loaded{}, clock_started{};
+bool loaded{}, clock_started{}, announced{};
 std::atomic<const char*> state_name{"offline"};
 int pending{};
 unsigned index{};
@@ -63,7 +63,8 @@ void event(void*,esp_event_base_t,std::int32_t id,void* data) {
   if (id==MQTT_EVENT_CONNECTED) connected.store(true);
   else if (id==MQTT_EVENT_PUBLISHED && data)
     ack.store(static_cast<esp_mqtt_event_handle_t>(data)->msg_id);
-  else if (id==MQTT_EVENT_DISCONNECTED || id==MQTT_EVENT_ERROR) failed.store(true);
+  else if (id==MQTT_EVENT_DISCONNECTED) { connected.store(false); failed.store(true); }
+  else if (id==MQTT_EVENT_ERROR) failed.store(true);
 }
 
 bool start() {
@@ -92,6 +93,9 @@ bool start() {
 
 void stop() {
   if (client) {
+    // ESP-IDF sends a graceful DISCONNECT on stop, suppressing the will.
+    // Send retained offline first when the connection is still usable.
+    if (connected.load()) esp_mqtt_client_publish(client,availability,"offline",0,1,1);
     if (esp_mqtt_client_destroy(client)!=ESP_OK) { failed.store(true); return; }
     client=nullptr;
   }
@@ -101,6 +105,7 @@ void stop() {
   index=0;
   pending=0;
   next_sample=0;
+  announced=false;
 }
 
 struct Sensor { const char* key; const char* name; const char* unit; };
@@ -137,7 +142,6 @@ int publish(Metrics m) {
     retain=false;
   } else if (index==count+2) {
     payload="online";
-    retain=false;
   }
   return esp_mqtt_client_enqueue(client,destination,payload,0,1,retain,true);
 }
@@ -183,7 +187,16 @@ void tick(bool station, Metrics m) {
   if (pending) {
     if (ack.exchange(0)!=pending) return;
     pending=0;
-    if (++index>count+2) { state_name.store("publishing"); index=count+1; next_sample=now+3; }
+    if (index==count+1 && announced) {
+      next_sample=now+3;
+    } else if (index==count+2) {
+      announced=true;
+      state_name.store("publishing");
+      index=count+1;
+      next_sample=now+3;
+    } else {
+      ++index;
+    }
   }
   if (now<next_sample) return;
   pending=publish(m);
