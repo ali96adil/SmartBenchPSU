@@ -1,0 +1,5 @@
+# Name, Type, SubType, Offset, Size, Flags
+phy_init, data, phy, 0xf000, 0x1000,
+factory, app, factory, 0x10000, 0x300000,
+# Keep the original bridge NVS at 0x9000 outside the new partition table.
+nvs, data, nvs, 0x400000, 0x6000,

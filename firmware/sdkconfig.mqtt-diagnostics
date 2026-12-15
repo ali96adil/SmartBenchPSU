@@ -1,0 +1,4 @@
+# Add after sdkconfig.wifi-diagnostics for the 8 MB read-only diagnostics variant.
+CONFIG_SB_DIRECT_MQTT=y
+CONFIG_SB_MQTT_SEPARATE_NVS=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="mqtt-diagnostics-partitions.csv"

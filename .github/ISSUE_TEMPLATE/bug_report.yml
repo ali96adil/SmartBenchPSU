@@ -1,0 +1,38 @@
+name: Bug report
+description: Report a reproducible software or simulator issue.
+title: "bug: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Do not include passwords, private protocol captures, or personal data."
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [Simulator, Local web UI, Documentation, CI, Other]
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction steps
+      description: Include exact commands and expected/actual results.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Software environment
+      description: Python/Node versions and operating system. State clearly whether any hardware was involved.
+    validations:
+      required: true
+  - type: checkboxes
+    id: evidence
+    attributes:
+      label: Evidence
+      options:
+        - label: I have removed credentials and sensitive data.
+          required: true
+        - label: I have labelled simulated results as simulated.
+          required: true

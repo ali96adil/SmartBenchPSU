@@ -1,0 +1,3 @@
+# Wi-Fi and local read-only HTTP only; do not connect to an MQTT broker.
+# CONFIG_SB_DIRECT_MQTT is not set
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="wifi-partitions.csv"

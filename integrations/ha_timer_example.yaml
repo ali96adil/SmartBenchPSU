@@ -1,0 +1,25 @@
+# Single Home Assistant automation. Simulator only. Disabled on initial load.
+alias: "SmartBenchPSU | تجربة تشغيل المحاكي لمدة 15 دقيقة"
+initial_state: false
+mode: single
+triggers:
+  - trigger: time
+    at: "20:00:00"
+actions:
+  - wait_for_trigger:
+      - trigger: mqtt
+        topic: smartbenchpsu/simulator/telemetry
+    timeout: "00:00:05"
+    continue_on_timeout: false
+  - condition: template
+    value_template: >-
+      {{ wait.trigger.payload_json.output == 'OFF' and
+         wait.trigger.payload_json.fault == 'none' and
+         wait.trigger.payload_json.run_token | default('') | length == 32 }}
+  - action: mqtt.publish
+    data:
+      topic: smartbenchpsu/simulator/timer
+      qos: 1
+      retain: false
+      payload: >-
+        {{ {'seconds': 900, 'token': wait.trigger.payload_json.run_token} | to_json }}

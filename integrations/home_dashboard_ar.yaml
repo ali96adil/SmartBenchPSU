@@ -1,0 +1,85 @@
+title: مختبر الطاقة
+views:
+  - title: الجهاز
+    path: bench
+    icon: mdi:chip
+    cards:
+      - type: markdown
+        content: |
+          ## مزوّد المختبر
+          تشخيص مباشر عبر MQTT • قراءة فقط
+          حالة الخرج الكهربائي غير معروفة. اتصال اللوحة لا يثبت فصل الخرج.
+      - type: entities
+        title: الاتصال والإقلاع
+        show_header_toggle: false
+        entities:
+          - entity: sensor.sbdiag_bench_uptime_s
+            name: مدة التشغيل بالثواني
+            icon: mdi:timer-outline
+          - entity: sensor.sbdiag_bench_station_restarts
+            name: مرات إعادة تشغيل اتصال الشبكة
+            icon: mdi:wifi-refresh
+          - entity: sensor.sbdiag_bench_boot_image
+            name: حالة نسخة الإقلاع
+            icon: mdi:chip
+          - entity: sensor.sbdiag_bench_settings
+            name: حالة تحميل الإعدادات
+            icon: mdi:cog-outline
+      - type: entities
+        title: ذاكرة المتحكّم
+        entities:
+          - entity: sensor.sbdiag_bench_free_heap_bytes
+            name: الذاكرة المتاحة
+            icon: mdi:memory
+          - entity: sensor.sbdiag_bench_min_heap_bytes
+            name: أدنى ذاكرة متاحة
+            icon: mdi:memory
+      - type: history-graph
+        hours_to_show: 6
+        title: الذاكرة خلال آخر ست ساعات
+        entities:
+          - entity: sensor.sbdiag_bench_free_heap_bytes
+            name: المتاح
+          - entity: sensor.sbdiag_bench_min_heap_bytes
+            name: الأدنى
+  - title: المحاكي
+    icon: mdi:test-tube
+    path: simulation
+    cards:
+      - type: markdown
+        content: |
+          ## محاكاة فقط
+          البيانات من برنامج المحاكاة. الأزرار لا تتصل بخرج الجهاز.
+      - type: entities
+        title: القياسات المحاكية
+        entities:
+          - entity: sensor.smartbenchpsu_simulator_voltage
+            name: الجهد
+          - entity: sensor.smartbenchpsu_simulator_current
+            name: التيار
+          - entity: sensor.smartbenchpsu_simulator_power
+            name: القدرة
+          - entity: sensor.smartbenchpsu_simulator_temperature
+            name: حرارة المزوّد
+          - entity: binary_sensor.smartbenchpsu_simulator_output
+            name: خرج المحاكي
+      - type: entities
+        title: آخر تسجيل بالمحاكي
+        entities:
+          - entity: sensor.smartbenchpsu_simulator_session_wh
+            name: الطاقة المسجّلة
+          - entity: sensor.smartbenchpsu_simulator_session_ah
+            name: الشحنة المسجّلة
+          - entity: sensor.smartbenchpsu_simulator_session_status
+            name: حالة التسجيل
+      - type: button
+        name: إيقاف المحاكي
+        icon: mdi:stop-circle-outline
+        tap_action:
+          action: perform-action
+          perform_action: mqtt.publish
+          data:
+            topic: smartbenchpsu/simulator/timer
+            payload: '{"stop":true}'
+            qos: 1
+            retain: false

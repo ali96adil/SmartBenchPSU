@@ -1,0 +1,28 @@
+name: Feature request
+description: Propose a bounded software or engineering improvement.
+title: "feature: "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or user need
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+    validations:
+      required: true
+  - type: dropdown
+    id: hardware_dependency
+    attributes:
+      label: Hardware dependency
+      options: [None, Requires measurement, Requires wiring/modification, Not sure]
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Sources, safety concerns, and validation plan

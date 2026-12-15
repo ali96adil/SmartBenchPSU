@@ -1,0 +1,105 @@
+title: مختبر الطاقة
+views:
+  - title: الرئيسية
+    path: main
+    icon: mdi:lightning-bolt
+    cards:
+      - type: markdown
+        content: |
+          ## مختبر الطاقة
+          التحكم هنا للمحاكاة فقط. الخرج الكهربائي الفعلي مقفل وحالته غير معروفة.
+      - type: entities
+        title: التحكم بالمحاكاة
+        show_header_toggle: false
+        entities:
+          - entity: number.sbsim_bench_voltage
+            name: الجهد المحاكى
+            icon: mdi:flash
+          - entity: number.sbsim_bench_current
+            name: التيار المحاكى
+            icon: mdi:current-dc
+          - entity: switch.sbsim_bench_output
+            name: خرج المحاكاة
+            icon: mdi:toggle-switch
+      - type: entities
+        title: قراءات المحاكاة
+        show_header_toggle: false
+        entities:
+          - entity: sensor.sbsim_bench_measured_voltage
+            name: الجهد المحاكى
+          - entity: sensor.sbsim_bench_measured_current
+            name: التيار المحاكى
+          - entity: sensor.sbsim_bench_power
+            name: القدرة المحاكاة
+          - entity: sensor.sbsim_bench_mode
+            name: وضع المحاكاة
+      - type: history-graph
+        title: القراءات المحاكاة خلال ساعة
+        hours_to_show: 1
+        entities:
+          - entity: sensor.sbsim_bench_measured_voltage
+            name: الجهد
+          - entity: sensor.sbsim_bench_measured_current
+            name: التيار
+          - entity: sensor.sbsim_bench_power
+            name: القدرة
+      - type: markdown
+        title: تنبيه المحاكاة
+        content: >
+          {% set f = states('sensor.sbsim_bench_fault') %}
+          {% if f == 'simulated_trip' %}🔴 عطل محاكى؛ الخرج المحاكى متوقف.
+          {% elif f == 'storage_error' %}🔴 تعذّر حفظ سجل المحاكاة.
+          {% elif f == 'none' %}🟢 لا يوجد عطل محاكى.
+          {% else %}⚪ بيانات المحاكاة غير متاحة.
+          {% endif %}
+      - type: entities
+        title: أعطال المحاكاة
+        show_header_toggle: false
+        entities:
+          - entity: sensor.sbsim_bench_fault_count
+            name: عدد الأعطال المحاكاة
+          - entity: button.sbsim_bench_trip
+            name: توليد عطل محاكى
+          - entity: button.sbsim_bench_reset
+            name: إقرار العطل المحاكى
+      - type: markdown
+        title: آخر أحداث المحاكاة
+        content: |
+          {% set events = state_attr('sensor.sbsim_bench_fault', 'fault_log') or [] %}
+          {% for e in events %}
+          - {{ 'عطل' if e.event == 'trip' else 'إقرار' }} · {{ as_local(as_datetime(e.time)).strftime('%Y-%m-%d %H:%M:%S') if e.time > 0 else 'الوقت غير مسجل' }}
+          {% else %}
+          لا توجد أحداث مسجلة.
+          {% endfor %}
+      - type: markdown
+        title: حالة الاتصال
+        content: >
+          {% if has_value('sensor.sbdiag_bench_uptime_s') %}
+          🟢 الجهاز متصل عبر MQTT والوايفاي.
+          {% else %}
+          🔴 بيانات الجهاز غير متاحة. حالة الخرج الفعلي غير معروفة.
+          {% endif %}
+      - type: entities
+        title: تشخيص الجهاز
+        show_header_toggle: false
+        entities:
+          - entity: sensor.sbdiag_bench_uptime_s
+            name: مدة التشغيل
+          - entity: sensor.sbdiag_bench_station_restarts
+            name: مرات إعادة اتصال الوايفاي
+          - entity: sensor.sbdiag_bench_boot_image
+            name: نسخة الإقلاع
+          - entity: sensor.sbdiag_bench_settings
+            name: حالة الإعدادات
+          - entity: sensor.sbdiag_bench_free_heap_bytes
+            name: الذاكرة المتاحة
+          - entity: sensor.sbdiag_bench_min_heap_bytes
+            name: أدنى ذاكرة متاحة
+      - type: history-graph
+        title: الذاكرة خلال 6 ساعات
+        hours_to_show: 6
+        entities:
+          - entity: sensor.sbdiag_bench_free_heap_bytes
+            name: المتاحة
+          - entity: sensor.sbdiag_bench_min_heap_bytes
+            name: الأدنى
