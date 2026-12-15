@@ -111,6 +111,9 @@ bool start() {
   c.session.keepalive=15;
   c.network.disable_auto_reconnect=true;
   c.network.timeout_ms=4000;
+#ifdef CONFIG_SB_MQTT_SIMULATION
+  c.buffer.size=4096;
+#endif
   client=esp_mqtt_client_init(&c);
   return client && esp_mqtt_client_register_event(client,MQTT_EVENT_ANY,event,nullptr)==ESP_OK &&
          esp_mqtt_client_start(client)==ESP_OK;
@@ -155,7 +158,8 @@ constexpr unsigned configs=count;
 constexpr unsigned online_index=configs+2;
 #endif
 int publish(Metrics m) {
-  char topic[160]{}, buffer[768]{};
+  // Only the home task publishes. Keep the history payload off its stack.
+  static char topic[160]{}, buffer[3072]{};
   const char* destination=availability;
   const char* payload="offline";
   bool retain=true;

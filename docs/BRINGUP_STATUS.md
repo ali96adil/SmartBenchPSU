@@ -160,3 +160,20 @@ returns to OFF on disconnect or restart. Retained commands received on
 subscription are ignored. The simulation has no connection to any GPIO, UART,
 power driver or physical output. The existing diagnostic entities remain
 separate. Home Assistant discovers the entities when the device reconnects.
+
+## Simulation telemetry and fault history
+
+The ESP32 MQTT simulation models an ideal 5 ohm load in software. Setpoints
+are independent of the reported simulated measurements: voltage is the lesser
+of the voltage setpoint and current setpoint times 5 ohms; current is voltage
+divided by 5 ohms. The mode is OFF, CV, CC or FAULT. These values are not
+physical measurements or hardware ratings.
+
+The simulation trip button latches a fault and turns simulated output off.
+Reset acknowledges the simulation fault and never turns output on. The last
+12 trip/reset events and total trip count are stored in MQTT NVS; timestamps
+are zero if the clock was not synchronized. Storage errors keep simulation
+output off. The fault sensor exposes the history as a JSON attribute.
+The Arabic dashboard is in integrations/home_dashboard_live_ar.yaml and the
+optional Home Assistant notification automation is in
+integrations/ha_simulation_fault_alert_ar.yaml. No command reaches a power driver.

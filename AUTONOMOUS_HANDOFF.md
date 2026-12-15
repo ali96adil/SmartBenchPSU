@@ -568,3 +568,13 @@ backup directory. Wi-Fi and MQTT NVS were preserved. The device returned to
 publishing, and Home Assistant displayed the Simulation voltage, current and
 output entities. Output was OFF. No physical output was enabled.
 Rollback: restore the prior application from the private backup at 0x10000.
+
+## Simulation telemetry and alerts
+
+Added ideal 5 ohm simulation measurements, mode, a latched simulated fault,
+trip/reset buttons, and a persistent 12-event NVS log. The fault sensor carries
+the log as attributes. Updated the Arabic dashboard source and added a Home
+Assistant persistent notification automation source. All commands remain
+isolated from physical drivers. The ESP32-S3 build completed with 68% of the
+application slot free. Deployment requires preserving the existing NVS and
+backing up the current image; restore the prior app at 0x10000 for rollback.

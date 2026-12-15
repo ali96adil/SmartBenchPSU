@@ -21,6 +21,56 @@ views:
           - entity: switch.sbsim_bench_output
             name: خرج المحاكاة
             icon: mdi:toggle-switch
+      - type: entities
+        title: قراءات المحاكاة
+        show_header_toggle: false
+        entities:
+          - entity: sensor.sbsim_bench_measured_voltage
+            name: الجهد المحاكى
+          - entity: sensor.sbsim_bench_measured_current
+            name: التيار المحاكى
+          - entity: sensor.sbsim_bench_power
+            name: القدرة المحاكاة
+          - entity: sensor.sbsim_bench_mode
+            name: وضع المحاكاة
+      - type: history-graph
+        title: القراءات المحاكاة خلال ساعة
+        hours_to_show: 1
+        entities:
+          - entity: sensor.sbsim_bench_measured_voltage
+            name: الجهد
+          - entity: sensor.sbsim_bench_measured_current
+            name: التيار
+          - entity: sensor.sbsim_bench_power
+            name: القدرة
+      - type: markdown
+        title: تنبيه المحاكاة
+        content: >
+          {% set f = states('sensor.sbsim_bench_fault') %}
+          {% if f == 'simulated_trip' %}🔴 عطل محاكى؛ الخرج المحاكى متوقف.
+          {% elif f == 'storage_error' %}🔴 تعذّر حفظ سجل المحاكاة.
+          {% elif f == 'none' %}🟢 لا يوجد عطل محاكى.
+          {% else %}⚪ بيانات المحاكاة غير متاحة.
+          {% endif %}
+      - type: entities
+        title: أعطال المحاكاة
+        show_header_toggle: false
+        entities:
+          - entity: sensor.sbsim_bench_fault_count
+            name: عدد الأعطال المحاكاة
+          - entity: button.sbsim_bench_trip
+            name: توليد عطل محاكى
+          - entity: button.sbsim_bench_reset
+            name: إقرار العطل المحاكى
+      - type: markdown
+        title: آخر أحداث المحاكاة
+        content: |
+          {% set events = state_attr('sensor.sbsim_bench_fault', 'fault_log') or [] %}
+          {% for e in events %}
+          - {{ 'عطل' if e.event == 'trip' else 'إقرار' }} · {{ as_local(as_datetime(e.time)).strftime('%Y-%m-%d %H:%M:%S') if e.time > 0 else 'الوقت غير مسجل' }}
+          {% else %}
+          لا توجد أحداث مسجلة.
+          {% endfor %}
       - type: markdown
         title: حالة الاتصال
         content: >

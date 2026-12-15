@@ -1,0 +1,25 @@
+alias: "مختبر الطاقة • تنبيه عطل المحاكاة"
+mode: single
+triggers:
+  - trigger: template
+    value_template: >-
+      {{ states('sensor.sbsim_bench_fault') in ['simulated_trip', 'storage_error'] }}
+    id: fault
+  - trigger: state
+    entity_id: sensor.sbsim_bench_fault
+    to: "none"
+    id: clear
+actions:
+  - choose:
+      - conditions: "{{ trigger.id == 'fault' }}"
+        sequence:
+          - action: persistent_notification.create
+            data:
+              notification_id: smartbench_simulation_fault
+              title: "مختبر الطاقة: عطل محاكى"
+              message: "المحاكاة متوقفة أو تعذّر حفظ سجلها. راجع لوحة مختبر الطاقة."
+      - conditions: "{{ trigger.id == 'clear' }}"
+        sequence:
+          - action: persistent_notification.dismiss
+            data:
+              notification_id: smartbench_simulation_fault
