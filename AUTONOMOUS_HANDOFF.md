@@ -558,3 +558,13 @@ to OFF on disconnect or restart. The ESP32-S3 build with the 8 MB diagnostics
 configuration completed with 69% of the app slot free. Physical deployment and
 Home Assistant discovery require a device update and live verification.
 Rollback: restore the previous firmware while preserving Wi-Fi and MQTT NVS.
+
+### Simulation deployment, 2026-12-15
+
+Built source dc2e7b0 with ESP-IDF 5.5.6 and flashed only the application
+at 0x10000. The existing partition table and app matched the previous build.
+Two fresh full flash backups matched SHA-256 and remain in the private local
+backup directory. Wi-Fi and MQTT NVS were preserved. The device returned to
+publishing, and Home Assistant displayed the Simulation voltage, current and
+output entities. Output was OFF. No physical output was enabled.
+Rollback: restore the prior application from the private backup at 0x10000.
