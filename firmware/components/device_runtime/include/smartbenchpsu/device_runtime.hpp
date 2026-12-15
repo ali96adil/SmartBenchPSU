@@ -46,6 +46,7 @@ class DeviceRuntime final {
   void poll(std::uint64_t now_ms);
   bool request_enable(std::uint64_t now_ms);
   void request_disable();
+  void reject_sample(SafetyFault reason, std::uint64_t now_ms);
   void interlock(bool closed, std::uint64_t now_ms = 0U);
   void communication(bool healthy, std::uint64_t now_ms = 0U);
   bool acknowledge_fault(std::uint64_t now_ms);

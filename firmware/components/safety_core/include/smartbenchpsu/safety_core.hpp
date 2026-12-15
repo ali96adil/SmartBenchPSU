@@ -23,6 +23,8 @@ enum class SafetyFault : std::uint8_t {
   OverCurrent,
   OverPower,
   OverTemperature,
+  CoolingFailed,
+  OutputMismatch,
 };
 
 struct SafetyLimits {
@@ -61,6 +63,7 @@ class SafetyCore final {
   void poll(std::uint64_t now_ms);
   bool enable(std::uint64_t now_ms);
   void disable();
+  void reject_sample(SafetyFault reason, std::uint64_t now_ms);
   void interlock(bool closed, std::uint64_t now_ms = 0);
   void communication(bool healthy, std::uint64_t now_ms = 0);
   bool clear_fault(bool explicit_acknowledgement, std::uint64_t now_ms);

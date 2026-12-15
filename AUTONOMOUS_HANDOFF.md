@@ -2,6 +2,13 @@
 
 Updated: 2026-12-15 (Asia/Baghdad)
 
+## 2026-12-15 — read-only monitor integration
+
+- Parent 9699cd8 passed five GitHub runs including both signature backends against the linked development app.
+- Added a guarded FC03 worker, bounded single-producer handoff, thermal hysteresis, fault recording and shared readback. See BENCH_MONITOR.md for the integration contract.
+- Synthetic host suite and ASan/UBSan passed. No physical output, GPIO, UART, actual temperatures or fan tests. Check current CI for build evidence. Revert this batch for rollback.
+- NEXT review active versus unbound adapters and mobile provisioning.
+
 ## 2026-12-15 — signed OTA input verification
 
 - Draft #1 parent aa80203. Added detached ECDSA P-256 verification and bounded SHA-256 reads. Development signatures are rejected by the staging entry point. See RECOVERY.md for format and exclusions.

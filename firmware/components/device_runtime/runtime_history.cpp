@@ -7,7 +7,7 @@ namespace {
 
 bool valid_fault(SafetyFault fault) {
   return static_cast<std::uint8_t>(fault) <=
-         static_cast<std::uint8_t>(SafetyFault::OverTemperature);
+         static_cast<std::uint8_t>(SafetyFault::OutputMismatch);
 }
 
 bool valid_kind(FaultEventKind kind) {

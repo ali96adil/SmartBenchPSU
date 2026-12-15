@@ -54,6 +54,12 @@ void DeviceRuntime::poll(std::uint64_t now_ms) {
   }
 }
 
+void DeviceRuntime::reject_sample(SafetyFault reason, std::uint64_t now_ms) {
+  if (!booted_) return;
+  safety_.reject_sample(reason, now_ms);
+  record_fault_transition(now_ms);
+}
+
 void DeviceRuntime::request_disable() {
   safety_.disable();
 }

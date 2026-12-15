@@ -141,6 +141,23 @@ void SafetyCore::poll(std::uint64_t now_ms) {
   }
 }
 
+void SafetyCore::reject_sample(SafetyFault reason, std::uint64_t now_ms) {
+  if (now_ms > recovery_ms_) recovery_ms_ = now_ms;
+  switch (reason) {
+    case SafetyFault::InvalidConfiguration:
+    case SafetyFault::OverVoltage:
+    case SafetyFault::OverCurrent:
+    case SafetyFault::OverPower:
+    case SafetyFault::OverTemperature:
+    case SafetyFault::CoolingFailed:
+    case SafetyFault::OutputMismatch:
+    case SafetyFault::StaleTelemetry:
+      trip(reason);
+      break;
+    default: trip(SafetyFault::InvalidMeasurement);
+  }
+}
+
 void SafetyCore::disable() {
   output_requested_ = false;
   if (state_ != SafetyState::FaultLatched && state_ != SafetyState::BootSafe) {
