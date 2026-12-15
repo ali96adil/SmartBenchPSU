@@ -40,3 +40,11 @@ This mode only reads the locked HTTP diagnostics over a trusted private LAN.
 It reports uptime, free memory, Wi-Fi restarts, boot image and settings status.
 It never subscribes or sends device commands. No physical output or charging
 state can be inferred. Neither mode installs a Home Assistant automation.
+
+## Local timed API
+
+POST /api/v1/timed-run with {"duration_ms":60000} starts a simulation
+only when idle, fault-free and configured. POST /api/v1/scpi with
+{"command":"OUTP:TIMED 60000"} uses the same operation. OUTP:REMAIN?
+returns milliseconds. OUTP OFF stops the simulator. This is an HTTP SCPI
+subset. No public TCP listener or power control is enabled.

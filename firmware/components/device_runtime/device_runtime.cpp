@@ -37,8 +37,8 @@ bool DeviceRuntime::observe(const Measurement& measurement,
   if (accepted) {
     history_.append_measurement(measurement);
   }
-  safety_.poll(now_ms);
   record_fault_transition(now_ms, measurement.sequence);
+  poll(now_ms);
   return accepted;
 }
 
@@ -50,6 +50,12 @@ bool DeviceRuntime::request_enable(std::uint64_t now_ms) {
 void DeviceRuntime::poll(std::uint64_t now_ms) {
   if (booted_) {
     safety_.poll(now_ms);
+    if (deadline_) {
+      if (!safety_.output_requested() || now_ms < last_timed_poll_ || now_ms >= deadline_)
+        request_disable();
+      else
+        last_timed_poll_ = now_ms;
+    }
     record_fault_transition(now_ms);
   }
 }
@@ -60,7 +66,16 @@ void DeviceRuntime::reject_sample(SafetyFault reason, std::uint64_t now_ms) {
   record_fault_transition(now_ms);
 }
 
+bool DeviceRuntime::request_timed_enable(std::uint64_t now, std::uint64_t duration) {
+  if (!duration || duration > 14400000 || duration > UINT64_MAX - now ||
+      deadline_ || safety_.output_requested() || !request_enable(now)) return false;
+  last_timed_poll_ = now;
+  deadline_ = now + duration;
+  return true;
+}
+
 void DeviceRuntime::request_disable() {
+  deadline_ = 0;
   safety_.disable();
 }
 
@@ -93,6 +108,7 @@ bool DeviceRuntime::acknowledge_fault(std::uint64_t now_ms) {
 void DeviceRuntime::watchdog_reset(std::uint64_t now_ms) {
   history_.append_fault_event({FaultEventKind::WatchdogReset,
                                safety_.fault(), now_ms, 0U, now_ms != 0U});
+  deadline_ = 0;
   safety_.watchdog_reset();
   booted_ = false;
   fault_latched_recorded_ = false;
@@ -101,6 +117,7 @@ void DeviceRuntime::watchdog_reset(std::uint64_t now_ms) {
 
 void DeviceRuntime::record_fault_transition(std::uint64_t now_ms,
                                             std::uint64_t sample_sequence) {
+  if (!safety_.output_requested()) deadline_ = 0;
   if (safety_.state() != SafetyState::FaultLatched ||
       safety_.fault() == SafetyFault::None ||
       (fault_latched_recorded_ && recorded_fault_ == safety_.fault())) {

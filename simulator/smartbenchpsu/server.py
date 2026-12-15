@@ -7,6 +7,7 @@ from enum import Enum
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import argparse
 import json
+import re
 from pathlib import Path
 import time
 from threading import Lock
@@ -187,8 +188,23 @@ def create_server(port: int = 8765, simulator: Simulator | None = None) -> Threa
                 response = 409, {"error": str(exc)}
             self._send(*response)
 
+        def _timed_start(self, duration, active):
+            nonlocal deadline_ms
+            if type(duration) is not int or not 1 <= duration <= 14_400_000:
+                raise ValueError("invalid duration in milliseconds")
+            if (active or deadline_ms is not None or model.output_state != OutputState.OFF
+                    or model.active_fault != Fault.NONE):
+                raise SimulatorError("timed run requires idle, fault-free output")
+            model.output_on()
+            deadline_ms = time.monotonic_ns() // 1_000_000 + duration
+
         def _post(self, body, active):
             nonlocal deadline_ms
+            if self.path == "/api/v1/timed-run":
+                if set(body) != {"duration_ms"}:
+                    raise ValueError("only duration_ms is accepted")
+                self._timed_start(body["duration_ms"], active)
+                return 200, {"accepted": True}
             if self.path == "/api/v1/setpoints":
                 if active:
                     raise SimulatorError("stop the sequence before changing setpoints")
@@ -226,6 +242,13 @@ def create_server(port: int = 8765, simulator: Simulator | None = None) -> Threa
                 return 200, {"accepted": True, "fault": fault.value}
             elif self.path == "/api/v1/scpi":
                 command = body["command"]
+                if isinstance(command, str) and len(command) <= 128:
+                    match = re.fullmatch(r"OUTP:TIMED ([0-9]{1,8})", command, re.ASCII | re.I)
+                    if match:
+                        self._timed_start(int(match[1]), active)
+                        return 200, {"response": "OK"}
+                    if command.upper() == "OUTP:REMAIN?":
+                        return 200, {"response": str(tick()["auto_off_remaining_ms"] or 0)}
                 if active and isinstance(command, str):
                     normalized = command.strip().upper()
                     if normalized in ("OUTP OFF", "OUTP 0", "*RST"):

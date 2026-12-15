@@ -67,6 +67,8 @@ jobs:
         run: g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Ifirmware/components/device_runtime/include firmware/components/device_runtime/ota_policy.cpp tests/cpp/test_ota_policy.cpp -o /tmp/smartbenchpsu-ota-policy-test && /tmp/smartbenchpsu-ota-policy-test
       - name: Test OTA boot recovery with simulated ESP-IDF partitions
         run: bash firmware/scripts/test_ota_trial.sh
+      - name: Test inactive partition operations with simulated flash
+        run: bash firmware/scripts/test_partition.sh
       - name: Test read-only DPS to runtime, thermal, MQTT and SCPI path
         run: bash firmware/scripts/test_bench_monitor.sh
       - name: Exercise BLE credential handoff with a fake transport

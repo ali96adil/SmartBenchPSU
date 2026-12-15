@@ -63,3 +63,28 @@ class AutomationTests(unittest.TestCase):
             server.shutdown()
             thread.join()
             server.server_close()
+
+    def test_rest_and_scpi_share_deadline(self):
+        model = Simulator()
+        model.setpoints(5, 1)
+        server = create_server(0, model)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        def call(path, body):
+            return request("127.0.0.1", server.server_port, path, body)
+        try:
+            for line in ("OUTP:TIMED 0", "OUTP:TIMED 1000;*RST", "OUTP:TIMED 14400001"):
+                with self.assertRaises(ValueError):
+                    call("scpi", {"command":line})
+            self.assertEqual(call("scpi",{"command":"OUTP:TIMED 60000"})["response"], "OK")
+            self.assertGreater(int(call("scpi",{"command":"OUTP:REMAIN?"})["response"]), 0)
+            with self.assertRaises(ValueError):
+                call("timed-run", {"duration_ms": 30000})
+            call("output", {"enabled":False})
+            self.assertTrue(call("timed-run",{"duration_ms":5000})["accepted"])
+            call("scpi",{"command":"OUTP OFF"})
+            self.assertEqual(call("scpi",{"command":"OUTP:REMAIN?"})["response"], "0")
+        finally:
+            server.shutdown()
+            thread.join()
+            server.server_close()

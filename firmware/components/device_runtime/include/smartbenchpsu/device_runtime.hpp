@@ -40,11 +40,14 @@ class DeviceRuntime final {
 
   BootResult boot(StartupChecks checks = {}, std::uint64_t now_ms = 0U);
   bool setpoints(float voltage_v, float current_a);
+  Setpoints requested_setpoints() const { return safety_.requested_setpoints(); }
   bool observe(const Measurement& measurement, std::uint64_t now_ms);
   // The serialized owner must call periodically using the measurement clock,
   // even when no telemetry arrives. This is not a physical disconnect.
   void poll(std::uint64_t now_ms);
   bool request_enable(std::uint64_t now_ms);
+  // Local one-shot timer. Network peers cannot reset a running deadline.
+  bool request_timed_enable(std::uint64_t now_ms, std::uint64_t duration_ms);
   void request_disable();
   void reject_sample(SafetyFault reason, std::uint64_t now_ms);
   void interlock(bool closed, std::uint64_t now_ms = 0U);
@@ -55,6 +58,7 @@ class DeviceRuntime final {
   const RuntimeHistory& history() const { return history_; }
 
  private:
+  std::uint64_t deadline_{}, last_timed_poll_{};
   bool configuration_valid_{false};
   bool hardware_profile_qualified_{false};
   bool output_control_capable_{false};

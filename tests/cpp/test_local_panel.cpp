@@ -1,3 +1,4 @@
+#include "smartbenchpsu/setpoint_encoder.hpp"
 #include "smartbenchpsu/local_panel.hpp"
 
 #include <cassert>
@@ -62,6 +63,43 @@ struct Fixture {
 };
 
 int main() {
+  Fixture edit;
+  SetpointEncoder dial(edit.device);
+  using Axis = SetpointEncoder::Axis;
+  using Result = SetpointEncoder::Result;
+  std::uint64_t clock = 0;
+  auto rotate = [&](Axis axis, std::initializer_list<unsigned> sequence) {
+    auto result = Result::Idle;
+    for (auto ab : sequence) result = dial.sample(ab, axis, ++clock);
+    return result;
+  };
+  assert(rotate(Axis::Voltage,{0,1,0,1,3,2,0}) == Result::Applied);
+  assert(edit.device.requested_setpoints().voltage_v == 2.01F);
+  assert(rotate(Axis::Current,{0,2,3,1,0}) == Result::Applied);
+  assert(edit.device.requested_setpoints().current_a == 0.499F);
+  assert(rotate(Axis::Voltage,{0,3,2,0}) == Result::Reset);
+  assert(edit.device.setpoints(5,1));
+  assert(rotate(Axis::Voltage,{1,3,2,0}) == Result::Rejected);
+  assert(edit.device.requested_setpoints().voltage_v == 5);
+  Fixture timed;
+  timed.tick(0);
+  auto& runtime = timed.device;
+  assert(!runtime.request_timed_enable(10,0));
+  assert(!runtime.request_timed_enable(10,14400001));
+  assert(!runtime.request_timed_enable(UINT64_MAX,1));
+  assert(runtime.request_timed_enable(10,50));
+  assert(!runtime.request_timed_enable(11,500));
+  runtime.poll(59);
+  assert(runtime.snapshot().output_requested);
+  runtime.poll(60);
+  assert(!runtime.snapshot().output_requested);
+  assert(runtime.request_timed_enable(61,20));
+  runtime.poll(60);
+  assert(!runtime.snapshot().output_requested);
+  assert(runtime.request_timed_enable(62,50));
+  runtime.interlock(false,63);
+  assert(!runtime.snapshot().output_requested);
+  assert(!runtime.request_timed_enable(64,50));
   using E = PanelEvent;
   Fixture f;
   assert(f.hold(1) == E::None);  // Held at boot.

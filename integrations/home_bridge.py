@@ -94,15 +94,15 @@ class Bridge:
         body = json.loads(msg.payload)
         if body == {"stop": True} and body["stop"] is True:
             self.token = None
-            payload = {"enabled": False}
+            path, payload = "output", {"enabled": False}
         else:
             if (not isinstance(body, dict) or set(body) != {"token", "seconds"} or not self.token
                     or body["token"] != self.token or time.monotonic() >= self.expires
                     or type(body["seconds"]) is not int or not 1 <= body["seconds"] <= 14400):
                 return False
             self.token = None
-            payload = {"enabled": True, "auto_off_ms": body["seconds"] * 1000}
-        reply = request("127.0.0.1", self.port, "output", payload)
+            path, payload = "timed-run", {"duration_ms": body["seconds"] * 1000}
+        reply = request("127.0.0.1", self.port, path, payload)
         return reply.get("simulation_only") is True and reply.get("accepted") is True
 
 

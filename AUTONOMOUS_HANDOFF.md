@@ -2,6 +2,13 @@
 
 Updated: 2026-12-15 (Asia/Baghdad)
 
+## 2026-12-15 — HA automation and device timer
+
+- Home Assistant takes priority over BLE. See integrations/README.md. Revision 4b1b23b passed real loopback Mosquitto discovery, replay rejection, forced bridge outage and timed simulator OFF. No connection to a home broker. The only hardware mode is locked diagnostics.
+- Added an atomic simulator timed-start route and SCPI commands. The separate firmware DeviceRuntime supports one-shot, bounded timed requests. No remote output routing. The quadrature decoder changes requested setpoints in Ready only. No pins or UART writes assigned.
+- PartitionStage re-verifies signed content from inactive flash before selection. The alternate CI build enables rollback compilation. Default writer remains blocked. No live update owner or production credentials. Requires a valid running OTA slot, qualified recovery, boot-time evidence and confirmed output off.
+- Test both firmware builds and broker CI. Physical controls, independent trip, boost and ATX require board evidence. Revert the timer batch and 4b1b23b in reverse order to remove this integration.
+
 ## 2026-12-15 — bilingual boot diagnostics
 
 - The home dashboard shows the running partition state and device settings load result. Unknown input clears the corresponding row. No credentials, telemetry or installation commands are exposed.
