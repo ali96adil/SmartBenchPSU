@@ -6,7 +6,7 @@ const $=id=>document.getElementById(id), history=[], events=[];let lang=localSto
 const t=k=>words[lang][k]||k;
 function log(message,kind="info"){events.unshift({at:new Date().toLocaleTimeString(),message,kind});events.length=Math.min(events.length,24);renderLog()}
 function renderLog(){$("eventLog").replaceChildren(...events.slice(0,6).map(e=>{const row=document.createElement("div"),time=document.createElement("span"),msg=document.createElement("strong");row.className="event";time.textContent=e.at;msg.textContent=e.message;row.append(time,msg);return row}));$("logValue").textContent=`${events.length} ${t("eventCount")}`}
-function setLanguage(){showPacks();showRecording(currentLog,canRecord);$("packMessage").textContent="";document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";document.querySelectorAll("[data-i18n]").forEach(el=>el.textContent=t(el.dataset.i18n));$("languageButton").textContent=lang==="en"?"عربي":"English";$("chart").setAttribute("aria-label",t("chartLabel"));renderLog()}
+function setLanguage(){renderPlans();$("planMessage").textContent="";showPacks();showRecording(currentLog,canRecord);$("packMessage").textContent="";document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";document.querySelectorAll("[data-i18n]").forEach(el=>el.textContent=t(el.dataset.i18n));$("languageButton").textContent=lang==="en"?"عربي":"English";$("chart").setAttribute("aria-label",t("chartLabel"));renderLog()}
 async function api(path,body){const response=await fetch(`/api/v1/${path}`,{method:body?"POST":"GET",headers:body?{"Content-Type":"application/json"}:{},body:body?JSON.stringify(body):undefined,cache:"no-store"});let data={};try{data=await response.json()}catch{}if(!response.ok)throw new Error(data.error||`HTTP ${response.status}`);if(data.simulation_only!==true)throw new Error("Simulator response identity missing");return data}
 function updateChart(){const canvas=$("chart"),rect=canvas.getBoundingClientRect(),ratio=window.devicePixelRatio||1;if(!rect.width)return;canvas.width=rect.width*ratio;canvas.height=rect.height*ratio;const ctx=canvas.getContext("2d");ctx.scale(ratio,ratio);const w=rect.width,h=rect.height,pad=20;ctx.clearRect(0,0,w,h);ctx.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue("--line");ctx.lineWidth=1;for(let i=0;i<4;i++){const y=pad+(h-pad*2)*i/3;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}if(history.length<2)return;const max=Math.max(1,...history.map(x=>x.v)),min=Math.min(0,...history.map(x=>x.v)),span=max-min||1;ctx.beginPath();history.forEach((item,i)=>{const x=i*(w/(history.length-1)),y=h-pad-(item.v-min)/span*(h-pad*2);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.strokeStyle="#43d2b0";ctx.lineWidth=2.4;ctx.lineJoin="round";ctx.stroke();const last=history.at(-1);ctx.lineTo(w,h-pad);ctx.lineTo(w, h-pad-(last.v-min)/span*(h-pad*2));ctx.closePath();ctx.fillStyle="#43d2b018";ctx.fill();$("sampleCount").textContent=history.length}
 function render(data){const left=data.auto_off_remaining_ms;
@@ -130,5 +130,66 @@ $("stopPack").onclick=async()=>{
   if(!recordingId)return;
   try{showRecording(await api("battery/stop",{id:recordingId}),false)}
   catch{$("packMessage").textContent=t("packError")}
+};
+Object.assign(words.en,{
+  savePlan:"Save sequence",loadPlan:"Load values",forgetPlan:"Delete",
+  planName:"Sequence name",planSaved:"Saved in this browser",planLoaded:"Values loaded. Output unchanged.",
+  invalidPlan:"Check every value and keep the sequence within one hour.",
+  planNote:"Saves both steps and the standalone timer. Loading changes input fields only."
+});
+Object.assign(words.ar,{
+  savePlan:"حفظ التسلسل",loadPlan:"تحميل القيم",forgetPlan:"حذف",
+  planName:"اسم التسلسل",planSaved:"انحفظ بهذا المتصفح",planLoaded:"تم تحميل القيم من دون تغيير الخرج.",
+  invalidPlan:"راجع القيم وتأكد أن مدة التسلسل لا تتجاوز ساعة.",
+  planNote:"يحفظ الخطوتين ومؤقت التشغيل المنفصل. التحميل يعبّي الحقول فقط."
+});
+const planFields=["step1V","step1A","step1S","step2V","step2A","step2S","timerInput"];
+function validPlan(values){
+  return Array.isArray(values)&&values.length===7&&values.every((value,index)=>{
+    if(!Number.isFinite(value))return false;
+    const input=$(planFields[index]).cloneNode();
+    input.value=String(value);
+    return input.checkValidity();
+  })&&Math.round(values[2]*1000)+Math.round(values[5]*1000)<=3600000;
+}
+function plans(){
+  try{
+    return JSON.parse(localStorage.getItem("sb-plans-v1")||"[]").filter(p=>
+      typeof p?.name==="string"&&p.name.trim()&&p.name.length<=32&&validPlan(p.values)).slice(-12);
+  }catch{return []}
+}
+function writePlans(rows){
+  try{localStorage.setItem("sb-plans-v1",JSON.stringify(rows.slice(-12)));renderPlans();return true}
+  catch{$("planMessage").textContent=t("invalidPlan");return false}
+}
+function renderPlans(){
+  $("planList").replaceChildren(...plans().map(({name,values})=>{
+    const row=document.createElement("div"),title=document.createElement("b");
+    row.className="pack-actions";title.dir="auto";
+    title.textContent=name+" · "+((values[2]+values[5]).toFixed(1))+" s";
+    row.append(title);
+    for(const action of ["loadPlan","forgetPlan"]){
+      const button=document.createElement("button");
+      button.type="button";button.className="small-button";button.textContent=t(action);
+      button.onclick=()=>{
+        if(action==="forgetPlan"){
+          if(writePlans(plans().filter(p=>p.name!==name)))$("planMessage").textContent="";
+          return;
+        }
+        planFields.forEach((id,i)=>$(id).value=values[i]);
+        $("planName").value=name;
+        $("planMessage").textContent=t("planLoaded");
+      };
+      row.append(button);
+    }
+    return row;
+  }));
+}
+$("planForm").onsubmit=e=>{
+  e.preventDefault();
+  const name=$("planName").value.trim(),values=planFields.map(id=>$(id).valueAsNumber);
+  if(!name||!validPlan(values)){$("planMessage").textContent=t("invalidPlan");return}
+  const rows=plans().filter(p=>p.name!==name);
+  if(writePlans([...rows,{name,values}]))$("planMessage").textContent=t("planSaved");
 };
 setLanguage();setTheme();renderPresets();refresh();setInterval(refresh,1000);window.addEventListener("resize",updateChart);if("serviceWorker"in navigator)navigator.serviceWorker.register("/service-worker.js").catch(()=>{});

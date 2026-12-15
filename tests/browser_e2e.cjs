@@ -60,6 +60,15 @@ async function main() {
 
     await page.locator("#step1S").fill("1");
     await page.locator("#step2S").fill("1");
+    await page.locator("#planName").fill("اختبار");
+    await page.locator("#timerInput").fill("21");
+    await page.getByRole("button",{name:"Save sequence"}).click();
+    await page.locator("#step1S").fill("7");
+    await page.locator("#timerInput").fill("5");
+    await page.getByRole("button",{name:"Load values"}).click();
+    assert.equal(await page.locator("#step1S").inputValue(),"1");
+    assert.equal(await page.locator("#timerInput").inputValue(),"21");
+    assert.equal(await page.locator("#outputState").textContent(),"OFF");
     await page.getByRole("button", { name: "Start sequence" }).click();
     await page.locator("#sequenceState").getByText("RUNNING").waitFor({ timeout: 3000 });
     await page.locator("#sequenceState").getByText("COMPLETE").waitFor({ timeout: 5000 });

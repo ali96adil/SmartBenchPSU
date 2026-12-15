@@ -111,3 +111,10 @@ by the broker. It cannot confirm Home Assistant consumption. For exact
 read-only SCPI queries use GET /api/v1/scpi?cmd=*IDN%3F or
 /api/v1/scpi?cmd=SYST%3ASTAT%3F. Development readback is UNAVAILABLE.
 REST diagnostics use HTTP on a trusted home LAN. Do not expose them publicly.
+
+From the same trusted LAN, use `python3 -m integrations.bench_check 192.168.1.30`
+with the exact station address. Four GET requests check development diagnostics,
+lock status and SCPI identity. Exit 0 indicates consistent diagnostic responses
+with MQTT acknowledgements, a factory or valid slot and loaded or default settings.
+Exit 1 means inspect the reported state. Exit 2 means no recognized report.
+No exit code approves energizing the output, charging or flashing.

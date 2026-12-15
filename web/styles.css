@@ -13,3 +13,8 @@
 #packLive{color:var(--accent);font-weight:600}
 #batteryCard summary{cursor:pointer;margin-top:14px;color:var(--muted)}
 #packHistory li{padding:10px 0;border-bottom:1px solid var(--line)}
+
+#planForm label{max-width:100%;min-width:0;flex:1 1 230px}
+#planForm input{min-width:0;flex:1}
+#planForm span{padding-inline-start:12px;white-space:nowrap}
+#planList b{align-self:center;overflow-wrap:anywhere;flex:1 1 140px}
