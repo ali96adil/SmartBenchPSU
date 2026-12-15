@@ -77,3 +77,25 @@ jobs:
         run: bash firmware/scripts/analyze_host.sh
       - name: Run deterministic tests
         run: python -m unittest discover -s tests -v
+
+  mqtt-loopback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Fetch distribution packages without starting a system service
+        run: |
+          sudo apt-get update -qq
+          mkdir -p "$RUNNER_TEMP/debs/partial"
+          sudo apt-get -y --no-install-recommends --download-only \
+            -o Dir::Cache::archives="$RUNNER_TEMP/debs" install mosquitto libmosquitto-dev
+          for deb in "$RUNNER_TEMP"/debs/*.deb; do
+            dpkg-deb -x "$deb" "$RUNNER_TEMP/mqtt"
+          done
+      - name: Verify QoS 1 and retained Last Will with a loopback broker
+        run: |
+          root="$RUNNER_TEMP/mqtt/usr"
+          export PATH="$root/sbin:$PATH" CPATH="$root/include"
+          export LIBRARY_PATH="$root/lib/x86_64-linux-gnu"
+          export LD_LIBRARY_PATH="$LIBRARY_PATH"
+          bash firmware/scripts/test_mqtt_broker.sh

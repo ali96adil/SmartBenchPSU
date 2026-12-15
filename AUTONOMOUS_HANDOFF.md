@@ -2,6 +2,12 @@
 
 Updated: 2026-12-15 (Asia/Baghdad)
 
+## 2026-12-15 — MQTT broker integration test
+
+- Parent 388f749 on Draft #1. Added an isolated loopback Mosquitto CI job using only synthetic messages. See HOME_ASSISTANT.md. The test client is host-only.
+- Local C++ syntax checked against the upstream 2.0.18 header. Check the mqtt-loopback job for execution evidence. No physical device, home network or live HA tests.
+- NEXT verify final CI and retained-will delivery. The remaining device transport needs board and broker configuration. Revert this batch to remove the test.
+
 ## 2026-12-15 — read-only services and package readback
 
 - Draft #1 parent 03f1510 passed six branch and PR runs including both ESP32-S3 builds and browser tests.

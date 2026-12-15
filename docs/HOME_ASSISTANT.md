@@ -58,3 +58,14 @@ and clock regression also terminate the session. Duplicate and unrelated
 tickets cannot advance it. Host tests interrupt every initial publication.
 No broker, transport credentials, live readings or device subscriptions
 were used. Broker acknowledgement does not prove that HA processed a value.
+
+## Broker integration test
+
+The mqtt-loopback job downloads distribution packages without installing a
+system service. On Linux with the Mosquitto daemon and libmosquitto headers
+available, run `bash firmware/scripts/test_mqtt_broker.sh`. It starts an
+ephemeral broker bound to 127.0.0.1 port 28883 with no persistence, then
+removes it. Use an isolated test host. The publish-only test peer uses a
+synthetic sample and the firmware Delivery class. A separate observer checks
+messages and a late subscriber checks retained offline after the publisher
+socket disappears. This test does not configure the ESP, user's broker or HA.
