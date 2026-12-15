@@ -32,3 +32,17 @@ from `firmware/`. This profile retains the application's locked policy and
 optional private network profiles. It uses one 3 MB factory slot; OTA is not
 available in this layout. It is a separate build from the first-boot probe.
 Do not program either build before explicit approval and hardware review.
+
+For the next Wi-Fi-only diagnostic build, add `sdkconfig.wifi-diagnostics`
+after the bench defaults and use a fresh build directory and SDKCONFIG:
+
+```sh
+mkdir -p build-wifi
+idf.py -B build-wifi -D SDKCONFIG="$PWD/build-wifi/sdkconfig" -D 'SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.bench-diagnostics;sdkconfig.wifi-diagnostics' build
+```
+
+This build requires a separately provisioned private station profile to join
+Wi-Fi. Review the NVS partition and credential handling before any write.
+No MQTT connection is compiled in this variant. Its NVS partition is at
+0x400000, separate from the original bridge NVS at 0x9000. Provisioning that
+partition requires separate approval and a private local profile.

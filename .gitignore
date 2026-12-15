@@ -5,6 +5,7 @@ venv/
 .pytest_cache/
 firmware/build/
 firmware/build-bench/
+firmware/build-wifi/
 firmware/sdkconfig
 firmware/managed_components/
 

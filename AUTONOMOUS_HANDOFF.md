@@ -9,8 +9,10 @@ Updated: 2026-12-15 (Asia/Baghdad)
   test. The 15-second capture showed stable heap and increasing uptime.
 - No full-chip erase, eFuse change, power control, network connection or Home
   Assistant change occurred. See [bring-up evidence](docs/BRINGUP_STATUS.md).
-- Next: prepare a separately reviewed network diagnostics run. The first probe
-  has no Wi-Fi service; any further flash requires authorization for that image.
+- Prepared and compiled a Wi-Fi diagnostics variant with MQTT disabled and a
+  separate NVS partition at 0x400000. No credentials or writes were made.
+  Next: review private provisioning and obtain approval for the firmware and
+  NVS writes before testing Wi-Fi on the device.
 
 ## Local read-only inspection and first-boot preparation
 

@@ -58,3 +58,14 @@ long-duration or forced watchdog qualification.
 The probe has no network service. Wi-Fi, MQTT, discovery, dashboard,
 REST/SCPI, persistence and OTA have not been exercised on this device.
 The original full-flash backups and boot logs remain private outside Git.
+
+## Next Wi-Fi diagnostics build
+
+The 8 MB Wi-Fi diagnostics variant compiled locally with ESP-IDF v5.5.6.
+The application is 0xc8590 bytes, leaving 74% of its 3 MB slot free. MQTT is
+disabled. The NVS partition is at 0x400000 so the original bridge NVS at
+0x9000 remains outside the new partition table. Dashboard assets and watchdog
+configuration were checked. No Wi-Fi credentials were provisioned and this
+variant was not programmed. Joining a network requires a private station
+profile and separate approval for both the firmware and NVS writes. Review
+credential storage before use: flash encryption is disabled on this chip.

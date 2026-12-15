@@ -8,6 +8,8 @@ Updated: 2026-12-15 (Asia/Baghdad)
   PSRAM memory test and short uptime observation passed. See
   [bring-up evidence](BRINGUP_STATUS.md).
 - Device network tests remain pending; the first probe contains no Wi-Fi.
+- Wi-Fi diagnostics now builds with MQTT disabled and isolated NVS at
+  0x400000. Provisioning and device testing await separate write approval.
 
 ## Local first-boot preparation
 
