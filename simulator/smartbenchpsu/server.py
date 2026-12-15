@@ -17,6 +17,7 @@ from .model import Fault, OutputState, Simulator, SimulatorError
 from .scpi import ScpiError, execute as execute_scpi
 from .mqtt_discovery import build_discovery
 from .sequence import SequenceRunner
+from .battery_log import BatteryLog
 
 
 MAX_BODY_BYTES = 4096
@@ -62,6 +63,7 @@ def create_server(port: int = 8765, simulator: Simulator | None = None) -> Threa
     """Create an API server bound only to IPv4 loopback."""
     model = simulator or Simulator()
     sequence = SequenceRunner(model)
+    battery = BatteryLog()
 
     owner = Lock()
     deadline_ms = None
@@ -75,6 +77,7 @@ def create_server(port: int = 8765, simulator: Simulator | None = None) -> Threa
             if model.output_state != OutputState.ON:
                 deadline_ms = None
         state = sequence.advance(now)
+        battery.tick(model, now)
         state["auto_off_remaining_ms"] = None if deadline_ms is None else deadline_ms - now
         return state
 
@@ -160,9 +163,12 @@ def create_server(port: int = 8765, simulator: Simulator | None = None) -> Threa
                                  "telemetry": _json_safe(asdict(model.sample()))}
                 except SimulatorError:
                     return 503, {"error": "simulated telemetry unavailable"}
+            elif self.path == "/api/v1/battery":
+                return 200, battery.snapshot()
             elif self.path == "/api/v1/telemetry":
                 try:
                     return 200, {"telemetry": _json_safe(asdict(model.sample())),
+                                 "battery": battery.snapshot(),
                                  "auto_off_remaining_ms": state["auto_off_remaining_ms"]}
                 except SimulatorError as exc:
                     return 503, {"error": str(exc)}
@@ -200,6 +206,15 @@ def create_server(port: int = 8765, simulator: Simulator | None = None) -> Threa
 
         def _post(self, body, active):
             nonlocal deadline_ms
+            if self.path == "/api/v1/battery/start":
+                battery.start(body, model, time.monotonic_ns() // 1_000_000)
+                return 200, battery.snapshot()
+            if self.path == "/api/v1/battery/stop":
+                if (set(body) != {"id"} or type(body["id"]) is not int or
+                        not battery.active or body["id"] != battery.active["id"]):
+                    raise SimulatorError("recording changed")
+                battery.stop("manual")
+                return 200, battery.snapshot()
             if self.path == "/api/v1/timed-run":
                 if set(body) != {"duration_ms"}:
                     raise ValueError("only duration_ms is accepted")

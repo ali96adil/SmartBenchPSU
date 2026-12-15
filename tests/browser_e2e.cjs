@@ -35,7 +35,17 @@ async function main() {
     assert.equal(await page.locator("#modeValue").textContent(), "CV");
 
     await page.locator("#timerStatus").getByText("remaining").waitFor({ timeout: 3000 });
+    await page.locator("#packType").selectOption("LiFePO4");
+    await page.locator("#packSeries").fill("4");
+    await page.locator("#packAh").fill("12");
+    await page.locator("#packBms").selectOption("absent");
+    await page.locator("#savePack").click();
+    await page.locator("#recordPack").click();
+    await page.locator("#batteryState").getByText("Recording").waitFor({timeout:4000});
     await page.reload({ waitUntil: "domcontentloaded" });
+    await page.locator("#batteryState").getByText("Recording").waitFor({timeout:4000});
+    assert.match(await page.locator("#packLive").textContent(), /LiFePO4/);
+    assert.equal(await page.locator("#savedPacks button").count(), 1);
     await page.locator("#timerStatus").getByText("remaining").waitFor({ timeout: 3000 });
     await page.locator("#outputState").getByText("ON").waitFor({ timeout: 3000 });
 
@@ -46,6 +56,7 @@ async function main() {
     assert.equal(download.suggestedFilename(), "smartbenchpsu-simulator.csv");
     await page.getByRole("button", { name: "Output OFF" }).click();
     await page.locator("#outputState").getByText("OFF").waitFor({ timeout: 3000 });
+    await page.waitForFunction(()=>document.querySelector("#packHistory").textContent.includes("Output off"));
 
     await page.locator("#step1S").fill("1");
     await page.locator("#step2S").fill("1");

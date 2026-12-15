@@ -6,7 +6,7 @@ const $=id=>document.getElementById(id), history=[], events=[];let lang=localSto
 const t=k=>words[lang][k]||k;
 function log(message,kind="info"){events.unshift({at:new Date().toLocaleTimeString(),message,kind});events.length=Math.min(events.length,24);renderLog()}
 function renderLog(){$("eventLog").replaceChildren(...events.slice(0,6).map(e=>{const row=document.createElement("div"),time=document.createElement("span"),msg=document.createElement("strong");row.className="event";time.textContent=e.at;msg.textContent=e.message;row.append(time,msg);return row}));$("logValue").textContent=`${events.length} ${t("eventCount")}`}
-function setLanguage(){document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";document.querySelectorAll("[data-i18n]").forEach(el=>el.textContent=t(el.dataset.i18n));$("languageButton").textContent=lang==="en"?"عربي":"English";$("chart").setAttribute("aria-label",t("chartLabel"));renderLog()}
+function setLanguage(){showPacks();showRecording(currentLog,canRecord);$("packMessage").textContent="";document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";document.querySelectorAll("[data-i18n]").forEach(el=>el.textContent=t(el.dataset.i18n));$("languageButton").textContent=lang==="en"?"عربي":"English";$("chart").setAttribute("aria-label",t("chartLabel"));renderLog()}
 async function api(path,body){const response=await fetch(`/api/v1/${path}`,{method:body?"POST":"GET",headers:body?{"Content-Type":"application/json"}:{},body:body?JSON.stringify(body):undefined,cache:"no-store"});let data={};try{data=await response.json()}catch{}if(!response.ok)throw new Error(data.error||`HTTP ${response.status}`);if(data.simulation_only!==true)throw new Error("Simulator response identity missing");return data}
 function updateChart(){const canvas=$("chart"),rect=canvas.getBoundingClientRect(),ratio=window.devicePixelRatio||1;if(!rect.width)return;canvas.width=rect.width*ratio;canvas.height=rect.height*ratio;const ctx=canvas.getContext("2d");ctx.scale(ratio,ratio);const w=rect.width,h=rect.height,pad=20;ctx.clearRect(0,0,w,h);ctx.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue("--line");ctx.lineWidth=1;for(let i=0;i<4;i++){const y=pad+(h-pad*2)*i/3;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}if(history.length<2)return;const max=Math.max(1,...history.map(x=>x.v)),min=Math.min(0,...history.map(x=>x.v)),span=max-min||1;ctx.beginPath();history.forEach((item,i)=>{const x=i*(w/(history.length-1)),y=h-pad-(item.v-min)/span*(h-pad*2);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.strokeStyle="#43d2b0";ctx.lineWidth=2.4;ctx.lineJoin="round";ctx.stroke();const last=history.at(-1);ctx.lineTo(w,h-pad);ctx.lineTo(w, h-pad-(last.v-min)/span*(h-pad*2));ctx.closePath();ctx.fillStyle="#43d2b018";ctx.fill();$("sampleCount").textContent=history.length}
 function render(data){const left=data.auto_off_remaining_ms;
@@ -23,7 +23,7 @@ function clearReadings(){
     $(id).textContent="—";
   }
 }
-async function refresh(){try{const data=await api("telemetry");render(data);await refreshSequence();if(!online){online=true;$("connectionText").textContent=t("connected");$("connectionDot").className="dot online"}}catch(error){if(online)log(t("connectionLost"),"error");online=false;lastAt=0;clearReadings();
+async function refresh(){try{const data=await api("telemetry");render(data);showRecording(data.battery,data.telemetry.output==="ON"&&data.telemetry.fault==="none");await refreshSequence();if(!online){online=true;$("connectionText").textContent=t("connected");$("connectionDot").className="dot online"}}catch(error){if(online)log(t("connectionLost"),"error");online=false;lastAt=0;clearReadings();showRecording(null,false);
   $("sequenceState").textContent="—";
   $("sequenceProgress").textContent="—";
   $("sequenceState").className="state-pill";
@@ -48,4 +48,87 @@ $("presetForm").addEventListener("submit",e=>{if(e.submitter?.id!=="confirmPrese
 $("languageButton").addEventListener("click",()=>{lang=lang==="en"?"ar":"en";localStorage.setItem("sb-lang",lang);setLanguage()});
 $("themeButton").addEventListener("click",()=>{localStorage.setItem("sb-theme",document.documentElement.classList.contains("light")?"dark":"light");setTheme()});
 $("exportCsv").addEventListener("click",()=>{const rows=[["time","voltage_v","current_a","power_w"],...history.map(x=>[x.at,x.v,x.a,x.w])];const blob=new Blob([rows.map(row=>row.join(",")).join("\n")],{type:"text/csv"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="smartbenchpsu-simulator.csv";a.click();URL.revokeObjectURL(url)});
+Object.assign(words.en,{
+  batteryMode:"SIMULATOR LOG",batteryTitle:"Battery sessions",
+  batteryHint:"Record simulated supply readings while output is ON. A profile never changes settings or verifies protection. Temperature is simulated supply temperature.",
+  chemistry:"Chemistry",series:"Series cells (S)",capacity:"Capacity (Ah)",unknown:"Unknown",present:"Present",absent:"Absent",
+  savePack:"Save profile",recordPack:"Record running output",stopPack:"Stop recording",pastPacks:"Recent recordings · cleared on server restart",
+  idle:"Idle",recording:"Recording",output_off:"Output off",gap:"Sample gap",manual:"Stopped manually",
+  packError:"Check the connection and simulated output state.",profileSaved:"Saved in this browser.",noProtection:"No confirmed BMS. Physical charging is disabled."
+});
+Object.assign(words.ar,{
+  batteryMode:"سجل المحاكي",batteryTitle:"جلسات البطارية",
+  batteryHint:"سجّل قراءات المزوّد المحاكى أثناء التشغيل. الملف لا يغيّر الإعدادات ولا يتحقق من الحماية. الحرارة المعروضة تخص المزوّد المحاكى.",
+  chemistry:"نوع البطارية",series:"الخلايا على التوالي (S)",capacity:"السعة (Ah)",unknown:"غير معروف",present:"موجود",absent:"بدون",
+  savePack:"حفظ الملف",recordPack:"تسجيل الخرج العامل",stopPack:"إنهاء التسجيل",pastPacks:"آخر التسجيلات · تُمسح عند إعادة تشغيل الخادم",
+  idle:"متوقف",recording:"جارٍ التسجيل",output_off:"انطفأ الخرج",gap:"انقطاع القراءات",manual:"إيقاف يدوي",
+  packError:"تحقق من الاتصال وحالة الخرج بالمحاكي.",profileSaved:"انحفظ بهذا المتصفح.",noProtection:"لم يتم تأكيد الحماية. الشحن الفعلي معطّل."
+});
+let currentLog=null, recordingId=null, canRecord=false;
+const packFields=["packType","packSeries","packAh","packBms"];
+function packData(){
+  return {chemistry:$("packType").value,series:Number($("packSeries").value),
+    capacity_ah:Number($("packAh").value),bms:$("packBms").value};
+}
+function packLabel(p){return [p.chemistry,p.series+"S",p.capacity_ah+" Ah","BMS "+t(p.bms)].join(" · ")}
+function fillPack(p){
+  $("packType").value=p.chemistry;$("packSeries").value=p.series;
+  $("packAh").value=p.capacity_ah;$("packBms").value=p.bms;
+  $("packMessage").textContent=p.bms==="present"?"":t("noProtection");
+}
+function saved(){
+  try{
+    const entries=JSON.parse(localStorage.getItem("sb-battery-v1")||"[]");
+    return entries.filter(p=>p && ["Li-ion","LiFePO4"].includes(p.chemistry)&&
+      ["unknown","present","absent"].includes(p.bms)&&Number.isInteger(p.series)&&Number.isFinite(p.capacity_ah)).slice(-12);
+  }catch{return []}
+}
+function showPacks(){
+  $("savedPacks").replaceChildren(...saved().map(p=>{
+    const button=document.createElement("button");
+    button.type="button";button.className="small-button";button.textContent=packLabel(p);
+    button.disabled=!!recordingId;button.onclick=()=>fillPack(p);return button;
+  }));
+}
+function summaryLine(row){
+  return [packLabel(row.profile),Math.floor(row.elapsed_ms/1000)+" s",row.wh.toFixed(5)+" Wh",
+    row.ah.toFixed(5)+" Ah",row.peak_c.toFixed(1)+" °C",t(row.reason)].join(" · ");
+}
+function showRecording(info,permitted){
+  currentLog=info;canRecord=permitted;
+  const row=info?.active;
+  const changed=recordingId!==(row?.id??null);
+  recordingId=row?.id??null;
+  if(changed&&row)fillPack(row.profile);
+  if(changed)showPacks();
+  for(const id of [...packFields,"savePack"])$(id).disabled=!!row;
+  $("recordPack").disabled=!!row||!permitted;
+  $("stopPack").disabled=!row;
+  $("batteryState").textContent=info?t(row?"recording":"idle"):"—";
+  $("packLive").textContent=row?summaryLine(row):"";
+  $("packHistory").replaceChildren(...(info?.history||[]).map(entry=>{
+    const li=document.createElement("li");li.textContent=summaryLine(entry);return li;
+  }));
+}
+$("packBms").onchange=()=>fillPack(packData());
+$("batteryForm").onsubmit=async e=>{
+  e.preventDefault();
+  const p=packData();
+  try{
+    if(e.submitter?.id==="recordPack"){
+      if(!canRecord||recordingId)return;
+      $("recordPack").disabled=true;
+      showRecording(await api("battery/start",p),false);
+    }else{
+      const entries=saved().filter(item=>JSON.stringify(item)!==JSON.stringify(p));
+      localStorage.setItem("sb-battery-v1",JSON.stringify([...entries,p].slice(-12)));
+      showPacks();$("packMessage").textContent=t("profileSaved");
+    }
+  }catch{$("packMessage").textContent=t("packError")}
+};
+$("stopPack").onclick=async()=>{
+  if(!recordingId)return;
+  try{showRecording(await api("battery/stop",{id:recordingId}),false)}
+  catch{$("packMessage").textContent=t("packError")}
+};
 setLanguage();setTheme();renderPresets();refresh();setInterval(refresh,1000);window.addEventListener("resize",updateChart);if("serviceWorker"in navigator)navigator.serviceWorker.register("/service-worker.js").catch(()=>{});

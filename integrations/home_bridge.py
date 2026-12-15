@@ -42,7 +42,19 @@ class Bridge:
 
     def discover(self):
         if not self.device:
-            return build_discovery()
+            items = build_discovery()
+            for key, name, unit in (("session_wh", "Logged energy", "Wh"),
+                                    ("session_ah", "Logged charge", "Ah"),
+                                    ("session_status", "Recording status", None)):
+                uid = "smartbenchpsu_simulator_" + key
+                payload = {"unique_id": uid, "name": name, "device": items[0]["payload"]["device"],
+                           "availability_topic": self.base + "/availability",
+                           "state_topic": self.base + "/telemetry",
+                           "value_template": "{{ value_json." + key + " }}"}
+                if unit:
+                    payload["unit_of_measurement"] = unit
+                items.append({"topic": "homeassistant/sensor/" + uid + "/config", "payload": payload})
+            return items
         items = []
         for field, name, unit in (("uptime_s", "Uptime", "s"), ("free_heap_bytes", "Free memory", "B"),
                                   ("station_restarts", "Wi-Fi restarts", None),
@@ -78,6 +90,11 @@ class Bridge:
                 and all(type(t[k]) in (int, float) and math.isfinite(t[k]) for k in keys)):
             raise ValueError("no valid simulation sample")
         state = {k: t[k] for k in (*keys, "fault", "output")}
+        log = data.get("battery", {})
+        record = log.get("active") or next(iter(log.get("history", [])), None)
+        state["session_status"] = record["reason"] if record else "idle"
+        for key in ("wh", "ah"):
+            state["session_" + key] = round(record[key], 6) if record else None
         if self.timer and t["output"] == "OFF":
             now = time.monotonic()
             if not self.token or now >= self.expires:

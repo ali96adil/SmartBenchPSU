@@ -47,9 +47,17 @@ class AutomationTests(unittest.TestCase):
             self.assertTrue(b.command(message(token)))
             self.assertFalse(b.command(message(token)))
             self.assertEqual(model.output_state.value, "ON")
+            base = ("127.0.0.1", server.server_port)
+            meta = dict(chemistry="Li-ion", series=3, capacity_ah=1, bms="unknown")
+            record = request(*base, "battery/start", meta)
+            with self.assertRaises(ValueError):
+                request(*base, "battery/stop", {"id": record["active"]["id"] + 1})
+            self.assertEqual(b.sample()["session_status"], "recording")
             # No more polling, network commands or broker heartbeats.
             time.sleep(1.2)
             self.assertEqual(model.output_state.value, "OFF")
+            self.assertEqual(b.sample()["session_status"], "output_off")
+            self.assertEqual(b.sample()["session_ah"], 0)
             token2 = b.sample()["run_token"]
             self.assertNotEqual(token2, token)
             b.expires = 0

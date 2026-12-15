@@ -17,7 +17,7 @@ python -m integrations.home_bridge --broker broker.example.org --ca ca.pem --sim
 ```
 
 Use --broker 127.0.0.1 --loopback only for an isolated local broker.
-Omit --sim-timer for monitoring only. The bridge publishes five discovery
+Omit --sim-timer for monitoring only. The bridge publishes eight discovery
 entries and non-retained state every second. An invalid source goes offline.
 The example automation is disabled at startup. Change 20:00 and 900 seconds
 as needed, then enable it in a test instance. Allow the bridge to publish its
@@ -48,3 +48,24 @@ only when idle, fault-free and configured. POST /api/v1/scpi with
 {"command":"OUTP:TIMED 60000"} uses the same operation. OUTP:REMAIN?
 returns milliseconds. OUTP OFF stops the simulator. This is an HTTP SCPI
 subset. No public TCP listener or power control is enabled.
+
+## Battery session log (simulator only)
+
+Save up to 12 profile labels in the browser. Li-ion and LiFePO4, series count,
+capacity and reported BMS presence describe a session. They never select a
+charge voltage or current, enable an output or establish that protection works.
+The simulator models a resistive load. Its temperature is the simulated supply
+temperature. Session Wh and Ah are output estimates, not stored battery energy
+or state of charge. No physical battery or BMS is connected.
+
+While the simulated output runs, POST /api/v1/battery/start with e.g.
+{"chemistry":"Li-ion","series":3,"capacity_ah":2,"bms":"unknown"}.
+GET /api/v1/battery returns the active recording and the last 20 completed
+recordings in server memory. POST /api/v1/battery/stop with the active id
+as {"id":1} ends observation only. Output OFF, faults, time reversal or a
+sampling gap over two seconds end the recording. Server restart clears logs.
+
+The simulator bridge exposes session_wh, session_ah and session_status on
+its usual telemetry topic. Totals represent the active or last recording.
+No profile identifiers are published. Invalid source data takes the bridge
+offline. The locked board diagnostics mode is unchanged.

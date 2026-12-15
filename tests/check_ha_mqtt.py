@@ -34,7 +34,9 @@ if __name__ == "__main__":
         for item in b.discover():
             assert json.loads(wait(item["topic"]))["expire_after"] == 10
         wait(b.base+"/availability",b"online")
-        token = json.loads(wait(b.base+"/telemetry"))["run_token"]
+        initial = json.loads(wait(b.base+"/telemetry"))
+        assert initial["session_status"] == "idle" and initial["session_wh"] is None
+        token = initial["run_token"]
         msg = json.dumps(dict(token=token,seconds=2))
         peer.publish(b.base+"/timer",msg,1)
         wait(b.base+"/result",b"accepted")
