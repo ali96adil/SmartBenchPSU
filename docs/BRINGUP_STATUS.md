@@ -69,3 +69,15 @@ configuration were checked. No Wi-Fi credentials were provisioned and this
 variant was not programmed. Joining a network requires a private station
 profile and separate approval for both the firmware and NVS writes. Review
 credential storage before use: flash encryption is disabled on this chip.
+
+## Authorized Wi-Fi firmware boot
+
+The three Wi-Fi variant files were programmed and their hashes verified. The
+board booted with 2 MB PSRAM and the task watchdog enabled. The runtime reported
+`profile_unavailable`, as expected without a private station profile. No NVS
+credentials were written and no network connection was established. MQTT and
+physical output control remain disabled. The original backup is retained.
+
+Private station provisioning requires the user to enter and confirm the
+credential locally. The new NVS partition is unencrypted; use a test network
+and review its exposure before provisioning. Never commit credentials.

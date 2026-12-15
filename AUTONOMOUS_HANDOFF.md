@@ -2,6 +2,15 @@
 
 Updated: 2026-12-15 (Asia/Baghdad)
 
+## Authorized Wi-Fi firmware boot
+
+- Programmed and verified the Wi-Fi diagnostics variant. Normal boot and PSRAM
+  passed; the watchdog subscribed. The station profile is unavailable, so no
+  Wi-Fi connection was attempted. MQTT and physical control are disabled.
+- Private NVS provisioning needs user entry and confirmation of the credential
+  locally. See [bring-up evidence](docs/BRINGUP_STATUS.md). No credentials were
+  committed or written to the device in this step.
+
 ## First authorized probe boot
 
 - The approved first-boot probe was written and all three file hashes verified.

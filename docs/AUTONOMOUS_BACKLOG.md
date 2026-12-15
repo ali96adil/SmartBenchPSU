@@ -2,6 +2,11 @@
 
 Updated: 2026-12-15 (Asia/Baghdad)
 
+## Wi-Fi firmware boot
+
+- Wi-Fi variant programmed and verified. Boot passed; no station profile is
+  present. User entry of a private credential is needed for the Wi-Fi test.
+
 ## First authorized probe boot
 
 - Three files programmed and hashes verified. Normal boot, 8 MB flash, 2 MB
