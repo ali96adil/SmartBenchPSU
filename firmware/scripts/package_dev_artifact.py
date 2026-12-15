@@ -80,6 +80,42 @@ def package_dev_artifact(
     return archive_path, checksum_path, manifest
 
 
+def verify_package(archive: Path, checksum: Path, binary: Path, version: str,
+                   source: str, build: str) -> None:
+    """Read back the local build against its inputs, without extracting files."""
+    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+    if checksum.read_bytes() != f"{digest}  {archive.name}\n".encode("ascii"):
+        raise ValueError("development archive checksum mismatch")
+    app = binary.read_bytes()
+    if not app:
+        raise ValueError("empty development application")
+    expected = {
+        "artifact_kind": "development-only",
+        "flash_approved": False,
+        "hardware_qualification": "not-performed",
+        "target": "esp32s3",
+        "esp_idf_version": version.strip(),
+        "source_commit": source.lower(),
+        "build_commit": build.lower(),
+        "application_binary": {
+            "name": "smartbenchpsu_firmware.bin",
+            "size_bytes": len(app),
+            "sha256": hashlib.sha256(app).hexdigest(),
+        },
+    }
+    files = {
+        "smartbenchpsu_firmware.bin": app,
+        "manifest.json": (json.dumps(expected, indent=2, sort_keys=True) + "\n").encode(),
+        "DEVELOPMENT-ONLY.txt": DEVELOPMENT_NOTICE.encode(),
+    }
+    with zipfile.ZipFile(archive) as package:
+        if sorted(package.namelist()) != sorted(files):
+            raise ValueError("unexpected development package members")
+        for name, data in files.items():
+            if package.getinfo(name).file_size != len(data) or package.read(name) != data:
+                raise ValueError(f"development package mismatch in {name}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", type=Path, required=True)
@@ -91,6 +127,9 @@ def main() -> None:
     archive, checksum, manifest = package_dev_artifact(
         args.binary, args.output_dir, args.idf_version, args.commit, args.build_commit
     )
+    verify_package(archive, checksum, args.binary, args.idf_version,
+                   args.commit, args.build_commit or args.commit)
+    print("Verified archive, source and build revisions, development flags and app bytes")
     print(f"Development-only package: {archive}")
     print(f"Package SHA256 file: {checksum}")
     print(f"App SHA256: {manifest['application_binary']['sha256']}")

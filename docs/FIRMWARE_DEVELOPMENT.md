@@ -55,3 +55,12 @@ It has no board profile, GPIO/UART mapping, DPS5005 transport, network service,
 physical output control, or approved flash artifact. CI app packages are development-only and incomplete for recovery. The FC03 parser and bounded
 read client are linked as ESP-IDF components but are not invoked against a
 device. Host fixtures remain provisional and do not qualify the V1.4 unit.
+
+## Package readback
+
+The CI packaging command reopens the development ZIP before upload. It
+checks the SHA256 sidecar, exact member list, notice, app bytes against
+the linked binary, target, ESP-IDF version, source and build revisions,
+and development flags. A mismatch fails the command. This tests local
+packaging integrity only. It supplies no trusted signature, OTA approval,
+partition verification or recovery guarantee.

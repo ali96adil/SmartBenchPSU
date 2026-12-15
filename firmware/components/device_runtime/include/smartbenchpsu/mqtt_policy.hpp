@@ -1,5 +1,7 @@
 #pragma once
 
+#include "smartbenchpsu/readback.hpp"
+
 #include <cstddef>
 #include <cstdint>
 #include <string_view>
@@ -20,17 +22,8 @@ bool allows_publish(std::string_view topic, std::string_view device_id);
 // This version exposes telemetry only; no MQTT control subscription is allowed.
 bool allows_subscribe(std::string_view topic, std::string_view device_id);
 
-// Only independently validated readback belongs here. A requested output
-// state or a provisional register interpretation is not readback.
-enum class OutputReadback { Unknown, Off, On };
-struct Reading {
-  std::uint32_t millivolts{};
-  std::uint32_t milliamps{};
-  std::uint32_t milliwatts{};
-  OutputReadback output{OutputReadback::Unknown};
-  std::uint64_t captured_ms{};
-  bool valid{false};
-};
+using readback::OutputReadback;
+using readback::Reading;
 
 enum class PublishPlan { None, Offline, StateThenOnline, State };
 
@@ -73,5 +66,39 @@ bool prepare_publication(Entity entity, std::string_view device_id,
                          const Reading& reading, std::uint64_t now_ms,
                          std::uint64_t max_age_ms, Publication& result);
 bool prepare_last_will(std::string_view device_id, Publication& result);
+
+// Single owner, one QoS 1 publication in flight. The transport maps each
+// local ticket to a packet ID within one connection and confirms PUBACK.
+enum class Action { Wait, Publish, AbortConnection };
+
+struct Packet {
+  Discovery message{};  // Space for either discovery or scalar payload.
+  std::uint64_t ticket{};
+};
+
+class Delivery final {
+ public:
+  static constexpr std::uint64_t kAckTimeoutMs = 5000;
+  // Call only after a verified connection with prepare_last_will installed.
+  bool connected(std::string_view device_id, std::uint64_t now_ms,
+                 std::uint64_t max_age_ms);
+  void disconnect();
+  Action next(const Reading& latest, std::uint64_t now_ms, Packet& packet);
+  bool acknowledge(std::uint64_t ticket, std::uint64_t now_ms);
+
+ private:
+  enum class Phase { Closed, InitialOffline, Discover, Idle, States, Online, Offline };
+  Phase phase_{Phase::Closed};
+  PublishSchedule schedule_{};
+  char id_[kMaxDeviceIdBytes + 1]{};
+  Reading batch_{};
+  std::size_t index_{};
+  bool announce_{};
+  bool pending_{};
+  std::uint64_t ticket_{};
+  std::uint64_t sent_ms_{};
+  std::uint64_t last_ms_{};
+  std::uint64_t max_age_ms_{};
+};
 
 }  // namespace smartbenchpsu::mqtt

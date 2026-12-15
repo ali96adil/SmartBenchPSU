@@ -1,15 +1,10 @@
 #include "smartbenchpsu/mqtt_policy.hpp"
 
 #include <cstdio>
+#include <cstring>
 
 namespace smartbenchpsu::mqtt {
 namespace {
-
-bool fresh(const Reading& reading, std::uint64_t now_ms, std::uint64_t max_age_ms) {
-  return reading.valid && max_age_ms != 0 &&
-      reading.captured_ms <= now_ms && now_ms - reading.captured_ms <= max_age_ms &&
-      (reading.output == OutputReadback::On || reading.output == OutputReadback::Off);
-}
 
 const char* entity_name(Entity entity) {
   switch (entity) {
@@ -243,6 +238,105 @@ bool prepare_publication(Entity entity, std::string_view device_id,
 
 bool prepare_last_will(std::string_view device_id, Publication& result) {
   return prepare_publication(Entity::Availability, device_id, {}, 0, 0, result);
+}
+
+namespace {
+constexpr Entity kEntities[] = {Entity::Voltage, Entity::Current, Entity::Power,
+                                Entity::OutputState};
+constexpr auto kEntityCount = sizeof(kEntities) / sizeof(kEntities[0]);
+}  // namespace
+
+void Delivery::disconnect() {
+  phase_ = Phase::Closed;
+  pending_ = false;
+  schedule_.disconnect();
+  batch_ = {};
+  // Preserve ticket_ across reconnects to reject late acknowledgements.
+}
+
+bool Delivery::connected(std::string_view id, std::uint64_t now, std::uint64_t age) {
+  if (phase_ != Phase::Closed || !valid_device_id(id) || age == 0) return false;
+  std::memcpy(id_, id.data(), id.size());
+  id_[id.size()] = 0;
+  max_age_ms_ = age;
+  last_ms_ = now;
+  schedule_.connected(now);
+  schedule_.poll({}, now, age);  // InitialOffline is sent explicitly below.
+  phase_ = Phase::InitialOffline;
+  return true;
+}
+
+Action Delivery::next(const Reading& latest, std::uint64_t now, Packet& packet) {
+  packet = {};
+  const auto abort = [&]() {
+    packet = {};
+    disconnect();
+    return Action::AbortConnection;
+  };
+  if (phase_ == Phase::Closed || now < last_ms_) return abort();
+  last_ms_ = now;
+  if ((phase_ == Phase::States || phase_ == Phase::Online) &&
+      (!fresh(batch_, now, max_age_ms_) || !fresh(latest, now, max_age_ms_) ||
+       latest.output != batch_.output || latest.captured_ms < batch_.captured_ms)) return abort();
+  if (pending_) {
+    if (now - sent_ms_ >= kAckTimeoutMs) return abort();
+    return Action::Wait;
+  }
+  if (phase_ == Phase::Idle) {
+    const auto plan = schedule_.poll(latest, now, max_age_ms_);
+    if (plan == PublishPlan::None) return Action::Wait;
+    if (plan == PublishPlan::Offline) {
+      phase_ = Phase::Offline;
+    } else {
+      index_ = 0;
+      batch_ = latest;
+      announce_ = plan == PublishPlan::StateThenOnline;
+      phase_ = Phase::States;
+    }
+  }
+  auto& msg = packet.message;
+  if (phase_ == Phase::Discover) {
+    if (!prepare_discovery(kEntities[index_], id_, msg)) return abort();
+  } else {
+    Publication item{};
+    const auto entity = phase_ == Phase::States ? kEntities[index_] : Entity::Availability;
+    const bool offline = phase_ == Phase::Offline || phase_ == Phase::InitialOffline;
+    if (!prepare_publication(entity, id_, offline ? Reading{} : batch_, now, max_age_ms_, item))
+      return abort();
+    std::memcpy(msg.topic, item.topic, sizeof(item.topic));
+    std::memcpy(msg.payload, item.payload, sizeof(item.payload));
+    msg.retain = item.retain;
+  }
+  if (!allows_publish(msg.topic, id_) || ticket_ == UINT64_MAX) return abort();
+  packet.ticket = ++ticket_;
+  sent_ms_ = now;
+  pending_ = true;
+  return Action::Publish;
+}
+
+bool Delivery::acknowledge(std::uint64_t ticket, std::uint64_t now) {
+  if (!pending_ || ticket != ticket_) return false;
+  if (now < last_ms_ || now - sent_ms_ >= kAckTimeoutMs ||
+      ((phase_ == Phase::States || phase_ == Phase::Online) &&
+       !fresh(batch_, now, max_age_ms_))) {
+    disconnect();
+    return false;
+  }
+  pending_ = false;
+  last_ms_ = now;
+  switch (phase_) {
+    case Phase::InitialOffline: index_ = 0; phase_ = Phase::Discover; break;
+    case Phase::Discover:
+      if (++index_ == kEntityCount) phase_ = Phase::Idle;
+      break;
+    case Phase::States:
+      if (++index_ == kEntityCount) phase_ = announce_ ? Phase::Online : Phase::Idle;
+      break;
+    case Phase::Online:
+    case Phase::Offline: phase_ = Phase::Idle; break;
+    default: disconnect(); return false;
+  }
+  return true;
 }
 
 }  // namespace smartbenchpsu::mqtt

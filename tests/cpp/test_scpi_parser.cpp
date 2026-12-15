@@ -80,6 +80,31 @@ int main() {
   CHECK(authorize_command(parse_line("OUTP:RAW ON"), authorized) ==
         Decision::DenyUnknownCommand);
 
+  smartbenchpsu::api::SessionGate service;
+  using smartbenchpsu::readback::OutputReadback;
+  smartbenchpsu::readback::Reading sample{12000, 265, 3160, OutputReadback::On, 100, true};
+  CHECK(service.open(authorized, 5, 100, 200));
+  auto ask = [&](std::uint64_t seq, std::string_view request, std::uint64_t now = 110) {
+    return std::string(query(service, {5, seq, now}, request, authorized, sample, 10).line);
+  };
+  CHECK(ask(1, "*idn?").find("SmartBenchPSU,Development") == 0);
+  CHECK(ask(2, "MEAS:VOLT?") == "12.000\n");
+  CHECK(ask(2, "MEAS:CURR?").empty());
+  CHECK(ask(3, "MEAS:CURR?") == "0.265\n");
+  CHECK(ask(4, "OUTP?") == "1\n");
+  CHECK(ask(5, "OUTP OFF") == "READ_ONLY\n");
+  CHECK(ask(6, "SYST:STAT?") == "READBACK_VALID\n");
+  CHECK(ask(7, "OUTP?") == "1\n");
+  sample.output = OutputReadback::Unknown;
+  CHECK(ask(8, "OUTP?") == "UNAVAILABLE\n");
+  sample.output = OutputReadback::Off;
+  CHECK(ask(9, "OUTP?") == "0\n");
+  CHECK(ask(10, "MEAS:VOLT?", 111) == "UNAVAILABLE\n");
+  CHECK(ask(11, "SYST:STAT?", 111) == "UNAVAILABLE\n");
+  CHECK(ask(12, "MEAS:VOLT?;OUTP ON", 111).empty());
+  CHECK(query(service, {5, 13, 111}, "*IDN?", anonymous, sample, 10).line[0] == 0);
+  CHECK(ask(14, "*IDN?", 200).empty());
+
   // Deterministic arbitrary-byte corpus for bounded parsing and sanitizer CI.
   std::uint32_t random_state = 0xC0FFEEU;
   for (std::size_t sample = 0U; sample < 4096U; ++sample) {

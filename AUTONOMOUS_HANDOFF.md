@@ -2,6 +2,13 @@
 
 Updated: 2026-12-15 (Asia/Baghdad)
 
+## 2026-12-15 — read-only services and package readback
+
+- Draft #1 parent 03f1510 passed six branch and PR runs including both ESP32-S3 builds and browser tests.
+- MQTT Delivery serializes discovery, sample batches and QoS 1 ticket acknowledgement. SCPI query generates read-only replies under SessionGate. Both use one readback freshness rule. Development packaging checks the archived bytes against local build inputs before upload.
+- Host results include 96 Python tests, C++ delivery and query tests and four parsed discovery payloads. No broker, serial transport, electrical measurements, device flash or OTA. Revert this batch for rollback.
+- NEXT verify both CI builds and exercise transport adapters with a test broker outside the device. Real board, radio, independent cutoff, DPS interface and recovery qualification remain open.
+
 ## 2026-12-15 — recover station and diagnostic listener
 
 - Draft #1 parent b10b069 passed five GitHub checks including both development builds. Local profile validation and recovery are described in HOME_NETWORK.md.

@@ -1,6 +1,7 @@
 #include "smartbenchpsu/scpi_parser.hpp"
 
 #include <array>
+#include <cstdio>
 
 namespace smartbenchpsu::scpi {
 namespace {
@@ -122,6 +123,33 @@ api::Decision authorize_line(api::SessionGate& session, api::RequestStamp stamp,
                              std::string_view line, api::RequestContext context) {
   context.body_bytes = line.size();
   return session.check(authorize_command(parse_line(line), context), stamp);
+}
+
+Reply query(api::SessionGate& session, api::RequestStamp stamp,
+            std::string_view line, api::RequestContext context,
+            const readback::Reading& reading, std::uint64_t max_age_ms) {
+  const auto parsed = parse_line(line);
+  context.body_bytes = line.size();
+  const auto decision = session.check(authorize_command(parsed, context), stamp);
+  if (decision == api::Decision::RouteThroughDeviceRuntime) return {"READ_ONLY\n"};
+  if (decision != api::Decision::AllowReadOnly) return {};
+  if (parsed.command == Command::Identify) return {"SmartBenchPSU,Development,UNKNOWN,1\n"};
+  const bool available = readback::fresh(reading, stamp.now_ms, max_age_ms);
+  if (parsed.command == Command::QueryStatus)
+    return available ? Reply{"READBACK_VALID\n"} : Reply{"UNAVAILABLE\n"};
+  if (!available) return {"UNAVAILABLE\n"};
+  if (parsed.command == Command::QueryOutput)
+    return reading.output == readback::OutputReadback::On ? Reply{"1\n"} : Reply{"0\n"};
+  if (parsed.command != Command::QueryVoltage && parsed.command != Command::QueryCurrent)
+    return {};
+  const auto milli = parsed.command == Command::QueryVoltage
+      ? reading.millivolts : reading.milliamps;
+  Reply result{};
+  const int n = std::snprintf(result.line, sizeof(result.line), "%lu.%03lu\n",
+                              static_cast<unsigned long>(milli / 1000),
+                              static_cast<unsigned long>(milli % 1000));
+  if (n <= 0 || static_cast<std::size_t>(n) >= sizeof(result.line)) return {};
+  return result;
 }
 
 }  // namespace smartbenchpsu::scpi

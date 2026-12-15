@@ -14,6 +14,66 @@ using namespace smartbenchpsu::mqtt;
   } while (false)
 
 int main() {
+  Delivery sender;
+  Packet packet;
+  Reading live{12000, 265, 3160, OutputReadback::On, 101, true};
+  CHECK(!sender.connected("bad/#", 100, 1000));
+  CHECK(!sender.connected("bench01", 100, 0));
+  CHECK(sender.connected("bench01", 100, 1000));
+  CHECK(!sender.connected("other", 100, 1000));
+  const auto message = [&]() { return std::string_view(packet.message.payload); };
+  for (int i = 0; i < 5; ++i) {
+    CHECK(sender.next({}, 100, packet) == Action::Publish);
+    CHECK(packet.message.retain);
+    if (!i) CHECK(message() == "offline");
+    else CHECK(message().find("unique_id") != std::string_view::npos);
+    CHECK(allows_publish(packet.message.topic, "bench01"));
+    const auto ticket = packet.ticket;
+    CHECK(!sender.acknowledge(ticket + 1, 100));
+    CHECK(sender.next({}, 100, packet) == Action::Wait && !packet.ticket);
+    CHECK(sender.acknowledge(ticket, 100));
+    CHECK(!sender.acknowledge(ticket, 100));
+  }
+  CHECK(sender.next({}, 100, packet) == Action::Wait);
+  for (const auto expected : {"12.000", "0.265", "3.160", "ON"}) {
+    CHECK(sender.next(live, live.captured_ms, packet) == Action::Publish);
+    CHECK(message() == expected && !packet.message.retain);
+    CHECK(sender.acknowledge(packet.ticket, live.captured_ms));
+    ++live.captured_ms;
+    live.milliamps = 999;  // A batch must use just one snapshot.
+  }
+  CHECK(sender.next(live, 105, packet) == Action::Publish);
+  CHECK(message() == "online" && packet.message.retain);
+  CHECK(sender.acknowledge(packet.ticket, 105));
+  CHECK(sender.next(live, 106, packet) == Action::Wait);
+  CHECK(sender.next({}, 107, packet) == Action::Publish && message() == "offline");
+  CHECK(sender.acknowledge(packet.ticket, 107));
+  live.captured_ms = 1101;
+  CHECK(sender.next(live, 1101, packet) == Action::Publish);
+  const auto previous = packet.ticket;
+  CHECK(sender.next({}, 1102, packet) == Action::AbortConnection && !packet.ticket);
+  CHECK(!sender.acknowledge(previous, 1103));
+  CHECK(sender.connected("bench01", 1104, 1000));
+  CHECK(sender.next(live, 1104, packet) == Action::Publish && message() == "offline");
+  CHECK(!sender.acknowledge(previous, 1104));
+  CHECK(sender.next(live, 6104, packet) == Action::AbortConnection);
+  CHECK(sender.connected("bench01", 7000, 1000));
+  CHECK(sender.next({}, 7000, packet) == Action::Publish);
+  CHECK(!sender.acknowledge(packet.ticket, 12000));
+  CHECK(sender.connected("bench01", 13000, 1000));
+  CHECK(sender.next({}, 12999, packet) == Action::AbortConnection);
+  for (int interrupt = 0; interrupt < 10; ++interrupt) {
+    CHECK(sender.connected("bench01", 14000, 50));
+    live.captured_ms = 14001;
+    for (int i = 0; i <= interrupt; ++i) {
+      CHECK(sender.next(live, 14001, packet) == Action::Publish);
+      if (i < interrupt) CHECK(sender.acknowledge(packet.ticket, 14001));
+    }
+    if (interrupt >= 5) CHECK(!sender.acknowledge(packet.ticket, 14052));
+    sender.disconnect();
+    CHECK(sender.next(live, 14053, packet) == Action::AbortConnection);
+    CHECK(!packet.ticket && message().empty());
+  }
   PublishSchedule schedule;
   Reading observed{12000, 265, 3160, OutputReadback::On, 10, true};
   auto poll = [&](std::uint64_t now) { return schedule.poll(observed, now, 2000); };

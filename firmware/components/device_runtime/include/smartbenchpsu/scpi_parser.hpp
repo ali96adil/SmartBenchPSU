@@ -1,5 +1,7 @@
 #pragma once
 
+#include "smartbenchpsu/readback.hpp"
+
 #include "smartbenchpsu/authorization_policy.hpp"
 
 #include <cstddef>
@@ -35,5 +37,15 @@ api::Decision authorize_command(const ParseResult& parsed,
 
 api::Decision authorize_line(api::SessionGate& session, api::RequestStamp stamp,
                              std::string_view line, api::RequestContext context);
+
+// A denied request produces no response bytes. A query with missing
+// physical evidence returns UNAVAILABLE rather than a synthetic value.
+struct Reply {
+  char line[64]{};
+};
+
+Reply query(api::SessionGate& session, api::RequestStamp stamp,
+            std::string_view line, api::RequestContext context,
+            const readback::Reading& reading, std::uint64_t max_age_ms);
 
 }  // namespace smartbenchpsu::scpi

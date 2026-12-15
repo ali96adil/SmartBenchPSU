@@ -37,3 +37,24 @@ Lost or stale readback bypasses that interval for an immediate offline plan.
 After any failed delivery disconnect and discard pending work. Clock regression
 requires a new connection. This schedule is not a broker delivery guarantee.
 It does not implement the broker, TLS, transport retries or retained cleanup.
+
+## Delivery tracking
+
+Delivery wraps PublishSchedule for one serialized, verified connection.
+The adapter must install the retained offline will before connecting.
+Use next with the current sample and monotonic time even while waiting.
+Publish one packet at QoS 1 and map its ticket to the connection and MQTT
+packet ID. Only a matching positive PUBACK may call acknowledge. Wait leaves
+the pending ticket unchanged. A negative ack, send failure or AbortConnection
+requires dropping the connection with will semantics, invalidating all packet
+mappings and calling disconnect. Never reuse an old packet on reconnect.
+
+The first publication is retained offline. Four retained discovery configs
+follow. The first coherent batch of four non-retained states needs four
+acknowledgements before retained online can be sent. Further batches use
+one snapshot each. An invalid or expired sample, reversed capture time or
+changed output during a batch aborts delivery. A five-second ack deadline
+and clock regression also terminate the session. Duplicate and unrelated
+tickets cannot advance it. Host tests interrupt every initial publication.
+No broker, transport credentials, live readings or device subscriptions
+were used. Broker acknowledgement does not prove that HA processed a value.

@@ -120,3 +120,21 @@ and [sensor state contract](https://www.home-assistant.io/integrations/sensor.mq
 Run `PYTHONPATH=. python3 tests/check_discovery_templates.py` with Jinja2
 installed for standalone rendering tests. CI parses the C++ discovery JSON.
 A live broker and Home Assistant entity lifecycle remain untested.
+
+## Firmware SCPI read-only replies
+
+The portable query function consumes a server-issued session stamp. It
+returns an empty line buffer for denied, malformed, replayed or expired
+requests. Valid write syntax returns READ_ONLY without applying a command.
+The transport must recheck the session before sending a delayed response.
+
+| Query | Successful reply |
+| --- | --- |
+| *IDN? | SmartBenchPSU,Development,UNKNOWN,1 |
+| SYST:STAT? | READBACK_VALID when a complete fresh sample exists |
+| MEAS:VOLT? / MEAS:CURR? | Volts or amperes with three decimal places |
+| OUTP? | 1 or 0 from independent output readback |
+
+Each nonempty reply ends with LF. Missing, stale, future or invalid readings
+give UNAVAILABLE for every query except identity. No serial or TCP listener
+is installed. These checks use injected measurements and a host session.
