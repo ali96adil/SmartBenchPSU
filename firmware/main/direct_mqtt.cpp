@@ -8,6 +8,9 @@
 #include <atomic>
 #include <cstring>
 #include <ctime>
+#ifdef CONFIG_SB_MQTT_SIMULATION
+#include "mqtt_simulation.hpp"
+#endif
 
 #ifndef CONFIG_MBEDTLS_HAVE_TIME_DATE
 #error "Direct MQTT requires X.509 certificate date verification"
@@ -26,6 +29,13 @@ int pending{};
 unsigned index{};
 std::uint64_t deadline{}, retry{}, next_sample{};
 char state[96]{}, availability[96]{}, client_id[64]{};
+#ifdef CONFIG_SB_MQTT_SIMULATION
+char sim_prefix[96]{};
+std::atomic<bool> accept_commands{};
+std::atomic<int> sub_ack{};
+int sub_id{};
+bool subscribed{};
+#endif
 
 template<std::size_t N>
 bool field(const char (&s)[N], const char* permitted=nullptr) {
@@ -57,14 +67,32 @@ bool load() {
 }
 
 void event(void*,esp_event_base_t,std::int32_t id,void* data) {
+#ifdef CONFIG_SB_MQTT_SIMULATION
+  if (id==MQTT_EVENT_SUBSCRIBED && data)
+    sub_ack.store(static_cast<esp_mqtt_event_handle_t>(data)->msg_id);
+  else if (id==MQTT_EVENT_DATA && data && accept_commands.load()) {
+    const auto e=static_cast<esp_mqtt_event_handle_t>(data);
+    if (!e->retain && e->current_data_offset==0 && e->data_len>0 &&
+        e->data_len==e->total_data_len && e->topic_len>0)
+      simulation::receive(e->topic,e->topic_len,e->data,e->data_len,sim_prefix);
+  }
+#endif
   if (id==MQTT_EVENT_CONNECTED) connected.store(true);
   else if (id==MQTT_EVENT_PUBLISHED && data)
     ack.store(static_cast<esp_mqtt_event_handle_t>(data)->msg_id);
-  else if (id==MQTT_EVENT_DISCONNECTED) { connected.store(false); failed.store(true); }
+  else if (id==MQTT_EVENT_DISCONNECTED) {
+#ifdef CONFIG_SB_MQTT_SIMULATION
+    accept_commands.store(false);
+#endif
+    connected.store(false); failed.store(true);
+  }
   else if (id==MQTT_EVENT_ERROR) failed.store(true);
 }
 
 bool start() {
+#ifdef CONFIG_SB_MQTT_SIMULATION
+  std::snprintf(sim_prefix,sizeof(sim_prefix),"smartbenchpsu/simulation/%s",profile.id);
+#endif
   std::snprintf(client_id,sizeof(client_id),"sbdiag_%s",profile.id);
   std::snprintf(state,sizeof(state),"smartbenchpsu/diag/%s/state",profile.id);
   std::snprintf(availability,sizeof(availability),"smartbenchpsu/diag/%s/availability",profile.id);
@@ -89,6 +117,9 @@ bool start() {
 }
 
 void stop() {
+#ifdef CONFIG_SB_MQTT_SIMULATION
+  accept_commands.store(false);
+#endif
   if (client) {
     // ESP-IDF sends a graceful DISCONNECT on stop, suppressing the will.
     // Send retained offline first when the connection is still usable.
@@ -103,6 +134,10 @@ void stop() {
   pending=0;
   next_sample=0;
   announced=false;
+#ifdef CONFIG_SB_MQTT_SIMULATION
+  sub_id=0; subscribed=false; sub_ack.store(0);
+  simulation::disconnect();
+#endif
 }
 
 struct Sensor { const char* key; const char* name; const char* unit; };
@@ -112,6 +147,13 @@ constexpr Sensor sensors[]={
   {"boot_image","Boot image",""},{"settings","Settings",""}
 };
 constexpr unsigned count=sizeof(sensors)/sizeof(sensors[0]);
+#ifdef CONFIG_SB_MQTT_SIMULATION
+constexpr unsigned configs=count+simulation::discovery_count;
+constexpr unsigned online_index=configs+3;
+#else
+constexpr unsigned configs=count;
+constexpr unsigned online_index=configs+2;
+#endif
 int publish(Metrics m) {
   char topic[160]{}, buffer[768]{};
   const char* destination=availability;
@@ -132,12 +174,21 @@ int publish(Metrics m) {
     if (n<=0 || static_cast<std::size_t>(n)>=sizeof(buffer)) return -1;
     destination=topic;
     payload=buffer;
-  } else if (index==count+1) {
+#ifdef CONFIG_SB_MQTT_SIMULATION
+  } else if (index>count && index<=configs) {
+    if (!simulation::discovery(index-count-1,profile.id,sim_prefix,availability,
+                               topic,sizeof(topic),buffer,sizeof(buffer))) return -1;
+    destination=topic; payload=buffer;
+  } else if (index==configs+2) {
+    if (!simulation::state(sim_prefix,topic,sizeof(topic),buffer,sizeof(buffer))) return -1;
+    destination=topic; payload=buffer; retain=false;
+#endif
+  } else if (index==configs+1) {
     if (status(false,m,buffer,sizeof(buffer)).empty()) return -1;
     destination=state;
     payload=buffer;
     retain=false;
-  } else if (index==count+2) {
+  } else if (index==online_index) {
     payload="online";
   }
   return esp_mqtt_client_enqueue(client,destination,payload,0,1,retain,true);
@@ -169,13 +220,20 @@ void tick(bool station, Metrics m) {
     loaded=load();
     if (!loaded) { state_name.store("profile_missing_or_invalid"); std::memset(&profile,0,sizeof(profile)); retry=now+60; return; }
   }
+#ifdef CONFIG_SB_MQTT_SIMULATION
+  simulation::load();
+#endif
   if (!clock_started) {
     state_name.store("waiting_clock");
     esp_sntp_config_t cfg=ESP_NETIF_SNTP_DEFAULT_CONFIG(profile.clock);
     if (esp_netif_sntp_init(&cfg)!=ESP_OK) { retry=now+30; return; }
     clock_started=true;
   }
-  if (failed.load() || (client && (!connected.load() || pending) && now>=deadline)) {
+  bool waiting=client && (!connected.load() || pending);
+#ifdef CONFIG_SB_MQTT_SIMULATION
+  waiting=waiting || (client && sub_id && !subscribed);
+#endif
+  if (failed.load() || (waiting && now>=deadline)) {
     state_name.store("retry");
     stop();
     retry=now+10;
@@ -189,15 +247,41 @@ void tick(bool station, Metrics m) {
     return;
   }
   if (!connected.load()) return;
+#ifdef CONFIG_SB_MQTT_SIMULATION
+  if (!subscribed) {
+    if (!sub_id) {
+      char filter[128]{};
+      std::snprintf(filter,sizeof(filter),"%s/command/+",sim_prefix);
+      sub_id=esp_mqtt_client_subscribe(client,filter,1);
+      deadline=now+8;
+      if (sub_id<=0) { sub_id=0; failed.store(true); }
+      return;
+    }
+    if (sub_ack.exchange(0)!=sub_id) return;
+    subscribed=true;
+  }
+  if (announced) simulation::process();
+#endif
   if (pending) {
     if (ack.exchange(0)!=pending) return;
     pending=0;
-    if (index==count+1 && announced) {
+#ifdef CONFIG_SB_MQTT_SIMULATION
+    if (index==configs+2 && announced) {
+      index=configs+1;
       next_sample=now+3;
-    } else if (index==count+2) {
+    } else
+#else
+    if (index==configs+1 && announced) {
+      next_sample=now+3;
+    } else
+#endif
+    if (index==online_index) {
       announced=true;
       state_name.store("publishing");
-      index=count+1;
+      index=configs+1;
+#ifdef CONFIG_SB_MQTT_SIMULATION
+      accept_commands.store(true);
+#endif
       next_sample=now+3;
     } else {
       ++index;

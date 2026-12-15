@@ -13,3 +13,7 @@ if(CONFIG_SB_DIRECT_MQTT)
     target_sources(${COMPONENT_LIB} PRIVATE "direct_mqtt.cpp" "mqtt_settings.cpp")
     target_link_libraries(${COMPONENT_LIB} PRIVATE idf::json idf::mbedtls)
 endif()
+
+if(CONFIG_SB_MQTT_SIMULATION)
+    target_sources(${COMPONENT_LIB} PRIVATE "mqtt_simulation.cpp")
+endif()

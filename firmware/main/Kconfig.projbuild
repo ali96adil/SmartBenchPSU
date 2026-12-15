@@ -11,4 +11,10 @@ config SB_MQTT_SEPARATE_NVS
     default n
     help
         Read MQTT credentials from mqttnvs without modifying the Wi-Fi NVS.
+config SB_MQTT_SIMULATION
+    bool "Expose isolated software simulation controls over MQTT"
+    depends on SB_DIRECT_MQTT
+    default n
+    help
+        Controls only an in-memory simulation. No power driver is connected.
 endmenu

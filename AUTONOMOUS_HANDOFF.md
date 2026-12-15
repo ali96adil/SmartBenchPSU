@@ -548,3 +548,13 @@ The broker must serve the matching certificate before connection can succeed.
 
 Recovery: use the private full backups to restore the original bootloader,
 partition table and application at their original offsets. Preserve Wi-Fi NVS.
+
+## MQTT simulation controls
+
+Added a separate software simulation with Home Assistant discovery for voltage,
+current and output. MQTT commands are bounded, processed by the home task and
+never routed to a physical driver. Setpoints persist; simulated output resets
+to OFF on disconnect or restart. The ESP32-S3 build with the 8 MB diagnostics
+configuration completed with 69% of the app slot free. Physical deployment and
+Home Assistant discovery require a device update and live verification.
+Rollback: restore the previous firmware while preserving Wi-Fi and MQTT NVS.

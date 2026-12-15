@@ -149,3 +149,14 @@ NVS, and any LAN client that can reach the device can change these settings.
 Use a dedicated, limited MQTT account and a trusted network. The POST handler
 requires a same-origin JSON request to a numeric private address. Broker TLS
 certificate and date verification remain enabled. No output control is added.
+
+## MQTT simulation controls
+
+The MQTT simulation option publishes Home Assistant number entities for
+simulated voltage and current and a simulated output switch. They use
+`smartbenchpsu/simulation/<id>/command/{voltage,current,output}` and a separate
+state topic. Setpoints are bounded and saved in NVS; output is never saved and
+returns to OFF on disconnect or restart. Retained commands received on
+subscription are ignored. The simulation has no connection to any GPIO, UART,
+power driver or physical output. The existing diagnostic entities remain
+separate. Home Assistant discovers the entities when the device reconnects.
