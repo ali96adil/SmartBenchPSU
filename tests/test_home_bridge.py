@@ -1,0 +1,65 @@
+import json
+import threading
+import time
+import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from integrations.home_bridge import Bridge, request
+from simulator.smartbenchpsu.server import create_server
+from simulator.smartbenchpsu import Simulator
+
+
+def message(token, seconds=1, retain=False):
+    return SimpleNamespace(topic="smartbenchpsu/simulator/timer", retain=retain,
+                           payload=json.dumps({"token":token,"seconds":seconds}).encode())
+
+
+class AutomationTests(unittest.TestCase):
+    def test_diagnostics(self):
+        with self.assertRaises(ValueError):
+            Bridge("192.168.1.30", allow_timer=True)
+        b = Bridge("192.168.1.30")
+        self.assertFalse(b.command(message("x")))
+        fixture = dict(schema=1, source="development", simulation_only=False, physical_output=None,
+                       telemetry=None, network="station", control_locked=True, settings="loaded",
+                       boot_image="pending", free_heap_bytes=9000, station_restarts=0, uptime_s=5, secret="private")
+        with patch("integrations.home_bridge.request", return_value=fixture):
+            self.assertNotIn("secret", b.sample())
+            self.assertEqual(len(b.discover()), 5)
+            fixture["control_locked"] = False
+            with self.assertRaises(ValueError):
+                b.sample()
+
+    def test_timer(self):
+        model = Simulator()
+        model.setpoints(5, 1)
+        server = create_server(0, model)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            b = Bridge(port=server.server_port, allow_timer=True)
+            token = b.sample()["run_token"]
+            for seconds in (False, 0, -1, 14401, 1.2):
+                self.assertFalse(b.command(message(token,seconds)))
+            self.assertFalse(b.command(message(token,retain=True)))
+            self.assertFalse(b.command(message("old")))
+            self.assertTrue(b.command(message(token)))
+            self.assertFalse(b.command(message(token)))
+            self.assertEqual(model.output_state.value, "ON")
+            # No more polling, network commands or broker heartbeats.
+            time.sleep(1.2)
+            self.assertEqual(model.output_state.value, "OFF")
+            token2 = b.sample()["run_token"]
+            self.assertNotEqual(token2, token)
+            b.expires = 0
+            self.assertFalse(b.command(message(token2)))
+            self.assertTrue(b.command(message(b.sample()["run_token"], 60)))
+            stop = message("")
+            stop.payload = b'{"stop":true}'
+            self.assertTrue(b.command(stop))
+            self.assertEqual(model.output_state.value, "OFF")
+        finally:
+            server.shutdown()
+            thread.join()
+            server.server_close()

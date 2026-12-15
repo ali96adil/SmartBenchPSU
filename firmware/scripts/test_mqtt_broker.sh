@@ -21,6 +21,7 @@ for attempt in {1..100}; do
   if ! kill -0 "$pid" 2>/dev/null; then cat "$tmp/broker.log"; exit 1; fi
   if grep -q 'mosquitto version .* running' "$tmp/broker.log"; then
     timeout 30 "$tmp/test"
+    PYTHONPATH=".:${PYTHONPATH:-}" timeout 35 python3 tests/check_ha_mqtt.py
     exit 0
   fi
   sleep .05
