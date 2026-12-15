@@ -1,3 +1,4 @@
+#include "ota_boot.hpp"
 #include "home.hpp"
 #include "diagnostics.hpp"
 #include "smartbenchpsu/network_owner.hpp"
@@ -41,6 +42,9 @@ const char* ConfigStatusName(smartbenchpsu::config::LoadStatus status) {
 }  // namespace
 
 extern "C" void app_main() {
+  const smartbenchpsu::update::EspBootPort boot_port;
+  ESP_LOGI(kTag, "OTA running image state=%s (inspection only)",
+           smartbenchpsu::update::image_name(boot_port.running()));
   // Persisted limits are only inputs to policy validation. There is no board
   // profile, self-test, interlock, telemetry or physical control path here.
   smartbenchpsu::config::NvsConfigStore config_store;

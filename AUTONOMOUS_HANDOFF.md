@@ -2,6 +2,12 @@
 
 Updated: 2026-12-15 (Asia/Baghdad)
 
+## 2026-12-15 — OTA staging and boot trial
+
+- Draft #1 parent 2f72bad. Added inactive transfer and boot trial coordinators, an ESP-IDF boot adapter and read-only boot inspection. See RECOVERY.md for prerequisites. Development firmware has no active installer or boot mutation.
+- Host tests cover interrupted writes, failed verification, trial expiry, health failures, ambiguous metadata and a modeled reboot. No flash, electrical output, real bootloader or physical recovery test. Check CI for final results. Revert this batch to roll back software changes.
+- NEXT signed image verification and board-specific recovery evidence. Preserve the default flash layout until qualified.
+
 ## 2026-12-15 — phone Wi-Fi setup transaction
 
 - Draft #1 parent 3d296af. Added a serialized Setup component over NetworkOwner with a shared Wi-Fi record validator and a temporary station trial. See WIFI_SETUP.md.
