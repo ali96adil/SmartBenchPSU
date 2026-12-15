@@ -33,6 +33,7 @@ struct httpd_req_t { int method; const char* uri; size_t content_len; };
 struct httpd_uri_t { const char* uri; int method; int (*handler)(httpd_req_t*); };
 
 static home::Profile record{}, fallback{};
+static size_t primary_size = 100, fallback_size = 100;
 static int mode, ticks, attempts, servers, stops, radio_stops;
 static bool fail_register;
 static std::map<std::string,httpd_uri_t> routes;
@@ -45,13 +46,13 @@ int nvs_open(const char* name, int flags, int*) {
   return ESP_OK;
 }
 int nvs_get_blob(int, const char* key, void* data, size_t* length) {
-  if (key == "fallback_v1"sv) {
-    if (!fallback[0]) return ESP_FAIL;
-    std::memcpy(data, fallback.data(), *length);
-    return ESP_OK;
-  }
-  assert(key == "wifi_v1"sv && *length == record.size());
-  std::memcpy(data, record.data(), *length);
+  const bool alt = key == "fallback_v1"sv;
+  assert(alt || key == "wifi_v1"sv);
+  if (alt && !fallback[0]) return ESP_FAIL;
+  const size_t capacity = *length;
+  *length = alt ? fallback_size : primary_size;
+  if (*length > capacity) return ESP_FAIL;
+  std::memcpy(data, (alt ? fallback : record).data(), *length);
   return ESP_OK;
 }
 void nvs_close(int) {}
@@ -133,7 +134,36 @@ static int get_status() {
   return handler.handler(&request);
 }
 
+static void check_generated_profiles() {
+  for (auto* blob : {&record, &fallback}) {
+    assert(std::fread(blob->data(), 1, blob->size(), stdin) == blob->size());
+  }
+  assert(std::fgetc(stdin) == EOF);
+  wifi_config_t config{};
+  bool ap = false;
+  assert(home::load(config, false, ap) && !ap);
+  assert(std::memcmp(config.sta.ssid, &record[4], 32) == 0);
+  assert(std::memcmp(config.sta.password, &record[36], 64) == 0);
+  config = {};
+  assert(home::load(config, true, ap) && ap);
+  assert(config.ap.ssid_len == 2 && std::memcmp(config.ap.ssid, "AP", 2) == 0);
+  assert(std::memcmp(config.ap.password, &fallback[36], 64) == 0);
+  for (size_t size : {0u, 99u, 101u}) {
+    primary_size = size;
+    assert(!home::load(config, false, ap));
+    assert(!home::load(config, true, ap));
+    primary_size = record.size();
+    fallback_size = size;
+    assert(!home::load(config, true, ap));
+    assert(home::load(config, false, ap) && !ap);
+    fallback_size = fallback.size();
+  }
+  record = {};
+  fallback = {};
+}
+
 int main() {
+  check_generated_profiles();
   runtime::Snapshot locked{};
   locked.booted = true;
   locked.state = SafetyState::FaultLatched;

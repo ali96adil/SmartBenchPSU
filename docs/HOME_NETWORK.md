@@ -44,6 +44,29 @@ or use it to replace a populated device partition. A separately qualified
 provisioning process must preserve existing data and verify the exact board
 and flash layout before device use. No installation step is authorized here.
 
+## Check or recover a private copy on macOS or Linux
+
+Run these commands from the checkout. The first checks a local file. The
+second copies validated records to a new private directory outside Git.
+
+```sh
+python3 firmware/scripts/home_profile.py check ~/SmartBenchPrivate/home-private.csv
+python3 firmware/scripts/home_profile.py recover ~/SmartBenchPrivate/home-private.csv ~/SmartBenchRecovered
+```
+
+Use an owner-only regular file in the generated format (LF line endings,
+no extra rows). The checker reports mode and fallback presence without names
+or keys. It validates layout, lengths, padding, UTF-8, passphrase rules and
+independent fallback credentials. A valid format cannot prove the password
+is correct or detect every change to otherwise valid bytes.
+
+If only the fallback value is damaged, append `--station-only` to the
+recovery command. This explicitly drops the identified fallback row. A valid
+station record, intact header, fallback prefix and final newline are required.
+If the primary is damaged, use an intact backup or generate a fresh profile.
+Recovery leaves the original untouched. Keep the copy private too. These
+commands never connect to a board or modify NVS.
+
 ## Evidence
 
 Run `bash firmware/scripts/test_home_adapter.sh` to exercise home.cpp with fake

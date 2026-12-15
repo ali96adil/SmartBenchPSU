@@ -1,6 +1,13 @@
 # SmartBenchPSU autonomous handoff
 
-Updated: 2026-12-14 (Asia/Baghdad)
+Updated: 2026-12-15 (Asia/Baghdad)
+
+## 2026-12-15 — local profile validation and recovery
+
+- Draft #1 parent 22f3e9d93256b0dd9df524078c7f937e9349fcb4 passed Software 49392250870, Browser 49392251535 and Firmware 49392250891.
+- Added offline check and recover to home_profile.py. Explicit --station-only can discard a damaged fallback value. See docs/HOME_NETWORK.md. No NVS writes, flash, or live network tests.
+- Linux host checks include 90 Python tests and both diagnostics and home adapter C++ scripts. Verify current CI on Draft #1. Revert this commit to remove the new commands.
+- Verified synthetic Python profiles against the real C++ loader with host NVS substitutes, including short and oversized records. NEXT test Wi-Fi mode switch failures and station restoration errors. Keep physical control locked pending qualification.
 
 ## 2026-12-14 — home network expiry and recovery
 
