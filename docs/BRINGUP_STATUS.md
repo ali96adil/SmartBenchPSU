@@ -88,3 +88,11 @@ After local provisioning, the board logged `station_start` and `station_http`
 and received a DHCP address. The Mac was on a different subnet, so HTTP access
 from the Mac could not be verified. Connect the Mac to the same LAN to check
 the read-only dashboard and REST endpoints. MQTT remains disabled.
+
+## Local MQTT loopback verification
+
+On macOS the isolated Mosquitto loopback suite passed: QoS 1, discovery,
+availability, retained will, packet replay and timer behavior. This is host
+simulation evidence; the connected board still runs the Wi-Fi diagnostics
+image with MQTT disabled. No live Home Assistant instance was modified.
+The host test now uses the active Python interpreter from PATH on macOS.

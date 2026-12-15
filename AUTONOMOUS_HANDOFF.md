@@ -2,6 +2,12 @@
 
 Updated: 2026-12-15 (Asia/Baghdad)
 
+## 2026-12-15 — macOS MQTT loopback verification
+
+- Isolated Mosquitto loopback suite PASS on macOS: QoS 1, discovery, availability, retained will, packet replay and timer behavior. Updated the test script to use Python from PATH. Local Clang used system include handling for Homebrew headers.
+- Board remains on the Wi-Fi diagnostics image; device MQTT is disabled. Mac and board were on different subnets, so HTTP/REST verification still requires access to the router LAN. No live Home Assistant changes.
+- Rollback: revert the script and documentation commit. Next: verify read-only HTTP from the same LAN; qualify any device MQTT transport separately.
+
 ## Station connection observed
 
 - User provisioned the private station profile locally. The board logged

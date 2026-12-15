@@ -22,7 +22,7 @@ for attempt in {1..100}; do
   if grep -q 'mosquitto version .* running' "$tmp/broker.log"; then
     timeout 30 "$tmp/test"
     bash firmware/scripts/test_direct_mqtt.sh "$tmp/packets"
-    PYTHONPATH=".:${PYTHONPATH:-}" /usr/bin/python3 tests/check_dashboard_ha.py "$tmp/packets"
+    PYTHONPATH=".:${PYTHONPATH:-}" python3 tests/check_dashboard_ha.py "$tmp/packets"
     SB_PACKETS="$tmp/packets" PYTHONPATH=".:${PYTHONPATH:-}" timeout 35 python3 tests/check_ha_mqtt.py
     exit 0
   fi
